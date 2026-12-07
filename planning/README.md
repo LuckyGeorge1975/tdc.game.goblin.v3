@@ -1,5 +1,10 @@
 # Planungsraum (temporär)
 
+> **Überholt (2026-12-07):** Die finale Planung steht in `AGENTS.md` und `docs/` (`decisions.md`, `architecture.md`,
+> `contracts.md`, `working-model.md`, `plan.md`, `spec/`). Dieser Ordner bleibt bis zum Merge in den Standardbranch als
+> Historie erhalten und wird danach entfernt (V-25). Die Codex-Reviews (Issues 1–3) sind in `docs/decisions.md`, Abschnitt 6,
+> eingearbeitet.
+
 Status: Abstimmungsphase. **Kein Code, keine Implementierung.** Dieser Ordner ist ein Arbeitsraum,
 kein Dauerbestand. Nach Abschluss der Planung wird das Ergebnis in `AGENTS.md`, `docs/` und
 `docs/decisions.md` verdichtet, danach werden `planning/` und die Planungsbranches gelöscht.
