@@ -89,7 +89,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-FIR-007 · Klassischer Grundschuss des Spielers (`attack`)
 - **Profil:** LEGACY `FIELD_TEST_LEGACY_v1` (Wrapper-Kette beachten, siehe §3).
-- **Beschreibung:** In der klassischen Variante prüft der zuletzt auf `attack` gesetzte Grundwrapper in dieser Reihenfolge: (1) Schütze deaktiviert → Meldung „IST DEAKTIVIERT“, kein Schuss; (2) Ziel im Team `enemy` und keine Sichtlinie → „SICHTLINIE BLOCKIERT“; (3) Spielerschütze: nicht in Phase `fire` oder bereits `fired` → Meldung. Dann: `acted = true`, bei Spielerschütze `fired = true`, Auflösung über `combatOutcome` (DMG), Protokolleintrag mit Ergebnis und Verhältnis, anschließend Siegprüfung und gegebenenfalls Phasenautomatik. Eine Reichweiten- oder Teamprüfung des Ziels erfolgt **in dieser Funktion nicht**. Sie liegt in der Zielauswahl der Bedienung: `weaponTargetAllowed` (`game.js:249`) ruft `canSelectedWeaponTarget`, das von `siegebreaker-weapons.js:29`, `catalog-base-runtime.js:99`, `siege-pilot-runtime.js:51`, `artillery-pilot-runtime.js:61` überschrieben wird, und wird in `handleUnitClick` (`game.js:277`, `ui-v2.js:284`) vor dem Aufruf von `attack` genutzt. Die vollständige Zielfreigabe im klassischen Pfad ist **nicht** durchgängig belegt (Akzeptanzlücke; offen).
+- **Beschreibung:** In der klassischen Variante prüft der zuletzt auf `attack` gesetzte Grundwrapper in dieser Reihenfolge: (1) Schütze deaktiviert → Meldung „IST DEAKTIVIERT“, kein Schuss; (2) Ziel im Team `enemy` und keine Sichtlinie → „SICHTLINIE BLOCKIERT“; (3) Spielerschütze: nicht in Phase `fire` oder bereits `fired` → Meldung. Dann: `acted = true`, bei Spielerschütze `fired = true`, Auflösung über `combatOutcome` (DMG), Protokolleintrag mit Ergebnis und Verhältnis, anschließend Siegprüfung und gegebenenfalls Phasenautomatik. Eine Reichweiten- oder Teamprüfung des Ziels erfolgt **in dieser Funktion nicht**. Sie liegt in der Zielauswahl der Bedienung: `weaponTargetAllowed` (`game.js:249`) ruft `canSelectedWeaponTarget`, das von `siegebreaker-weapons.js:29`, `catalog-base-runtime.js:99`, `siege-pilot-runtime.js:51`, `artillery-pilot-runtime.js:61` überschrieben wird, und wird in `handleUnitClick` (`game.js:277`, `ui-v2.js:284`) vor dem Aufruf von `attack` genutzt. Die Zielfreigabe im klassischen Pfad ist unten als Tabelle belegt (Quellcodelesung, kein Test).
 - **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `combat-feedback.js:56-75` (`attack`), @ `ce3f599`; überlagert `game.js:284/540`.
 - **Beleg:** nur Codebeleg. Kein Alttest für diesen Pfad gelesen.
@@ -146,7 +146,21 @@ Damit gilt für `FIELD_TEST_LEGACY_v1` in der Regel der Grundwrapper; Sonderfäl
 
 **Würfel-Cache (`command-history.js`):** `combatOutcome` ersetzt `Math.random` im Spielerzug (nicht bei Vollprofil-Missionszufall, `:109-113`) durch einen Cache `phaseRolls` mit Cursor `phaseRollCursor` (`:6`, `:114-115`). Der Befehlssnapshot speichert `rollCursor` (`:30`), Rückgängig stellt den Cursor wieder her (`:94`); der erneute Schuss nutzt daher denselben Wurf. `clearPhaseCommands` leert Cache und Cursor (`:16-23`) und wird über `commitPhaseBefore` (`:157-166`) vor `setTurnPhase`, `enemyTurn` und `finish` aufgerufen. Die Wiederholbarkeit beruht dort also nicht allein auf `Math.random` (siehe `dmg.md` R-DMG-003, R-DMG-011).
 
-**Zielauswahl (Bedienung):** siehe R-FIR-007; Akzeptanz des klassischen Zielpfads bleibt als Lücke offen.
+**Zielfreigabe im klassischen Pfad (Spielerschuss, Quellcodelesung, `FIELD_TEST_LEGACY_v1`):** Ein Schuss entsteht nur über die Bedienung; `attack` prüft Reichweite und Zielteam nicht selbst.
+
+| Stufe | Beleg | Prüfung |
+|---|---|---|
+| Klick auf Einheit | `handleUnitClick` `game.js:277` | eigene Einheit → Auswahl/Einschiffen, nie Ziel; Einheit gewählt, `selected.team==='player'`, `turnPhase==='fire'`, `dist ≤ attackRange(selected)`, `lineOfSight`, `weaponTargetAllowed`; sonst „ZIEL NICHT ERREICHBAR“ bzw. „FEUERPHASE NOCH NICHT AKTIV“ |
+| Klick auf Feld | `handleHex` `game.js:277` | Ziel ist lebende, nicht eingeschiffte Einheit (`unitAlive`, `!embarkedOn`) im Team `enemy`; gleiche Bedingungen wie oben; deaktivierter Schütze: „EINHEIT IST DEAKTIVIERT“ |
+| Reichweite | `attackRange` `game.js:507` | `unit.range`; nur bei aktivem `GoblinSiegeWeapons` (`siege-pilot-runtime.js`) die Waffenreichweite, im Profil LEGACY nicht |
+| `weaponTargetAllowed` | `game.js:249` | ohne `canSelectedWeaponTarget` `true`; sonst dessen Ergebnis |
+| `canSelectedWeaponTarget`-Überschreibungen | `siegebreaker-weapons.js:29` | Weitergabe (`true`), wenn `unit.ogreSystems` fehlt |
+| | `catalog-base-runtime.js:99` | Weitergabe, solange `spec(u)` fehlt (`record` verlangt aktives Katalogprofil; für LEGACY nicht) |
+| | `siege-pilot-runtime.js:51`, `artillery-pilot-runtime.js:61` | nur Szenario-/Profil-/Einheiten-Gates (`siege-pilot`, `artillery-pilot`); sonst Weitergabe |
+| `weaponTargetAllowed`-Wrapper | `strategic-missile.js:19` | nur Einheiten mit `strategicMissile === true` |
+| Schuss | `attack` | siehe oben (Deaktivierung, Sicht für Zielteam `enemy`, Phase/`fired`) |
+
+Ergebnis für den LEGACY-Grundfall (Einheit ohne Ogre-System, Raketenträger, Pilotszenario oder Katalogprofil): Ziel ist eine lebende, nicht eingeschiffte Feindeinheit; Reichweite `dist ≤ range`, Sichtlinie und Feuerphase müssen vorliegen; Deaktivierte Ziele sind zulässig. Die Gates (`active()`) wurden gelesen, nicht durch Tests belegt; Sonderfälle (Ogre-Einheit, Raketenträger, Pilot-/Katalogszenarien) sind **nicht** erfasst. Bei der Bedienung entsteht der Schuss nur nach der Klickprüfung, ein direkter Aufruf von `attack` umgeht sie (Abweichung von CORE, wo `Fire` selbst prüft).
 
 ## 4. Randfälle
 
