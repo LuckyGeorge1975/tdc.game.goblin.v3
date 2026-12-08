@@ -1,0 +1,108 @@
+# SPEC-B · Bewegung — Ist-Kandidaten (MOV)
+
+Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“ und kein Eintrag ist eine Soll-Regel. Er beschreibt nur, was der Altbestand an der gepinnten Revision tut.
+
+- **Gepinnte Quelle:** `LuckyGeorge1975/tdc.game.goblin` @ `ce3f599fe294bd865315a2cfc7d3529e8e597b8c` (read-only). Pfade/Zeilen beziehen sich auf diesen Stand. Auftrag: Issue #9.
+- **Profile und Belegarten:** wie `docs/spec/trn.md` §1 (CORE, LEGACY klassisch, FULL; T-CORE, T-PROBE, T-VM, T-FULL, nur Codebeleg). Zusätzlich **T-MOD**: Funktionstest eines einzelnen Moduls (z. B. `terrain-rules.js`, `supercover-line.mjs`, `skimmer-budget.js`), nicht des Dispatchers. T-PROBE und T-MOD belegen nur das jeweilige Modul, nicht den allgemeinen CORE.
+- Gelände (Kosten, Deckung, Sichtblocker): `docs/spec/ter.md`. Sichtlinie: `docs/spec/los.md`. Zugfolge, Phasen: `docs/spec/trn.md`.
+- Es wurden **keine Tests ausgeführt**; „Beleg“ heißt: Testdatei und Zeilen gelesen, nicht gelaufen.
+- **Nicht erfasst (Folgeaufträge):** Rammen, Einschiffen/Ausschiffen (Transport), Spezialisten-/Engineer-Bewegung, Gegnerbewegung als KI-Verhalten (`findEnemyStep`, `game.js` ≈:165; das ist Entscheidungslogik, keine Regel), Systemzustände (Ogre-Laufwerke) als Regel, Skimmer-Pilotprofile jenseits des Budgets. Die Ausführung eines Spielerzugs im klassischen LEGACY (Eingabepfad der Benutzeroberfläche) wurde nicht im Detail gelesen; gelesen wurden Pfadsuche und Budgets.
+
+## 1. Kandidaten
+
+### R-MOV-001 · Hexraster, Nachbarschaft, Kartenrand
+- **Profil:** CORE, LEGACY (FULL nutzt die LEGACY-Funktionen).
+- **Beschreibung:** Die Karte ist ein Raster aus `width × height` Hexfeldern mit ganzzahligen Koordinaten im „odd-row“-Offset-Schema (ungerade Zeilen nach rechts verschoben). Jedes Feld hat sechs Nachbarn. Felder außerhalb der Karte sind nicht betretbar. CORE rechnet intern in Axialkoordinaten und liefert/akzeptiert nur Offset.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** CORE `src/core/hex.mjs:7` (`inside`), `:10-20` (`axial`/`offset`/`neighbors`); LEGACY `game.js:132` (`hexNeighbors`), Kartenprüfung `:133`.
+- **Beleg:** T-CORE `tests/core-game.test.mjs:41-51` (`OUT_OF_BOUNDS`, alle erreichbaren Felder innerhalb 12×8). Gleichheit der Nachbarschaft CORE ↔ LEGACY: **nur Codevergleich** (kein Test gelesen).
+- **Offen (Soll):** Koordinatensystem im neuen Vertrag (Offset wie im Ist oder axial, Vorschlag O-8 in `docs/decisions.md`) — MOV-D1.
+
+### R-MOV-002 · Hexdistanz
+- **Profil:** CORE, LEGACY.
+- **Beschreibung:** Distanz ist die Anzahl der Hexschritte zwischen zwei Feldern (Maximum der drei Axialdifferenzen). Sie dient Reichweite und Bewegung; sie ignoriert Gelände und Einheiten.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `hex.mjs:13-16` (`hexDistance`), `game.js:134` (`dist`); `supercover-line.mjs:2` rechnet die Axialumwandlung mit `Math.floor(y/2)`, `hex.mjs` mit `(y&1)` — für nichtnegative Zeilen identisch.
+- **Beleg:** T-CORE `core-game.test.mjs:53-56` (Distanz benachbarter Felder = 1).
+- **Offen (Soll):** keine eigene; Teil von MOV-D1.
+
+### R-MOV-003 · Bewegungsallowance in der Bewegungsphase
+- **Profil:** CORE, LEGACY.
+- **Beschreibung:** In der Bewegungsphase darf jede eigene, handlungsfähige Einheit einmal bewegen; die Allowance ist ihr Bewegungswert (`move`). Einheiten mit Bewegungswert 0 (stationär) können nicht ziehen. Tote, deaktivierte oder eingeschiffte Einheiten bewegen nicht.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** CORE `game-core.mjs:227-235` (Prüfung), `hex.mjs:81-90` (`queryAreas` → `canMove`), `:388-393` (Ausführung: `moved=true`); LEGACY `game.js:508` (`movementBudget`), `:532` (`canMoveUnit`: `move>0`).
+- **Beleg:** T-CORE `core-game.test.mjs:41-51`, `core-game.test.mjs:20-30` (`ACTION_SPENT`); T-PROBE `core-iron-dust-player-move-probe.test.mjs:16-44` (vier Bewegungsbudgets der Probe).
+- **Offen (Soll):** Gelten Ausnahmen für Einheiten ohne Bewegung ausdrücklich im Regelwerk?
+
+### R-MOV-004 · Pfadkosten und Erreichbarkeit
+- **Profil:** CORE, LEGACY.
+- **Beschreibung:** Ein Ziel ist erreichbar, wenn ein Pfad existiert, dessen Eintrittskosten (Summe der Kosten der **betretenen** Felder, das Startfeld zählt nicht) die Allowance nicht überschreiten. Die Kosten je Feld hängen von Gelände und Bewegungsart ab (`ter.md`). Unpassierbare Felder (Kosten unendlich) sind ausgeschlossen. Maßgeblich ist der kostengünstigste Pfad; mehrere gleich teure Pfade sind möglich.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** CORE `hex.mjs:61-79` (`movementPaths`, Dijkstra; Gleichstand nach Kosten, dann `y`, dann `x`); LEGACY `game.js:133` (`findMovementPath`, Priorität nur nach Kosten, Nachbarreihenfolge `:132`).
+- **Beleg:** T-CORE `core-game.test.mjs:41-51` (Berg kostet 2, Wasser für Kettenfahrzeug nicht betretbar); `core-phase.test.mjs:70-80` (Terrainkosten in Query und Befehl identisch); T-PROBE `player-move-probe.test.mjs:91-103` (Mehrfelderpfad, Umweg um besetztes Feld).
+- **Abweichung:** Welcher von mehreren gleich teuren Pfaden gewählt wird, ist in CORE (Tie-Break `y`,`x`) und LEGACY (Einfügereihenfolge) unterschiedlich geregelt; die **Menge der erreichbaren Felder** ist unabhängig davon. Gleichheit der Pfadauswahl ist **unbelegt**.
+- **Offen (Soll):** Soll der Pfad Teil des Befehls oder des Ergebnisses sein, und gibt es eine feste Auswahlregel bei Gleichstand? — MOV-D3.
+
+### R-MOV-005 · Besetzte Felder
+- **Profil:** CORE; LEGACY abweichend.
+- **Beschreibung:** In CORE blockiert **jede** lebende, nicht eingeschiffte Einheit (eigenes oder gegnerisches Team) das betreffende Feld als Zwischen- und Zielfeld; es gibt kein Durchziehen durch eigene Einheiten. In LEGACY sind besetzte Zwischenfelder ebenfalls gesperrt; das besetzte **Zielfeld** wird vom Pfadfinder zugelassen, die Aufrufer (Rammen/Einschiffen) entscheiden. Die Planungsfunktion lässt nur dem Ogre das Ziel auf einer nichtkernigen Feindeinheit (Rammen).
+- **Status:** Ist-Kandidat.
+- **Herkunft:** CORE `hex.mjs:61-79` (belegte Zellen aller `hp>0` und `!embarkedOn` Einheiten); LEGACY `game.js:133`, `:514-526` (`hasMovementOption`); FULL: Belegung kommt aus `GoblinCatalogFullRuntime.roster(team)` (`game.js:133`).
+- **Beleg:** T-CORE `core-game.test.mjs:41-51` (feindlich und eigen besetzt nicht erreichbar); T-PROBE `player-move-probe.test.mjs:104-140` (besetztes Ziel → `UNREACHABLE`). LEGACY-Ziel-Ausnahme und FULL-Belegungsquelle (`roster(team)`, ob verdeckte Einheiten blockieren): **nur Codebeleg bzw. unbelegt**.
+- **Abweichung:** CORE sperrt auch das besetzte Ziel; LEGACY lässt es im Pfadfinder zu (Rammen/Einschiffen). Das ist ein belegter Altunterschied, kein Soll.
+- **Offen (Soll):** Dürfen eigene Einheiten durchquert werden? Blockiert eine **verdeckte** Einheit (VIS)? Rammen/Einschiffen → Folgeaufträge. — MOV-D2.
+
+### R-MOV-006 · Einmaligkeit, Ablehnung und Prüfreihenfolge
+- **Profil:** CORE.
+- **Beschreibung:** Ein `Move`-Befehl wird in fester Reihenfolge geprüft: aktives Team → Einheit gültig (gehört dem Befehlsgeber, lebt, nicht deaktiviert, nicht eingeschifft) → Phase (`movement` oder `gev`) → in der GEV-Phase nur GEV-Einheiten → Aktion nicht verbraucht → Ziel auf der Karte → Ziel erreichbar. Eine Ablehnung ändert weder Zustand noch RNG. Ein akzeptierter Befehl setzt `moved` (bzw. `secondMoved`), verschiebt die Einheit und erzeugt ein Ereignis mit Pfad.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `game-core.mjs:147-152`, `:227-235`, `:388-393`; Fehlercodes `NOT_ACTIVE_TEAM`, `UNIT_*`, `WRONG_PHASE`, `GEV_ONLY`, `ACTION_SPENT`, `OUT_OF_BOUNDS`, `UNREACHABLE`.
+- **Beleg:** T-CORE `core-game.test.mjs:33-51`, `core-phase.test.mjs:51-69` (`GEV_ONLY`, `UNREACHABLE`), `:146-155`; T-PROBE `player-move-probe.test.mjs:104-140` (Ablehnungen ohne Zustandsänderung; dort zusätzliche Probe-Codes wie `MOVE_UNIT_UNSUPPORTED`, **nicht** CORE).
+- **Offen (Soll):** Fehlercodes und Prüfreihenfolge gehören in den Vertrag; ob die Reihenfolge Regel oder Implementierungsdetail ist, ist offen.
+
+### R-MOV-007 · Zweitbewegung der GEV/Skimmer in der GEV-Phase
+- **Profil:** CORE; LEGACY/FULL abweichend im Budget.
+- **Beschreibung:** In der GEV-Phase ihres Teams dürfen Einheiten mit Bewegungsart `gev` einmal zusätzlich bewegen; die Allowance beträgt fest **2** Bewegungskosten und ist **unabhängig** davon, ob die Einheit in der Bewegungsphase gezogen ist. Andere Einheiten werden mit `GEV_ONLY` abgelehnt. Die Zweitbewegung zählt eigene Aktion (`secondMoved`).
+- **Status:** Ist-Kandidat.
+- **Herkunft:** CORE `game-core.mjs:229-233`, `hex.mjs:81-90`; LEGACY `game.js:508-510` (`movementBudget`: Zweitbudget `2` nur für Spielerseite-Skimmer), `skimmer-budget.js` (`sessionBudget`: Spieler-Skimmer-IDs, Pilotprofil `CATALOG_SKIMMER_PILOT_v1` mit eigenem Budget; Gegner `0`).
+- **Beleg:** T-CORE `core-phase.test.mjs:51-80` (Zweitbewegung mit Budget 2, `GEV_ONLY`, `UNREACHABLE` bei 4,1, Terrainkosten); T-PROBE `player-move-probe.test.mjs:45-74` (GEV allein bekommt Zweitbewegung, Folgerunde setzt zurück); T-MOD `skimmer-budget.test.mjs:9-37` (Budget 3+2, Entwurfsdaten 4+3 nur Daten).
+- **Abweichung:** In CORE gilt die Zweitbewegung für **jedes** Team mit Bewegungsart `gev`; im LEGACY-Budget nur für Spielerseite-Skimmer, die Gegenseite hat `0`. RULE_MATRIX §5 nennt die Phase „Skimmer Maneuver“ mit festem Zusatzbudget 2 und vermerkt, dass die Katalogangabe `+3` nicht umgesetzt ist (`docs/RULE_MATRIX.md` §5). Entwurfsdaten kennen 4+3 (`skimmer-budget.js`, nur Datenquelle).
+- **Offen (Soll):** Wer erhält die Zweitbewegung und mit welchem Budget (2 oder Katalogwert 3)? Heißt die Phase GEV oder Skimmer-Manöver? — MOV-D4.
+
+### R-MOV-008 · Bewegungsarten
+- **Profil:** CORE, LEGACY.
+- **Beschreibung:** Jede Einheit hat genau eine Bewegungsart: `gev` (Skimmer), `infantry`, `fixed` (Bewegungswert 0) oder `tracked` (Ketten, Standard); optional ist Infanterie `amphibious`. Die Bewegungsart bestimmt die Geländekosten (`ter.md`). Ist `movementMode` nicht gesetzt, wird sie aus Flags abgeleitet (`gev`-Flag, `infantry`-Flag, Bewegungswert 0, sonst `tracked`).
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `terrain-rules.js:21-27`; `game.js:509-510` (`isGevUnit`, `movementMode`).
+- **Beleg:** T-MOD `terrain-rules.test.mjs:18-27` (Kosten je Bewegungsart; reine Funktionsprüfung der Geländeregeln, nicht des Dispatchers).
+- **Offen (Soll):** Soll die Bewegungsart explizites Datenfeld der Einheitendefinition sein (Vertrag UNT)?
+
+### R-MOV-009 · Veränderliches Bewegungsbudget (nur Probe)
+- **Profil:** nur Probe `iron-dust-player-move-probe` (kein CORE, kein LEGACY-Beleg).
+- **Beschreibung:** In der Probe hängt das Bewegungsbudget des Ogre vom Zustand der Laufwerke ab (weniger Laufwerkspunkte → kleinere Allowance, bei 0 keine Bewegung).
+- **Status:** Ist-Kandidat, nur Hinweis.
+- **Herkunft:** `src/core/iron-dust-player-move-probe.mjs` (nicht gelesen), Test `player-move-probe.test.mjs:75-90`.
+- **Beleg:** T-PROBE `player-move-probe.test.mjs:75-90`. Gehört fachlich in UNT/DMG; hier nur als Randfall aufgeführt.
+- **Offen (Soll):** Folgeauftrag UNT/DMG.
+
+## 2. Randfälle
+
+| Randfall | Stand |
+|---|---|
+| Bewegung außerhalb der Karte | T-CORE belegt (`OUT_OF_BOUNDS`) |
+| Ziel besetzt (eigen/feindlich) | CORE belegt (nicht erreichbar); LEGACY Zielausnahme nur Code |
+| Bewegung in GEV-Phase für Nicht-GEV | T-CORE belegt (`GEV_ONLY`) |
+| Zweitbewegung ohne Erstbewegung | T-CORE belegt (`core-phase.test.mjs:51-69`) |
+| Deaktivierte Einheit | T-CORE belegt (`UNIT_DISABLED`, `core-phase.test.mjs:103-118`) |
+| Allowance genau ausgeschöpft | durch Kostengrenze (`cost > allowance`) abgedeckt; als eigener Test nicht ausgewiesen |
+| Pfadwahl bei Gleichstand | CORE/LEGACY verschieden, unbelegt |
+| Rammen, Ein-/Ausschiffen | ausgelassen (Folgeaufträge) |
+| Verdeckte Einheit im Pfad | unbelegt (VIS) |
+
+## 3. Entscheidungen, die Verträge blockieren
+
+1. **MOV-D1:** Koordinatensystem (Ist: odd-row Offset; Vorschlag O-8 axial).
+2. **MOV-D2:** Besetzte Felder: Durchziehen eigener Einheiten, Zielfeld-Ausnahmen, verdeckte Einheiten.
+3. **MOV-D3:** Pfad im Befehl vs. Ergebnis; deterministische Auswahl bei Gleichstand.
+4. **MOV-D4:** GEV-/Skimmer-Zweitbewegung: Team, Budget (2 oder Katalog 3), Phasenname.
+5. **MOV-D5:** Bewegungsart als Datenfeld; Ausnahmen für Bewegungswert 0.
