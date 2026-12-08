@@ -16,6 +16,11 @@ reviewt Codex-Ergebnisse. Codex reviewt Claude-Ergebnisse. Rollen sind übertrag
 Modellstärken gebunden. Bei Review durch denselben Anbieter eine Abweichung offen ausweisen statt Unabhängigkeit zu behaupten.
 Ein anderes Anbietermodell ist ein Prozessnachweis, keine durch ein gemeinsam genutztes Konto beweisbare Identität.
 
+Gemäß B-21 / [CI-1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/26) werden Copilot-Reviews ausschließlich
+manuell für einen prüfbereiten Stand angefordert. Keine automatische Anforderung beim Öffnen, bei neuen Pushes oder bei
+Drafts, auch nicht über persönliche Copilot-Einstellungen. Korrekturen bündeln; erneute Reviews bei wesentlichen Änderungen
+oder kritischen Befunden gezielt anfordern. Das unabhängige Review bleibt erforderlich; Copilot ist optional.
+
 Gemäß B-17 darf Codex unkritische Copilot-Threads nach tatsächlicher fachlicher Prüfung selbst resolven, wenn die
 Anmerkung erledigt oder begründet gegenstandslos ist. Bei bewusster Abweichung die Begründung im Thread festhalten.
 Kritische oder noch ungeklärte Befunde bleiben offen. Eine Threadauflösung ist weder formales APPROVED noch eine
@@ -110,7 +115,9 @@ werden dadurch nicht geändert. CODEOWNERS allein ist kein Schreibverbot.
 Geplante CI: Diff gegen den vom Auftraggeber freigegebenen Umfang prüfen; Freigabequelle und Prüflogik dürfen nicht
 vom Arbeitsbranch selbst beliebig geändert werden. Quelle des genehmigten Stands, Bindung an einen Commit und Umgang
 mit Scopeänderungen vor BOOT-0 konkretisieren. Solange das nicht eingerichtet/nachgewiesen ist, gilt es als manueller
-Reviewprozess, nicht als technisch garantierte Sperre. Geplant ist ein immer laufendes Gate mit intern passenden Checks.
+Reviewprozess, nicht als technisch garantierte Sperre. Das abschließende Gate `Verify` läuft bei jedem gestarteten Workflow;
+die Umfangsermittlung wählt die intern erforderlichen Prüfungen. Kein vollständiger Workflow-Pfadfilter, der künftig
+konfigurierte Pflichtchecks bei Dokumentationsänderungen auf wartend lassen könnte.
 
 ## Reproduzierbarkeit und Wechseltest
 
@@ -121,6 +128,11 @@ SDK-Bereitstellung erfolgt gemäß BOOT-0; keine zusätzliche Toolchaininstallat
 
 Die Solution und die drei Standard-dotnet-Befehle stehen in der [README](../README.md#build-und-tests).
 Für reine Dokumentationsänderungen bleiben Quellen-/Link-/Diffprüfung angemessen; keine Spieltests erfinden.
+Verify startet bei PRs, Pushes ausschließlich auf `main` und manuell. Keine doppelten Push-/PR-Läufe auf Aufgabenbranches;
+neue PR-Stände ersetzen laufende ältere PR-Prüfungen. Nur bekannte Markdown-Dokumentation überspringt die .NET-Matrix;
+`docs/contracts.md` ist als Testeingabe ausgenommen. Alle übrigen und unbekannten Pfade lösen Windows/Linux aus.
+Negativproben laufen bei Infrastrukturänderungen oder jedem manuellen Start. Pfadgruppen und Befehle stehen in der README;
+der Workflow ist die ausführbare Definition. Eine fehlgeschlagene Umfangsermittlung lässt das Gate scheitern.
 Ein CI-Gate darf `verify` heißen, ohne ein lokales Tool zu erfinden. CI erzwingt derzeit keine vertrauenswürdige
 Ownership-/Scopefreigabe; diese bleibt ein manueller Review gegen den genehmigten Issue-Umfang.
 
