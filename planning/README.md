@@ -1,9 +1,11 @@
 # Planungsraum (temporär)
 
-> **Überholt (2026-12-07):** Die finale Planung steht in `AGENTS.md` und `docs/` (`decisions.md`, `architecture.md`,
-> `contracts.md`, `working-model.md`, `plan.md`, `spec/`). Dieser Ordner bleibt bis zum Merge in den Standardbranch als
-> Historie erhalten und wird danach entfernt (V-25). Die Codex-Reviews (Issues 1–3) sind in `docs/decisions.md`, Abschnitt 6,
-> eingearbeitet.
+> **Historische Diskussion, kein aktueller Auftrag (Stand 2026-12-08).** Einstieg: [AGENTS.md](../AGENTS.md),
+> [docs/decisions.md](../docs/decisions.md) und
+> [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
+> Planung und Spezifikation laufen noch; Architektur/Verträge sind Entwürfe. Die folgenden alten Rollen-, Branch-,
+> Freigabe- und Löschregeln sind historische Aussagen, keine heutigen Schreibrechte oder Aufräumaufträge.
+> PLAN-C2 erhält diesen Ordner samt Historie. Aktuelle Claude-Arbeit: Issue #5, nur TRN/OBJ-Dateien unter docs/spec/.
 
 Status: Abstimmungsphase. **Kein Code, keine Implementierung.** Dieser Ordner ist ein Arbeitsraum,
 kein Dauerbestand. Nach Abschluss der Planung wird das Ergebnis in `AGENTS.md`, `docs/` und

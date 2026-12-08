@@ -1,98 +1,120 @@
-# Arbeitsmodell (Agenten, Rechner, Übergabe)
+# Arbeitsmodell
 
-Stand: 2026-12-07 (zur Freigabe). Unsicherheiten ⚠U-n: `decisions.md`. Normative Kurzfassung für Agenten: `../AGENTS.md`.
+Stand: 2026-12-08. PLAN-C2 / [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
+Konsolidierter Ablauf zur Prüfung; aktuelle Nutzeraufträge gelten, Produktfreigaben entstehen dadurch nicht.
+Gemeinsame Kurzfassung: [AGENTS.md](../AGENTS.md).
 
-## Prinzipien
+## Projektgedächtnis und Führung
 
-- **Git plus GitHub (Issues/PRs) sind die einzige Quelle der Wahrheit.** Kein Zustand in Chats, Agentenspeichern oder lokalen
-  Notizen. Beschlüsse stehen mit Beleg in `decisions.md`.
-- Kopplung über Verträge und `Goblin.Testing`-Fakes, nicht über Absprachen. Schreibbereiche sind disjunkt.
-- Jede Umsetzung ab Feature-Stufe beginnt mit einer freigegebenen Folgenabschätzung. Alles wird kritisch geprüft, der
-  Aufwand skaliert mit der Tragweite (V-23).
+Git plus verlinkte GitHub Issues/PRs sind die gemeinsame Arbeitsgrundlage. **Kein Beads**, keine zusätzliche Aufgaben-
+oder Koordinationsplattform. Persönliche Speicher und Worktrees sind Hilfsmittel, keine alleinige Quelle.
+Neue Nutzerentscheidungen in das passende Issue/Register übertragen; widersprüchliche oder nur erinnerte Aussagen
+kennzeichnen. Kein Agent darf eine direkte Nutzeranweisung wegen eines noch fehlenden Repo-Eintrags ignorieren.
 
-## Stufen
+Codex übernimmt Koordination, Architektur, Contracts und Integration. Claude erhält einzelne, klar begrenzte Pakete und
+reviewt Codex-Ergebnisse. Codex reviewt Claude-Ergebnisse. Rollen sind übertragbar und nicht an angeblich feste
+Modellstärken gebunden. Bei Review durch denselben Anbieter eine Abweichung offen ausweisen statt Unabhängigkeit zu behaupten.
+Ein anderes Anbietermodell ist ein Prozessnachweis, keine durch ein gemeinsam genutztes Konto beweisbare Identität.
 
-| Stufe | Beispiele | Prüfung | Freigabe durch Auftraggeber |
-|---|---|---|---|
-| Kleinfix | Tippfehler, Fehler gegen freigegebenes Soll, interne Umbauten ohne Verhaltens-/API-Änderung | Review (anderer Anbieter) | nein |
-| Feature | neues Verhalten, neue Einheit, neue UI-Funktion | Folgenabschätzung + Review | **ja** |
-| Vertrag/Regel/Architektur | Änderung an `Contracts`, Spezifikation, Modulstruktur, Arbeitsmodell | Folgenabschätzung + Challenger-Review | **ja** |
+## Prüfung und Freigabe
 
-„Falsches“ Altverhalten ohne bestätigtes Soll ist kein Kleinfix (Soll gehört in die Spezifikation).
-
-## Folgenabschätzung (Pflicht ab Feature)
-
-Kurzer Abschnitt im Issue: Ziel in eigenen Worten; Annahmen und offene Fragen; betroffene Module, Verträge, Regeln, Replays,
-Content, KI, UI, Browser/WASM; Alternativen inklusive „nicht tun“; Kosten und Risiko; Empfehlung. Der Challenger
-(anderer Anbieter als der Entwickler) darf sie angreifen, bevor der Auftraggeber freigibt. Übersteuerungen durch den
-Auftraggeber sind erlaubt und stehen in `decisions.md`.
-
-## Rollen (Start, ca. 8) und Schreibbereiche
-
-Rollen sind keine festen Agenten. Anfangs können eine Person oder ein Agent mehrere Rollen nacheinander ausfüllen. Aufgeteilt wird
-erst, wenn eine Rolle real blockiert. Gleichzeitig schreibend: 2–4 Agenten ⚠U-3.
-
-| Rolle | Schreibt | Hinweis |
+| Änderung | Prüfung | Persönliche Nutzerfreigabe |
 |---|---|---|
-| Architect | `src/Goblin.Contracts/**`, `tests/Goblin.Architecture.Tests/**`, `docs/architecture.md`, `docs/contracts.md`, Build-Konfiguration, `.github/**`, `tools/**` | einziger Schreiber der Verträge; anfangs auch Infrastruktur |
-| Rules | `src/Goblin.Rules/**`, `tests/Goblin.Rules.Tests/**`, `content/rules/**`, `docs/spec/**` (Entwürfe) | Spezifikation vom Auftraggeber freigegeben |
-| Runtime | `src/Goblin.Runtime/**`, `src/Goblin.Host.*/**`, zugehörige Tests | Sessions, Uhr, Replay |
-| AI | `src/Goblin.Ai/**`, `content/ai/**`, später `tools/Training/**` | nur gegen Contracts |
-| Client | `src/Goblin.Client.*/**`, `content/presentation/**`, zugehörige Tests | UI-Theme später abspaltbar |
-| Content | `src/Goblin.Content/**`, `content/levels/**`, `content/l10n/**`, `content/schemas/**` | |
-| QA | `src/Goblin.Testing/**`, `tests/Goblin.Integration.Tests/**` | Fakes + Vertragstests |
-| Reviewer/Challenger | kein Schreibzugriff, nur Review und Einwände | anderer Anbieter als der Entwickler |
+| Kleinfix gegen bestätigtes Soll, ohne API-/Verhaltensänderung | angemessenes unabhängiges Review | keine zusätzliche Freigabe nötig |
+| Neues/geändertes Verhalten oder Feature | Folgenabschätzung und Review | vor Umsetzung |
+| Regelverhalten, Vertrags-/Modulgrenzen, grundlegendes Arbeitsmodell | Folgenabschätzung und Challenger-Review | vor Umsetzung der Änderung |
+| Beauftragter Analyse-/Dokumentationsentwurf | Quellen-/Konsistenzprüfung, offene Entscheidungen kennzeichnen | konkreter Auftrag autorisiert den Entwurf; keine implizite Produktfreigabe |
 
-Lesen darf jeder alles. Änderungen außerhalb des eigenen Bereichs werden als Issue beantragt, nicht eigenmächtig gemacht.
-Gemeinsame Hotspots (`Goblin.slnx`, `Directory.Packages.props`) bleiben klein und zeilenweise geführt.
+Folgenabschätzung: Ziel, Annahmen/Fragen, Auswirkungen auf Module/Verträge/Regeln/Replays/Content/KI/UI/Browser,
+Kosten/Risiken, Alternativen einschließlich Nichtstun, Empfehlung. Aufwand nach Tragweite skalieren.
+Unlogisch wirkendes Altverhalten ohne bestätigtes Soll ist kein automatisch freigegebener Bugfix.
 
-## Arbeitsauftrag (GitHub Issue, Pflichtfelder)
+Der Auftraggeber bestätigt Umfang, Datum und Freigabe. Bereits erteilte Autorisierung bleibt gültig und wird
+nachvollziehbar protokolliert. `approved` ist ein Hilfslabel, keine eigene Freigabeinstanz und kein Grund zur
+erneuten Nachfrage bei bereits eindeutig beauftragter Arbeit. Ein Agent vergibt sich dadurch keine Rechte.
 
-Titel · Stufe · Ziel · Link auf Folgenabschätzung · Rolle · **Schreibbereiche (Pfade)** · Abhängigkeiten/blockiert durch ·
-Akzeptanzkriterien · Prüfbefehl · Branch · **letzter gepushter Commit** · Status (offen / freigegeben / in Arbeit / in Review /
-blockiert / erledigt) · Prüfresultate · Blocker · nächster Schritt · **aktiver Agent** (Anbieter, Zeitstempel; verfällt nach
-24 h ohne Update, ⚠U-17) · Freigabe (Datum, Person).
+## Ein Issue pro ausführbarer Aufgabe
 
-Labels: `module:<name>`, `stufe:<…>`, `approved`, `blocked`. Eine Feature-Aufgabe darf mehrere modulbezogene Arbeitsaufträge als
-Unter-Issues haben. Sub-Issues sind keine Voraussetzung (V-1), eine Checkliste im Eltern-Issue genügt.
+Mindestens: Ziel, Stufe, Basiscommit, verantwortlicher Bearbeiter, Reviewer, **konkrete Schreibpfade**, Voraussetzungen,
+Akzeptanzkriterien, tatsächliche Prüfschritte, Branch/letzter gepushter Commit, Ergebnis, Blocker und nächster Schritt.
+Freigabebeleg/Umfang getrennt vom Bearbeitungsstatus halten. Status: Entwurf, zugewiesen, in Arbeit, in Review, blockiert,
+erledigt. Ein zur Übergabe vorbereiteter Auftrag ist noch keine Bestätigung, dass der andere Agent begonnen hat.
 
-## Übergabe und Wechsel (Rechner und Agent)
+Labels/Unter-Issues sind optional. Verlinkte Checklisten reichen; keine Workflow-Engine oder eigene Task-Schemasoftware.
+Die versionierten Dokumente beschreiben Zuständigkeiten und Ablauf, nicht eine zweite Liste laufender Statusmeldungen.
 
-Vor jedem Wechsel: Stand auf den Aufgabenbranch pushen, Issue aktualisieren (Commit, Prüfresultate, nächster Schritt,
-„aktiver Agent: frei“). Wer übernimmt: frischer Clone, `AGENTS.md`, Issue und PR lesen, `doctor`/`verify` ausführen. Es
-gibt keine Handoff-Dateien. Lokale Worktrees und persönliche Agentenspeicher sind nie alleinige Quelle.
+## Zwei parallele Schreibaufgaben
 
-**Wechseltest (Abnahme, V-16):** Eine angefangene Aufgabe wird auf einem zweiten Rechner von einem frischen Clone mit einem
-anderen Agenten fortgesetzt, ohne alten Chat und ohne lokale Notizen. Auftrag, Freigabe, gepushter Stand, Prüfungen und nächster
-Schritt müssen auffindbar sein, derselbe `verify`-Aufruf muss aus sauberem Setup laufen. Gilt erst als bestanden, wenn
-er mit allen genannten Oberflächen (O-7) durchgeführt wurde ⚠U-4. Bis dahin ist er **nicht nachgewiesen**.
+Am Anfang maximal zwei, je eine pro Agent. Konkrete Pfade des Issues haben Vorrang vor den folgenden Rollenbereichen.
+Globale Wildcards sind kein Auftrag. Dasselbe Projekt darf in zwei Paketen nur mit tatsächlich disjunkten Dateien und
+ausdrücklich geklärter Verantwortung geteilt werden; im ersten Kern ist das nicht erforderlich.
 
-## Freigabe und Durchsetzung ⚠U-5
+| Rolle / Bereich | Standardzuständigkeit | Änderungsgrenze |
+|---|---|---|
+| Koordination / Architect | Codex | AGENTS, aktuelle Entscheidungs-/Architektur-/Vertrags-/Planungsdokumente; Root-/Build-/CI erst im passenden Auftrag |
+| Spezifikation | Claude entwirft, Codex prüft | je Auftrag genannte Bereichsdateien; Soll-Freigabe beim Auftraggeber |
+| Rules | erster Kern Codex | `src/Goblin.Rules/**`, zugehörige Tests; keine gemeinsamen Contracts direkt nebenbei ändern |
+| Testing | erster Kern Claude | `src/Goblin.Testing/**`, eigene Tests; Integrationstests nur nach konkret zugewiesenen Dateien |
+| Runtime / Host | erster Kern Codex | `src/Goblin.Runtime/**`, lokaler Host, zugehörige Tests |
+| Content | erster Kern Claude | Loader/Schemas/Leveldaten und eigene Tests; `content/rules/**` nur bei ausdrücklicher Zuweisung |
+| AI | nach gesondertem Auftrag, zunächst Claude vorgeschlagen | `src/Goblin.Ai/**`, `content/ai/**`, eigene Tests |
+| Client / Integration | zunächst Codex vorgeschlagen | Clientprojekte und konkret zugewiesene Integrationsdateien |
+| Reviewer | jeweils anderer Bearbeiter/Anbieter | Reviewkommentare; keine konkurrierende Korrektur fremder Schreibdateien |
 
-- Der Auftraggeber bestätigt Umfang und Schreibbereiche im Issue (Label `approved`).
-- Eine CI-Prüfung vergleicht den Diff des PR mit dem freigegebenen Umfang. Die Freigabe verfällt, wenn der Umfang danach
-  geändert wurde. Der Arbeitsbranch kann Auftrag, Ownership oder Gate nicht selbst ändern.
-- **Geschützte Pfade** (`.github/**`, `AGENTS.md`, `CLAUDE.md`, `docs/decisions.md`, Ownership-Konfiguration) brauchen
-  Owner-Review (CODEOWNERS) und passende Branch-Regeln. Ob das im Tarif des Repos durchsetzbar ist und alle Agenten
-  unter demselben GitHub-Konto committen, ist ungeklärt. Das Review eines anderen Anbieters ist ein **Prozessnachweis**,
-  keine Identitätsgarantie.
-- Ein immer laufender Gate-Job startet Modulprüfungen intern nach Pfaden (V-12), damit übersprungene Pflicht-Checks keinen
-  Merge blockieren.
-- Die Planungsphase darf keine Repository-Einstellungen ändern. Das entscheidet der Auftraggeber.
+Gemeinsame Hotspots (Contracts, Solution, Paketversionen, Entscheidungsregister) integriert Codex. Vorschläge dazu
+ins Issue/Review, keine ungeplanten Änderungen. `tools/**` und `content/rules/**` sind keine pauschalen Mehrfach-Schreibbereiche.
+Konkrete Paketfolge: [work-packages.md](work-packages.md).
 
-## Setup und Reproduzierbarkeit ⚠U-13
+**Aktuell disjunkt:** PLAN-C2 bearbeitet Projektdokumentation; SPEC-A / Issue #5 ausschließlich
+`docs/spec/trn.md` und `docs/spec/obj.md`. PLAN-C2 verändert die SPEC-A-Dateien nicht.
 
-- `global.json` pinnt das SDK; NuGet-Lockdateien und Restore im Locked Mode; WASM-Workload-Version festlegen (Stack-Check).
-- Zunächst nur `dotnet restore/build/test` und ein CI-Job `verify` (V-14). Ein eigenes Werkzeug (`doctor`, `verify`) entsteht erst bei
-  nachgewiesenem Bedarf. Voraussetzungen (SDK-Version) stehen in `global.json` und `AGENTS.md`.
-- Verifikation: Desktop unter Windows, Headless/Browser in sauberer Linux-Umgebung. Ein Devcontainer hilft, belegt aber den
-  nativen Desktop nicht.
-- Build-Ausgaben bleiben temporär (`artifacts/`).
-- Zeilenenden LF, UTF-8, keine absoluten Pfade (`.gitattributes`, `.editorconfig`).
+## Contracts, Fakes und Konsumenten
 
-## Agentenoberflächen ⚠U-4
+[contracts.md](contracts.md), Abschnitt 0 definiert Entwurf, freigegebene Baseline und Konformitätsnachweis.
+Review/Nutzerfreigabe beziehen sich auf einen benannten Commit und Umfang. Fakes entstehen danach und sind keine
+Ersatzfreigabe. Vertragsänderungen über Codex mit Folgenabschätzung und gemeinsam migrierten Konsumenten.
+Kein Paket beginnt eigenmächtig gegen „irgendeinen verfügbaren Fake“.
 
-Die erste unterstützte Kombination ist noch zu benennen (O-7). Solange gilt: `AGENTS.md` ist die einzige normative Quelle,
-`CLAUDE.md` importiert sie. Weitere Adapter (z. B. für Copilot) werden erst angelegt, wenn die Oberfläche benannt ist und
-nachgewiesen wurde, dass sie die Regeln lädt. Persönliche Overrides dürfen keine unbemerkten Projektvoraussetzungen werden.
-Agentenspezifische Komfortfunktionen sind optional; die Regeln erzwingt die CI, nicht agentenseitige Hooks.
+## Beanspruchung und Übernahme
+
+Bearbeiter meldet im Issue „aktiver Agent“, Datum, Branch und Basis. Am Ende Status/Remote-Commit und „aktiver Agent: frei“.
+Ein alter Zeitstempel macht die Zuständigkeit **ungeklärt**, nicht automatisch frei. Vor Übernahme Issue/PR/Remote-Stand
+prüfen und bisherigen Bearbeiter bzw. Auftraggeber einbeziehen; Übernahme mit neuem Basiscommit protokollieren.
+Kein automatischer 24-Stunden-Verfall und keine stille Doppelarbeit.
+
+Vor Wechsel: relevante Arbeit pushen und Ergebnisse, Prüfungen, Blocker, nächsten Schritt im Issue hinterlassen.
+Kein Git-Schreibzugriff: vollständige Inhalte mit Dateinamen und Quellen im Issue oder zur Übertragung bereitstellen.
+Reine Spezifikations-/Reviewaufträge brauchen kein funktionierendes lokales .NET-Setup und kein geteiltes Checkout.
+Codex prüft übertragene Texte ebenso wie einen Code-Diff.
+
+## Durchsetzung und Grenzen
+
+Geschützte Pfade (AGENTS, CLAUDE, Entscheidungs-/Ownershipdateien und `.github/**`) brauchen einen ausdrücklich
+zuständigen Auftrag; PLAN-C2 ist zur Dokumentenkonsolidierung beauftragt. Branchregeln/Repository-Einstellungen
+werden dadurch nicht geändert. CODEOWNERS allein ist kein Schreibverbot.
+
+Geplante CI: Diff gegen den vom Auftraggeber freigegebenen Umfang prüfen; Freigabequelle und Prüflogik dürfen nicht
+vom Arbeitsbranch selbst beliebig geändert werden. Quelle des genehmigten Stands, Bindung an einen Commit und Umgang
+mit Scopeänderungen vor BOOT-0 konkretisieren. Solange das nicht eingerichtet/nachgewiesen ist, gilt es als manueller
+Reviewprozess, nicht als technisch garantierte Sperre. Geplant ist ein immer laufendes Gate mit intern passenden Checks.
+
+## Reproduzierbarkeit und Wechseltest
+
+BOOT-0 soll SDK/Roll-forward, Paketauflösung und Standardbefehle versionieren; Locked-Mode-Restore und Windows/Linux-
+Verifikation nachweisen. WASM-Workload/Browsernachweise ab STACK-1. Keine projektrelevanten absoluten Entwicklerpfade,
+UTF-8 und LF als Ziel. Devcontainer ist optionale Hilfe, kein alleiniger Nachweis für nativen Desktopbetrieb.
+Keine Installation und kein neues Build-Werkzeug als Nebenwirkung von PLAN-C2.
+
+Heute existieren weder Solution noch `doctor`/`verify`-Werkzeug. Für Dokumentation gelten Quellen-/Link-/Diffprüfung.
+Später nur tatsächlich vorhandene Befehle verlangen. Ein CI-Gate darf `verify` heißen, ohne ein lokales Tool zu erfinden.
+
+Wechseltest: angefangene Aufgabe von frischem Clone auf einem zweiten Rechner mit anderem Agenten fortsetzen,
+nur mit Repository plus verlinkten Issues/PRs. Freigabe, gepushter Stand, Prüfungen und nächster Schritt müssen
+auffindbar sein. Standardprüfungen müssen reproduzierbar laufen. Zu testende Oberflächen/Versionen vorher benennen (O-7).
+Bis zur Durchführung kein Nachweis; Build-, API-, Leistungs- und Wechseltests nicht miteinander gleichsetzen.
+
+## Integration
+
+Aufgabenbranches ab vereinbartem Basiscommit, kleine PRs mit Issue, Umfang, Prüfresultaten und offenen Fragen.
+Keine Branchlöschung oder Historienumschreibung in PLAN-C2. Ein späterer Planungsmerge muss relevante Historie erhalten.
+Kein direkter Push oder Merge nach `main` ohne beauftragten Integrationsschritt.

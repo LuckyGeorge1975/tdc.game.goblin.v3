@@ -1,206 +1,232 @@
-# Verträge (Entwurf v1)
+# Verträge (konsolidierter Entwurf v1)
 
-Stand: 2026-12-07. Status: **Entwurf**. Wird nach dem Spezifikationskern (B-5) finalisiert; Befehle, Events und Sichtbarkeit
-werden aus der Spezifikation abgeleitet. Signaturen sind Skizzen (C#-ähnlich, nicht kompilierbar) und legen Semantik fest,
-nicht Syntax. Unsicherheiten ⚠U-n siehe `decisions.md`.
+Stand: 2026-12-08. **Entwurf zur Prüfung, keine freigegebene Vertragsbaseline und keine Implementierung.**
+Befehle, Events, Definitionen und Sichtbarkeit werden aus dem fachlich freigegebenen Spezifikationskern abgeleitet.
+Signaturen sind Skizzen, nicht kompilierbare API-Zusagen. Entscheidungen/Offenes: [decisions.md](decisions.md).
+PLAN-C2 präzisiert die Reviewpunkte aus Issues #3/#4; diese Präzisierungen bleiben bis CONTRACT-1 zur Prüfung.
 
-Änderungen gegenüber v0 (aus den Codex-Reviews): geschlossene Replays, lückenloser Snapshot/Stream, kooperative KI-Schritte,
-Sichtprojektion mit Vorher/Nachher, Composition Roots, opaker Zustand statt separater Domain-Assembly.
+## 0. Baseline und Reihenfolge
 
-## 1. Assemblies und erlaubte Referenzen
-
-| Assembly | Inhalt | Darf referenzieren |
+| Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| `Goblin.Contracts` | Vokabular (Ids, `HexCoord`, Definitionen, `Command`, `GameEvent`, `PlayerView`, `MatchRecord`), Schnittstellen, opaker Zustandshandle `MatchState`. Keine Logik | nichts |
-| `Goblin.Rules` | Regelkern; **besitzt die Struktur des autoritativen Zustands** (`MatchState` ist dort konkret) | Contracts |
-| `Goblin.Ai` | Agenten, Profile, Modellinferenz | Contracts (**nie Rules**) |
-| `Goblin.Content` | Schemas, Loader, Validatoren | Contracts |
-| `Goblin.Runtime` | Session-Host, Sitze, Zugablauf, Uhr, Replay; kennt `IRulesEngine` nur als Interface | Contracts |
-| `Goblin.Testing` | Fakes, abstrakte Vertragstests | Contracts |
-| `Goblin.Client.Core` | ViewModels, Navigation, Präsentationszustand (kein UI-Toolkit) | Contracts |
-| `Goblin.Client.App` | Views, Controls (Bibliothek) | Client.Core |
-| `Goblin.Host.Standalone` | Komposition Runtime + Rules + Ai + Content im selben Prozess (Bibliothek) | Contracts, Runtime, Rules, Ai, Content |
-| `Goblin.Client.Desktop`, `Goblin.Client.Browser` | ausführbare Köpfe = **Composition Roots**: verdrahten `Client.App` mit `Host.Standalone` | Client.App, Host.Standalone |
-| später: `Goblin.Host.Server`, `Goblin.Transport` | derselbe Runtime hinter ASP.NET Core/SignalR, Wire-Format, `RemoteSession` | Runtime, Contracts |
+| Entwurf (jetzt) | Annahmen und offene Fragen sichtbar, noch keine fachliche/API-Freigabe | Dokumentation, Einwände und vorgeschlagene Testfälle |
+| Baseline freigegeben | Nutzerfreigabe nach Spezifikationsprüfung und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und konkret freigegebene Implementierungspakete gegen genau diese Baseline |
+| Konformität nachgewiesen | Fakes und echte Implementierungen erfüllen die vereinbarten Vertragstests | Freigabe weiterer Konsumenten-/Integrationspakete nach ihren Kriterien |
 
-ViewModels erhalten `IGameSession` nur über den Konstruktor. Erst die Köpfe kennen konkrete Implementierungen.
-Architekturtests erzwingen die Tabelle sowie: `Contracts` ohne I/O-, Zeit- und Zufalls-APIs (`System.IO`, `DateTime`,
-`Random`, `Guid.NewGuid`); `Client.Core` ohne UI-Toolkit; `Ai` ohne Referenz auf `Rules`. Weitere Projekte (Theme, Controls,
-Transport …) entstehen erst bei Bedarf.
+Ein Fake ist **keine alternative Freigabe**. CONTRACT-1 braucht noch keinen existierenden Fake: es legt die Testspezifikation
+fest. TEST-1 setzt sie anschließend um. RULES-1 darf parallel mit seinen eigenen Regeltests beginnen; Integration und
+weitere Konsumenten brauchen die jeweils vereinbarte Testbaseline. Keine zirkuläre Pflicht, bereits TEST-1 zum Freigeben
+seiner eigenen Voraussetzung abgeschlossen zu haben.
 
-## 2. Vokabular (in `Goblin.Contracts`)
+Gemeinsame Schnittstellen ändert/integriert Codex. Vorschläge anderer Bearbeiter ins Issue/Review, nicht direkt in Contracts.
+Eine freigegebene Baseline wird nicht beiläufig erweitert: Änderung mit Folgenabschätzung, betroffenen Konsumenten,
+neuer Version und Freigabe; Migration als zusammenhängender PR. Gleichzeitige Pakete bleiben an ihre Baseline gebunden.
+Ein neuerer Entwurf überschreibt sie nicht. Keine Produktimplementierung aus diesem Dokumentations-PR ableiten.
 
-- **Ids**, stark typisiert: `UnitId`, `SeatId`, `UnitTypeId`, `WeaponId`, `TerrainTypeId`, `MissionId`, `RuleProfileId`,
-  `ContentDigest`, `RuleRef`.
-- **`HexCoord`**: ganzzahlig, axial. Offsets im Content werden nur in `Goblin.Content` umgerechnet. (O-8)
-- **Definitionen** (unveränderlich): `UnitDefinition`, `WeaponDefinition`, `TerrainDefinition`, `RuleProfile`,
-  `MissionDefinition` (Karte, Aufstellung, Ziele, deklarative Trigger aus einem geschlossenen Vokabular, keine Scripts).
-  `RuleProfile` = Menge aktivierter Regelmodule mit Herkunft; damit sind „OGRE-pur“ und erweiterte Profile (Wracks) möglich.
-- **`MatchState`**: opaker Handle des autoritativen Zustands. Sichtbar sind nur Zusammenfassung (`StateVersion`,
-  `ActiveSeat`, `Phase`, `Status`). Serialisierung, Hash und Projektion laufen ausschließlich über Rules-Schnittstellen.
-- **`Command`**: Absichten eines Sitzes. Die endgültige Liste wird **aus der Spezifikation** abgeleitet (B-5). Hinweis aus dem
-  Altrepo (nicht verbindlich): Move, Fire, Ram, FireArtillery, Load, Unload, EndPhase, Resign. Kein Befehl enthält Zeit.
-- **`SystemCommand`** (nur Runtime): `TimeoutEndTurn`, `TimeoutForfeit`, `SeatAbandoned`; wird wie jeder Befehl protokolliert.
-- **`GameEvent`**: fachliche Ergebnisse mit `StateVersion` und optional `RuleRef`.
-- **`PlayerView`**: was ein Sitz sehen darf. **`PlayerEvent`**: gefilterte Fassung. ⚠U-9: Eine persistente
-  „Zuletzt gesehen“-Regel gibt es nicht, bis O-2 entschieden ist. Clients dürfen lokal Marker rendern; sie gehören nicht zur
-  Information und gehen nicht in die KI ein.
-- **`ViewState`** (Auswahl, Hover, Kamera, Animation) ist kein Vertragstyp, sondern Sache von `Client.Core`.
+## 1. Assemblies und erlaubte direkte Projektreferenzen
 
-## 3. Regelvertrag
+| Assembly | Verantwortung | Darf direkt referenzieren |
+|---|---|---|
+| `Goblin.Contracts` | Vokabular, Interfaces, öffentliche Ergebnis-/Wire-Daten; keine Spielregeln | keine Produktassembly |
+| `Goblin.Rules` | einzige Regelimplementierung, konkreter autoritativer Zustand, Projektion, sichtbasierte Simulation | Contracts |
+| `Goblin.Ai` | Profile, regelbasierte Strategien, Agentenanbindung | Contracts; optionale KI-Bibliothek erst nach eigener Freigabe |
+| `Goblin.Content` | Loader, Schemas, Validatoren, normalisierte Startdaten | Contracts |
+| `Goblin.Runtime` | Sessions, Befehlsreihenfolge, Uhr, KI-Treiber und Replay | Contracts |
+| `Goblin.Testing` | Fakes und abstrakte Vertragstests | Contracts |
+| `Goblin.Client.Core` | ViewModels und Präsentationszustand | Contracts |
+| `Goblin.Client.App` | Views und Controls, Bibliothek | Client.Core, Contracts |
+| `Goblin.Host.Standalone` | Komposition des lokalen Hosts, Bibliothek | Contracts, Runtime, Rules, Ai, Content |
+| `Goblin.Client.Desktop`, `Goblin.Client.Browser` | ausführbare Composition Roots | Contracts, Client.App, Host.Standalone |
+| später `Goblin.Host.Server` | Server-Composition-Root | Contracts, Runtime, Rules, Ai, Content |
+| später `Goblin.Transport` | Wire-Anbindung und RemoteSession | Contracts |
 
-```
-interface IRulesEngine
-{
-    Result<Step, Rejection> Apply(MatchState s, SeatId actor, Command cmd);
-    Result<Step, Rejection> ApplySystem(MatchState s, SystemCommand cmd);
-    AreaQuery QueryAreas(MatchState s, UnitId unit);   // Bewegung, Feuerreichweite, Sichtlinie, angreifbare Ziele getrennt
-    IReadOnlyList<LegalAction> LegalActions(MatchState s, SeatId seat);
-    MatchState CreateMatch(StartSnapshot start, ulong seed);
-    StateHash Hash(MatchState s);          // nur host-intern und für Replays/Tests, nie an Clients
-    byte[] Serialize(MatchState s);  MatchState Deserialize(byte[] data);
-}
-interface IViewProjector
-{
-    PlayerView Project(MatchState s, SeatId seat);
-    PlayerUpdate Filter(MatchState before, Step step, SeatId seat);  // Vorher+Nachher => Sichtwechsel (Contact erscheint/verschwindet) ableitbar
-}
-record Step(MatchState Next, IReadOnlyList<GameEvent> Events);
-record Rejection(RejectionCode Code, RuleRef? Rule, IReadOnlyDictionary<string,string> Details);
-```
+BCL-Wert-/Schnittstellentypen wie `TimeSpan`, `Task` und `CancellationToken` sind zulässig. Contracts enthält keine
+Dateizugriffe, aktive Zeitmessung, Zufallserzeugung oder Hintergrundarbeit. Architekturprüfungen sollen konkrete Aufrufe
+und direkte Projektreferenzen unterscheiden; ein Verbot aller asynchronen Typen würde die Session-Signaturen verbieten.
+Rules hat keine äußeren Effekte; Client.Core kennt kein UI-Toolkit; Ai kennt keine konkrete Rules-Assembly.
+Die Grenzen sind geplant, noch nicht durch Tests erzwungen.
 
-1. Rein und deterministisch. Derselbe `(state, actor, cmd)` ergibt dasselbe `Step`. Eine Ablehnung ändert nichts,
-   auch nicht den Zufallszustand.
-2. Funktional nach außen; innen darf Rules veränderlich arbeiten (Copy-on-Write). ⚠U-12
-3. Ablehnungen sind Daten mit Regel-ID, keine Exceptions.
-4. Nur `IViewProjector` erzeugt Sicht für Clients und KI. Der autoritative Zustand und sein Hash verlassen den Host nicht.
+## 2. Zustände, Daten und Informationsgrenze
 
-## 4. KI-Vertrag (kooperativ, ⚠U-2)
+- Stark typisierte IDs für Einheiten, Sitze, Typen, Waffen, Gelände, Missionen und Regeln; Digests/Versionen explizit.
+- Ganzzahlige axiale Hexkoordinaten sind Vorschlag O-8. Content darf Offsetkoordinaten beim Laden normalisieren.
+- `UnitDefinition` beschreibt einen Typ, `UnitState` eine konkrete Einheit. Mission, RuleProfile und Trigger-Vokabular
+  werden aus dem Spezifikationskern abgeleitet, nicht vorab als spezifikationsunabhängig eingefroren.
+- **MatchState:** vorgeschlagene Form ist eine abstrakte, nur lesbare Zustandsabstraktion in Contracts mit öffentlicher
+  Zusammenfassung (Version, aktive Seite, Phase, Status). Rules besitzt die konkrete interne Repräsentation und sämtliche
+  regelwirksamen Daten einschließlich RNG-Zustand. Testing darf einen eigenen skriptgesteuerten Fakezustand liefern.
+  Kein öffentliches Payload/`object`-Feld mit beliebig auslesbarem Zustand. Die genaue Syntax wird in CONTRACT-1 festgelegt.
+- MatchState bleibt host-intern. Seine Serialisierung ist Rules-Aufgabe für Replay/Checkpoint, kein Session-Wire-Format.
+  Ein Fake muss dasselbe Interface erfüllen, aber keine Spielregeln oder reale Zustandsstruktur nachbauen.
+- `Command` ist eine Sitzabsicht ohne Zeitstempel; `SystemCommand` ist eine nur vom Host erzeugbare Ursache wie Timeout.
+  Listen aus dem Altspiel sind Kandidaten. Keinen Default-EndPhase-/Timeout-Befehl vor Spezifikationsfreigabe festlegen.
+- `GameEvent` kann autoritative Fakten enthalten; `PlayerEvent` und `PlayerView` ausschließlich die freigegebenen
+  Informationen des Sitzes. Weder Autoritätszustand noch sein Hash dürfen in Session/Agenten-Eingaben gelangen.
+- Persistentes Erinnerungswissen ist O-2, **nicht entschieden**. Lokale Marker sind ebenfalls Information für Menschen;
+  ihre Zulässigkeit, Wiederverbindung und Gleichbehandlung der KI sind gemeinsam zu klären. Keine implizite Regel
+  „Mensch erinnert, KI nicht“. `ViewState` (Kamera, Hover, Animation) ist reine Präsentation.
 
-Die KI erhält **keine** `IRulesEngine`.
+## 3. Regelkern und Projektion
 
-```
-interface IPlayerAgent { IThinkProcess Begin(DecisionContext ctx); }
-interface IThinkProcess
-{
-    ThinkStatus Step(ThinkSlice slice);        // begrenzter Rechenschritt, kehrt zurück (Browser: zwischen UI-Frames)
-    AgentDecision? BestSoFar { get; }
-    void Cancel();
-}
-record DecisionContext(PlayerView View, Phase Phase, IPlayerSimulator Sim, ThinkBudget Budget, ulong Seed, AgentProfileRef Profile);
-record ThinkSlice(int MaxNodes, TimeSpan SoftWall);      // Richtwerte, keine Garantie
-record ThinkBudget(int TotalNodes, TimeSpan SoftTotal);
-record AgentDecision(IReadOnlyList<Command> Plan, AgentDiagnostics? Info);
+```text
+IRulesEngine:
+  CreateMatch(StartSnapshot, seed) -> MatchState
+  Apply(MatchState, actor, Command) -> Step | Rejection
+  ApplySystem(MatchState, SystemCommand) -> Step | Rejection
+  QueryAreas(MatchState, unit) -> getrennte Bewegungs-/Feuer-/LOS-/Zielabfragen
+  LegalActions(MatchState, seat) -> LegalAction[]
+  Hash / Serialize / Deserialize -> nur host-intern
+IViewProjector:
+  Project(MatchState, seat) -> PlayerView
+  Filter(before, Step, seat) -> PlayerUpdate
+Step = nächster Zustand + geordnete fachliche Ereignisse
+Rejection = stabiler Code + RuleRef? + öffentliche, zulässige Details
 ```
 
-- Die Runtime ruft `Step` wiederholt auf: im Browser zwischen UI-Frames, auf Desktop/Server wahlweise im Hintergrund.
-  **Es gibt keine Garantie eines harten Echtzeitlimits.** Ein einzelnes `Simulator.Apply` muss kurz sein.
-- Bei überschrittenem Budget nimmt die Runtime `BestSoFar`; fehlt es oder ist der Plan leer/ungültig, greift ein definierter
-  Fallback (billigstes Profil, sonst `EndPhase`). Der Fehlerfall wird als Diagnose protokolliert.
-- `IPlayerSimulator` entsteht aus der `PlayerView`. Er hat keinen Zugriff auf den autoritativen Zustand. ⚠U-11
-- Profile sind Daten: `AgentProfile { Id, NameKey, CostClass (Light|Medium|Heavy), Composition { Planner, Mover, Shooter }, ModelRef? }`,
-  erzeugt über `IAgentFactory`. Der Host filtert nach `IHostCapabilities { MaxCostClass, SupportsTrainedModels }`; Browser:
-  `MaxCostClass = Medium`, Trainiert nur ausdrücklich freigegeben (B-2). Kein automatischer Benchmark (nicht reproduzierbar).
-- Modelle: `ModelManifest { Id, Version, InputSchemaVersion, Digest }`. Aktualisierung = Inhaltsänderung mit Digest.
-- KI-Entscheidungen müssen nicht deterministisch sein; ihre Befehle werden protokolliert.
+Derselbe Eingang erzeugt denselben Folgezustand. Eine Ablehnung ändert weder Zustand noch RNG.
+Intern veränderliche Optimierung darf einen bereits ausgegebenen Vorzustand nicht nachträglich verändern; das ist auch
+Voraussetzung für die Vorher/Nachher-Projektion. Reihenfolge von Ereignissen und Sichtwechseln muss eindeutig sein.
+Legale und hypothetische UI-Abfragen nicht vermischen. Fachliche Ablehnungen sind Daten, technische Fehler keine
+verdeckten alternativen Spielregeln. Rejection-Details werden vor Ausgabe ebenso auf Informationslecks geprüft.
 
-## 5. Session-Vertrag (lückenlos)
+## 4. KI und sichtbasierte Simulation
 
-```
-interface IGameSession
-{
-    Task<JoinResult> JoinAsync(JoinRequest r, CancellationToken ct);      // ContractVersion-Handshake
-    Task<SubmitResult> SubmitAsync(CommandEnvelope e, CancellationToken ct);
-    Task<Subscription> SubscribeAsync(long? afterVersion, CancellationToken ct);   // atomar
-}
-record Subscription(Snapshot? Initial, IAsyncEnumerable<SessionUpdate> Updates);
-record CommandEnvelope(MatchId Match, SeatId Seat, long ClientSeq, long ExpectedVersion, Command Command);
-record SubmitResult(Accepted | Rejected(Rejection) | Stale(long CurrentVersion) | Conflict);
-abstract record SessionUpdate(long ToVersion);   // EventsApplied, VersionAdvanced, ClockUpdated, SeatStatusChanged, MatchEnded
-record Snapshot(long Version, PlayerView View, ViewHash Hash, ClockSnapshot? Clock);
+```text
+IPlayerAgent.Begin(DecisionContext) -> IThinkProcess
+IThinkProcess.Step(ThinkSlice) -> ThinkStatus
+IThinkProcess.BestSoFar -> AgentDecision?
+IThinkProcess.Cancel()
+DecisionContext = PlayerView + Simulator + ThinkBudget + Seed + Profil
+IPlayerSimulator = Root + Legal(SimState) + Apply(SimState, Command)
+ISimulatorFactory.Create(PlayerView, freigegebene Simulationsannahmen, seed) -> IPlayerSimulator
 ```
 
-- **Atomarer Start:** `SubscribeAsync(null)` liefert `Initial` (Version V) und danach lückenlos die Updates ab V+1.
-  `SubscribeAsync(N)` liefert nur Updates ab N+1, wenn N im Wiederholungsfenster liegt, sonst `Initial` (Resync).
-- **Kein Versionsloch:** Jedes Update trägt `ToVersion`. Ist ein Schritt für den Sitz komplett weggefiltert, kommt ein
-  `VersionAdvanced(ToVersion)`.
-- **Idempotenz:** Schlüssel (`MatchId`, `SeatId`, `ClientSeq`) plus Inhaltshash des Befehls. Gleicher Schlüssel und
-  gleicher Hash → ursprüngliches Ergebnis (verlorene Antwort); gleicher Schlüssel und anderer Hash → `Conflict`.
-- **Optimistische Versionierung:** `ExpectedVersion` verhindert Wirkung auf veraltetem Stand.
-- Kein Client führt einen eigenen Spielzustand, nur eine Sicht. Ein Snapshot trägt den Hash der **Sicht**, nicht des autoritativen Zustands.
-- Alle Typen sind verlustfrei serialisierbar (polymorph mit Diskriminator). Ein Loopback-Test schickt die lokale Session durch
-  die Serialisierung, damit lokaler und entfernter Pfad nicht auseinanderlaufen.
-- Sitze: `Human` oder `Agent(profile)`. KI–KI ist Sitzkonfiguration. Zuschauer sind rein lesende Sitze.
+`ISimulatorFactory` ist ein **Entwurf zur Schließung der bisher fehlenden Simulatoranbindung** (IF-06), keine neue
+freigegebene API. Implementierungsvorschlag: Rules stellt Simulation bereit, der Host verdrahtet sie; Ai kennt nur
+Contracts. Der Simulator darf gemeinsame Regelalgorithmen auf einem sichtbasiert konstruierten Simulationszustand nutzen,
+aber weder die echte MatchState-Instanz noch deren verborgene Daten/RNG-Folge übernehmen. O-3 bleibt offen.
 
-## 6. Uhr (nur Runtime)
+Runtime gibt Budget vor und treibt begrenzte Schritte; im Browser erhält die UI zwischen Schritten Ausführungszeit.
+Auch ein einzelnes Apply oder eine Inferenz muss hinreichend kurz bzw. unterteilbar sein. Keine Threadpflicht, kein
+garantiertes hartes Echtzeitlimit. Abbruch, Überbudget, kein Ergebnis, leerer/ungültiger Plan und Agentenfehler erhalten
+definierte Diagnosen und eine fachlich freigegebene Fallback-Policy; keinen beliebigen legalen Befehl erfinden.
+Jeder tatsächlich übernommene Planbefehl wird durch Rules erneut geprüft.
 
-```
-record ClockPolicy(ClockMode Mode,          // zunächst: None | PerTurnCap (Zeit pro Spielerrunde)
-                   TimeSpan? PerTurnCap, TimeoutAction OnTimeout, TimeSpan LatencyGrace);
-interface IClock { long NowTicks { get; } }  // injizierbar; Tests nutzen FakeClock
-```
+Profile sind Daten (Planner/Mover/Shooter, Kostenklasse, optionale Modellreferenz), durch Factory zusammengesetzt.
+Hostfähigkeiten begrenzen im Browser regelbasierte Profile auf Mittel; Trainiert benötigt Ressourcen-/Kompatibilitätsnachweis.
+KI-Auswahl muss nicht plattformdeterministisch sein: protokollierte Befehle tragen das Replay.
+Modelle haben Version, Eingabeschema und Digest; Bibliothek/Modellformat sind separat zu entscheiden.
+`Tdc.Ai.*`, MCTS und Trainingsformate sind keine Abhängigkeit dieser Baseline.
 
-- Zeitquelle ist die **Hostuhr** (monoton). Anzeigen im Client sind Schätzungen. Ein Client kann seine Uhr nicht durch
-  Verzögern von Bestätigungen anhalten; Eingabefreigabe und Pausen bestimmt der Host.
-- Einlaufende Befehle und Timeouts werden von einer **einzelnen Warteschlange pro Partie** in Empfangsreihenfolge verarbeitet.
-- Timeout erzeugt einen protokollierten `SystemCommand`. Rules kennen keine Zeit.
-- Nur aktive menschliche Sitze haben eine Uhr; KI-Sitze nutzen `ThinkBudget`. Standalone: `None` zulässig.
-- Offen (O-4, ⚠U-10): „Runde = alle Phasen?“, Timeout-Aktion, Verbindungsverlust.
+## 5. Session, Wiederaufnahme und Idempotenz
 
-## 7. Content
-
-```
-interface IContentSource { ValueTask<ContentPack> LoadAsync(ContentRequest r, CancellationToken ct); }
-interface ILevelValidator { ValidationResult Validate(MissionDefinition m, RuleProfile p); }
-record ContentError(string File, string Path, ContentErrorCode Code, string Message);
+```text
+IGameSession.JoinAsync(request, ct) -> JoinResult (ContractVersion-Prüfung)
+IGameSession.SubmitAsync(CommandEnvelope, ct) -> Accepted | Rejected | Stale | Conflict
+IGameSession.SubscribeAsync(afterCursor?, ct) -> Subscription
+Subscription = optionaler InitialSnapshot + geordneter Update-Strom
+Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr
+CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
 ```
 
-- Pakete getrennt: `rules`, `levels`, `ai`, `presentation`, `l10n`. `rules` kennt keine Grafiken/Texte; `presentation` und
-  `l10n` verweisen per Id auf `rules`. Jedes Paket trägt `schemaVersion`; Loader validiert Schema **und** Referenzen,
-  unbekannte Ids sind Fehler.
-- Mission-/Regeländerungen erzeugen einen neuen Digest. Der **Replay hängt nicht an Ids oder Digests allein** (Abschnitt 8).
-- Quellen: eingebettet (Standalone), Datei, später HTTP. Editor-Level sind nicht vertrauenswürdig (Größenlimits,
-  Schemaprüfung, `ILevelValidator`); der Editor nutzt dieselben Validatoren wie das Spiel.
+**Präzisierung zur Prüfung in CONTRACT-1:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
+Aufgaben. Der entworfene Cursor ordnet alle dauerhaften Sessionupdates (auch Sitzstatus), während StateVersion nur
+Regelschritte versioniert. Die konkrete Cursor-Repräsentation ist offen. Flüchtige Uhranzeigen dürfen die
+Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen keinen dauerhaften Spielzustand.
+
+- Atomarer Start ohne Cursor: Snapshot mit Cursor C plus anschließend lückenlose Updates nach C. Mit gültigem Cursor:
+  Wiederholung danach; außerhalb des Fensters: neuer Snapshot plus anschließender Strom. Snapshot, Anmeldung und
+  Pufferung sind ein atomarer Hostvorgang. Puffergrenzen und Überlauf -> expliziter Resync, kein stiller Verlust.
+- Regelupdates tragen Ausgangs-/Ziel-StateVersion und Cursor. Ist ein Regelschritt vollständig unsichtbar, erhält der
+  Sitz den erforderlichen Versionsfortschritt ohne verborgene Ereignisinhalte. Ob bereits dieser Fortschritt bei
+  verdeckter Information zulässig ist, vor VIS-Freigabe prüfen (O-2/O-3).
+- Uhranzeige ist eine Hostschätzung mit Bezugsstand. Eine frische Anzeige braucht keine zusätzliche Regelversion.
+  Cursor-/Replay-Verhalten für reine Uhrenmeldungen wird vor Baseline explizit festgelegt.
+- Idempotenzschlüssel: MatchId, SeatId, ClientSeq. Derselbe Schlüssel und derselbe kanonische Request (einschließlich
+  ExpectedStateVersion und Befehlsinhalt) liefert das ursprüngliche Ergebnis; vor erneuter Versionsprüfung nachschlagen.
+  Anderer Request beim selben Schlüssel -> Conflict. Retry verändert den ursprünglichen Request nicht.
+- ClientSeq wird bei Wiederverbindung nicht einfach auf null gesetzt. Fortsetzung, Aufbewahrung der Ergebnisse und
+  Verhalten nach Ablauf der Aufbewahrung müssen zur Baseline festgelegt werden; keine stille Zweitausführung.
+- Session bindet Requests an den berechtigten Sitz, vertraut nicht allein einer vom Client mitgeschickten SeatId.
+  Authentifizierung/Netzwerkimplementierung folgen später; die Grenze gilt auch für das lokale API.
+- Session-Wire-Daten sind verlustfrei serialisierbar mit eindeutigen Diskriminatoren. Ein Snapshot enthält einen
+  **Sichthash**, keinen autoritativen StateHash. Clients führen nur ihre Sicht, keine zweite Regelinstanz.
+
+Das ist eine vorgeschlagene Protokollsemantik, keine Zusage eines bereits fertigen Servers.
+
+## 6. Uhr und Hostreihenfolge
+
+Runtime verwendet eine injizierbare monotone Hostuhr; Tests eine FakeClock. Anzeigen sind Schätzungen.
+Pausen und Eingabefreigabe sind hostbestimmt; Clients dürfen keine Uhr durch ausbleibende Bestätigung anhalten.
+Partiebefehle und Timeouts werden seriell verarbeitet. Gleichzeitigkeit, Annahmeschluss und Timeout-Reihenfolge
+werden als explizite Policy vor dem zugehörigen Auftrag festgelegt und als SystemCommand protokolliert.
+Rules misst keine Zeit, sondern verarbeitet die freigegebene Timeout-Folge deterministisch.
+
+Zeit pro Spielerrunde ohne Gesamtzeitkonto ist die überlieferte Aussage B-4 mit noch offenem Bestätigungsstatus.
+„Alle Phasen?“, Timeout-Aktion, Verbindungsverlust und Uhr für unterschiedliche Sitztypen bleiben O-4.
+Standalone ohne Uhr ist ein Vorschlag; KI erhält unabhängig davon ein Rechenbudget.
+
+## 7. Content und Editor
+
+Pakete: rules, levels, ai, presentation, l10n. Loader prüft Schema, Versionen, Referenzen, Limits und regelwirksame
+Konsistenz. Unbekannte IDs sind Fehler, keine stillen Defaults. Quellen können eingebettet, Datei oder später HTTP sein.
+Der Browser-Editor bearbeitet Missionen und nutzt dieselbe Validierung wie das Spiel. Importierte Level sind
+nicht vertrauenswürdig; externe Scripts und beliebige Pfadzugriffe sind kein Teil des Content-Vertrags.
+Normierte Daten und sämtliche regelwirksamen Definitionen bilden den Startsnapshot.
 
 ## 8. Replay und Determinismus
 
+```text
+MatchRecord = FormatVersion + RulesVersion + RngAlgorithm + StartSnapshot + Seed
+              + geordnete RecordEntries + Checkpoints
+StartSnapshot = normalisierte Mission + effektive Regeldefinitionen/Profile + Digest
+RecordEntry = Version + actor? + CommandOrSystem + optionale Hostzeit zur Diagnose
+Checkpoint = Version + kanonischer StateHash
 ```
-record MatchRecord(int FormatVersion, string RulesVersion, string RngAlgorithm,
-                   StartSnapshot Start, ulong Seed,
-                   IReadOnlyList<RecordEntry> Entries, IReadOnlyList<Checkpoint> Checkpoints);
-record StartSnapshot(NormalizedMission Mission, RuleDefinitions Definitions, ContentDigest Digest);
-record RecordEntry(long Version, SeatId? Seat, CommandOrSystem Command, long HostTicks);
-record Checkpoint(long Version, StateHash Hash);
-```
 
-- **Geschlossen:** `StartSnapshot` bettet die normalisierte Mission und alle regelwirksamen Definitionen ein (für ausgelieferte
-  Inhalte genügt ein auflösbarer Digest-Verweis auf das mitgelieferte Paket). Fehlende Daten oder Versionen führen zu einer
-  definierten Ablehnung (`ReplayRejected`). ⚠U-8
-- Prüffall: Editor-Mission aufnehmen, lokale Daten ändern oder löschen, auf frischem Rechner identisch wiedergeben.
-- Im Regelkern: nur Ganzzahlarithmetik; kein `DateTime`, `Random`, `Guid`, keine Abhängigkeit von Dictionary-/Hashset-Reihenfolge;
-  Einheiten, Ereignisse und Trigger in aufsteigender Id-Reihenfolge; `RngState` im Zustand, Algorithmus benannt; kanonische
-  Serialisierung für `StateHash`.
-- Ein Replay ist gültig, wenn alle `Checkpoints` reproduziert werden. Jedes Replay ist ein Test.
-  `HostTicks` ist Information und beeinflusst keine Regeln.
+Der entworfene Standard ist **selbsttragend**: Mission, Aufstellung, Ziele, Trigger und effektive regelwirksame Daten
+liegen im Startsnapshot. Reine MissionId/aktueller Katalog/Digest reichen nicht. Ein optionaler externer Paketverweis
+wäre eine eigene Optimierung mit nachgewiesener unveränderlicher Verfügbarkeit, keine implizite Ausnahme.
+Nicht verfügbare Daten, nicht unterstützte Regel-/Formatversionen oder Digestabweichungen werden definiert abgelehnt,
+bevor das Replay läuft. Ein Snapshot ersetzt nicht die passende Regelimplementierung; kein automatischer Nachbau
+historischer Engines und kein Parallelbetrieb alter/neuer Implementierung als Nebenwirkung.
 
-## 9. Spezifikationsanbindung
+Regelkern: Ganzzahlen, benannter RNG mit Zustand, definierte Reihenfolgen statt Dictionary-/Hashset-Iteration,
+kanonische Hash-/Serialisierungsregeln. Überläufe und Sortierung gehören in CONTRACT-1.
+Checkpoints müssen reproduziert werden; ein leeres Checkpoint-Array beweist allein keine Konformität.
+Editor-Mission aufnehmen, lokale Quellen ändern/löschen und auf frischem Rechner wiedergeben ist ein Pflichtfall.
+Hostzeit beeinflusst die Wiedergabe nicht.
 
-Regeln haben stabile IDs, Herkunft und Prüfstatus (`spec/README.md`). `Rejection.Rule`, Testnamen und `RuleProfile`-Module
-referenzieren diese IDs. Datentabellen werden aus `content/rules` generiert, die Semantik ist handgeschriebene Spezifikation.
+## 9. Regeln, Versionierung und Fehler
 
-## 10. Fehler und Versionierung
+Jede implementierte Regel braucht freigegebene ID, Geltungsbereich und Soll aus `spec/`; Tests und Ablehnungen
+referenzieren diese Quelle. Alt-Fixtures erst nach bewusster Übernahme/Korrektur als Orakel verwenden.
+ContractVersion und Replay-/Content-Schemaversionen haben getrennte Zuständigkeit; Kompatibilitäts-/Ablehnungsmatrix
+vor Baseline festlegen. Fachliche Ablehnung ist kein technischer Crash, ein technischer Fehler keine stillschweigende
+Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten enthalten.
 
-- Fachliche Ablehnung als Daten, Exceptions nur für Programmierfehler.
-- Eine `ContractVersion` in `Goblin.Contracts`, Handshake bei `JoinAsync`.
-- Brechende Änderungen: ein einziger Migrations-PR über alle Konsumenten an Synchronisationspunkten.
-  Kein `[Obsolete]`-Zyklus, kein Parallelbetrieb alt/neu.
+## 10. Offene Baseline-Fragen
 
-## 11. Testvertrag (`Goblin.Testing`)
+| Thema | Vor Finalisierung klären |
+|---|---|
+| Fachlicher Umfang | Kernregeln, Profile, Befehle, Definitionen, Ereignisse; Ergebnisse von SPEC-A/B und Nutzerprüfung |
+| Sicht / Simulator | O-2/O-3, erlaubtes Erinnerungswissen, Annahmen/Informationsfluss und Simulatorgranularität |
+| MatchState | konkrete Abstraktion, Ownership/Fakebarkeit, unveränderte Vorzustände |
+| Session | Cursor, Fortschritt ohne sichtbare Events, Retention, ClientSeq nach Reconnect, Resync und Wire-Kodierung |
+| Policies | O-4 sowie Agenten-Fallback; keine Regelentscheidung durch Framework-Default |
+| Replay | Format-/RulesVersion, vollständiger Snapshot, Kanonisierung, RNG und Checkpointabdeckung |
 
-- `FakeRules` (skriptgesteuert, **keine Regellogik**), `ScriptedAgent`, `InMemorySession`, `FakeClock`.
-- Abstrakte Vertragstests (`RulesEngineContract`, `SessionContract`, `AgentContract`, `ContentSourceContract`), die gegen Fake
-  **und** echte Implementierung laufen.
-- Pflichtfälle aus den Reviews: Schritt während Wiederverbindung; doppelter Befehl nach verlorener Antwort; gleicher
-  `ClientSeq` mit anderem Inhalt; Update ohne sichtbare Ereignisse; Replay einer Editor-Mission auf frischem Rechner;
-  KI-Budget überschritten; leerer oder ungültiger KI-Plan; Loopback durch Serialisierung.
-- CI zusätzlich: Architekturtests, Replay-Konformität, WASM-Kompatibilitätsbuild (ab dem Stack-Check).
+Diese Punkte verhindern einen pauschalen Freeze. Kleine unabhängig prüfbare Teile dürfen als Entwurf bearbeitet werden;
+produktive Teilbaselines benötigen benannten Umfang und dürfen keine offene Abhängigkeit verstecken.
+
+## 11. Geplante Vertragstests
+
+`FakeRules`, `ScriptedAgent`, `InMemorySession` und `FakeClock` modellieren Verträge, keine zweite Regellogik.
+Abstrakte Tests laufen später gegen Fake und echte Implementierung. Ihre bloße Existenz beweist nicht die fachliche
+Korrektheit des Fakes; Erwartungswerte stammen aus der freigegebenen Baseline.
+
+Pflichtfälle: Schritt zwischen Snapshot und Anmeldung; Cursor außerhalb des Fensters; Update ohne sichtbare Events;
+Uhranzeige ohne falsches Stale; verlorene Antwort/identischer Retry/anderer Request mit gleicher Seq; Reconnect und
+Sequenzfortsetzung; Pufferüberlauf mit Resync; Serialisierungs-Loopback; Editor-Replay ohne aktuelle Quelldaten;
+Abbruch/Budget/kein oder ungültiger KI-Plan; gleiche erlaubte Sicht ohne Einfluss verborgener Realzustände auf Simulation;
+unveränderter Vorzustand; Projektion bei Sichtwechseln. Keine Implementierung dieser Tests in PLAN-C2.

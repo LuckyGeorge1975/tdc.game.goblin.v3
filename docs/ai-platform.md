@@ -1,8 +1,18 @@
 # KI- und Trainingsplattform (wiederverwendbar)
 
-Stand: 2026-12-08. Status: **Vorschlag, nicht freigegeben** (Stufe Vertrag/Regel/Architektur, braucht Folgenabschätzung und
-Freigabe des Auftraggebers). Bis zur Freigabe gelten `architecture.md` und `contracts.md` unverändert. Signaturen sind
-Skizzen (nicht kompilierbar). Unsicherheiten ⚠U-n: `decisions.md`; neue Punkte stehen in `work-packages.md`, Abschnitt 6.
+Stand: ursprünglicher Claude-Vorschlag vom 2026-12-08, Statushinweis konsolidiert in PLAN-C2.
+**Optionaler, nicht freigegebener Architektur-/Featurevorschlag. Keine Abhängigkeit des ersten spielbaren Kerns.**
+Empfehlung aus [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4): nach WALK-1 neu bewerten;
+eine frühere Umsetzung benötigt einen gesonderten priorisierten Auftrag. Wiederverwendbarkeit wird nicht verworfen.
+Maßgeblicher aktueller Entwurf: [architecture.md](architecture.md), [contracts.md](contracts.md),
+[work-packages.md](work-packages.md). Die nachfolgenden ursprünglichen Signaturen, Paketnamen und Architekturtests sind
+Diskussionsmaterial und weder freigegebene Contracts noch aktuelle Schreibaufträge. Die früheren WP-70/72 sind durch
+den separat zu bewertenden Vorschlag AI-PLATFORM / TRAINING ersetzt. Offenes: O-10/O-11, U-19 in `decisions.md`.
+
+Vor einer Freigabe zusätzlich klären: Zufallsübergänge und Informations-/Trainingsmodell; Loader-I/O gegenüber dem
+reinen Kern; Unterteilbarkeit synchroner Inferenz; Reproduzierbarkeit bei Gleitkomma und Zeitbudgets. Die Behauptungen
+zu reinem C# oder WASM-Tauglichkeit unten sind Zielannahmen, keine gemessenen Nachweise. Das generische Framework und
+eigene Modell-/Experienceformate werden durch PLAN-C2 nicht implementiert oder in Contracts übernommen.
 
 ## 1. Ziel und Abgrenzung
 

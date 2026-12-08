@@ -1,81 +1,84 @@
 # Architektur
 
-Stand: 2026-12-07 (finale Planung, zur Freigabe). Unsicherheiten ⚠U-n: `decisions.md`. Schnittstellen: `contracts.md`.
+Stand: 2026-12-08. **Konsolidierter Entwurf zur Prüfung (PLAN-C2, Issue #4).**
+Keine Architektur-Baseline freigegeben oder technisch umgesetzt. Beschlussstatus: [decisions.md](decisions.md).
+Schnittstellendetails: [contracts.md](contracts.md). Reihenfolge: [plan.md](plan.md).
 
 ## Leitprinzipien
 
-1. **Modularer Monolith, Contract-first.** Eigenständig baubare und testbare Module; Kopplung nur über `Goblin.Contracts`.
-2. **Regelkern ist die einzige Instanz der Spielregeln.** Weder KI noch UI implementieren Regeln nach.
-3. **Autoritativer Host, auch lokal.** Der Client kennt nur `IGameSession`. Standalone ist ein eingebetteter Host, der
-   spätere Server derselbe Runtime hinter dem Netzwerk.
-4. **Informationsgrenze:** KI und Clients sehen nur die `PlayerView` ihres Sitzes.
-5. **Determinismus:** gleiche Startdaten, Seed und Befehle ergeben dieselbe Partie; Zeit und Zufall von außen kommen nie in
-   den Regelkern.
-6. **Trennung:** Logik (C#), UI (XAML), UI-Templates (XAML), Game-Templates und Content (JSON), Assets, Lokalisierung. Eine
-   neue Mission oder Einheit (mit vorhandenen Fähigkeiten) entsteht ohne C#-Änderung.
-7. **Browser-Tauglichkeit als Randbedingung:** Alles außer Training und Server muss im Browser laufen können (B-2).
-   ⚠U-1, ⚠U-2
+1. Modularer Monolith: getrennt testbare Regeln, KI, Content, Runtime und Client; fachliche Kopplung über Contracts.
+2. Der Regelkern ist die einzige Implementierung der Spielregeln. KI, Editor und UI implementieren sie nicht erneut.
+3. Ein autoritativer Host führt die Partie, auch lokal im Browser. Der Client kennt die logische Session-Schnittstelle.
+4. Client und KI erhalten nur die erlaubte Spielersicht. Sichtbasierte Simulation bekommt keinen autoritativen Zustand.
+5. Gleiche vollständige Startdaten, Regelversion, Seed und Befehle sollen dieselbe Partie ergeben. Zeitmessung und
+   äußere Effekte gehören in die Runtime, nicht in den Regelkern.
+6. Logik (C#), UI/UI-Templates (vorzugsweise XAML), Game-Templates/Content (Daten), Assets und Lokalisierung bleiben getrennt.
+7. Browserfähigkeit gilt für den vereinbarten Browserumfang, nicht für jedes Entwicklungswerkzeug oder jede KI-Stärkestufe.
+   Stack- und Performance-Nachweise fehlen; Avalonia und .NET-10-Ausgestaltung bleiben V-2/BOOT-0/STACK-1.
 
-## Modulabhängigkeiten
+## Modulgrenzen und Komposition
 
-```
-Contracts ◄── Rules
-    ▲ ◄────── Ai        (nie Rules)
-    ▲ ◄────── Content
-    ▲ ◄────── Runtime   (Rules nur als Interface)
-    ▲ ◄────── Testing
-    ▲ ◄────── Client.Core ◄── Client.App ◄── Client.Desktop / Client.Browser (Köpfe)
-                                                 ▲
-Host.Standalone (Runtime+Rules+Ai+Content) ──────┘
-später: Host.Server, Transport (RemoteSession)
-```
+`Goblin.Contracts` fasst zunächst Vokabular und Schnittstellen zusammen. Eine zusätzliche Domain-Assembly wird aktuell
+nicht benötigt. Der Vorschlag eines opaken Zustands schützt den regulären API-Zugang; er ist keine Sicherheitsgrenze
+gegen beliebigen Code im selben Prozess. Repräsentation und Fakebarkeit stehen in `contracts.md`.
 
-Die verbindliche Referenztabelle und ihre Architekturtests stehen in `contracts.md`, Abschnitt 1.
-
-## Standalone, Server, Multiplayer
-
-| Betrieb | Host | Session | Bemerkung |
-|---|---|---|---|
-| Browser/Desktop Mensch–KI, KI–KI | `Host.Standalone` im selben Prozess | `LocalSession` | KI bis „Mittel“, Trainiert nur bei Freigabe |
-| Editor | im Client, nutzt `Content`-Validatoren | – | Level gelten als nicht vertrauenswürdig |
-| Live-Multiplayer (später) | `Host.Server` | `RemoteSession` (SignalR o. Ä.) | Zeit pro Spielerrunde, serverautoritative Uhr; braucht dauerhaft laufenden Server (Betrieb, Sicherheit, Kosten offen) |
-
-Der Server wird **nur vorbereitet, nicht entwickelt** (B-3). Ein Loopback-Test sichert, dass lokaler und entfernter Pfad dieselbe
-Semantik haben.
-
-## Zielstruktur des Repositories
-
-Ordner und Projekte werden erst angelegt, wenn ihr erster freigegebener Auftrag sie braucht. Die Regeln stehen jedoch von
-Anfang an in den Architekturtests.
-
-```
-/
-├─ AGENTS.md                  normative Projektregeln für alle Agenten
-├─ CLAUDE.md                  importiert AGENTS.md
-├─ Goblin.slnx  global.json  Directory.Build.props  Directory.Packages.props  .editorconfig  .gitattributes  .gitignore
-├─ src/
-│  ├─ Goblin.Contracts/       Goblin.Rules/    Goblin.Ai/    Goblin.Content/
-│  ├─ Goblin.Runtime/         Goblin.Testing/
-│  ├─ Goblin.Host.Standalone/ (später Goblin.Host.Server/, Goblin.Transport/)
-│  └─ Goblin.Client.Core/  Goblin.Client.App/  Goblin.Client.Desktop/  Goblin.Client.Browser/
-├─ tests/                     spiegelt src/ 1:1, plus Goblin.Architecture.Tests, Goblin.Integration.Tests
-├─ tools/                     erst bei Bedarf: ContentBuild, Training, ggf. Aufgabenläufer (nicht ausgeliefert)
-├─ content/                   nur Daten, kein Code
-│  ├─ schemas/  rules/  levels/  ai/  presentation/  l10n/
-├─ docs/                      architecture.md, contracts.md, decisions.md, working-model.md, plan.md, spec/
-└─ artifacts/                 gitignored: Build, Testberichte, Screenshots
+```text
+Contracts <- Rules / Ai / Content / Runtime / Testing / Client.Core
+Client.Core <- Client.App
+Host.Standalone -> Runtime + Rules + Ai + Content
+Client.Desktop / Client.Browser -> Client.App + Host.Standalone
+später: Host.Server -> Runtime + Rules + Ai + Content
+        Transport -> Contracts (RemoteSession)
 ```
 
-**Content-Trennung:** `content/rules` kennt keine Grafiken, Texte oder Pfade. `presentation` und `l10n` verweisen per Id auf
-Regeldaten. Texte stehen nur in `l10n` (keine hartcodierten Nutzertexte im Code; technische Strings sind erlaubt).
-Lokalisierung zunächst JSON (de, en, es, fr wie im Altrepo). ⚠U-14 zu Assets/LFS.
+Die genaue Tabelle direkter Projektreferenzen steht ausschließlich in `contracts.md`, Abschnitt 1. Composition Roots
+dürfen konkrete Implementierungen verdrahten; ViewModels und Runtime arbeiten über Interfaces. Kein Infrastructure-Sammelmodul.
+Jedes Projekt entsteht erst mit seinem ersten freigegebenen Auftrag. Architekturprüfungen sind geplant, noch nicht vorhanden.
 
-## Dokumentation und Artefakte
+## Produktumfang nach Betrieb
 
-- Docs beschreiben nur den aktuellen Zustand. Verworfenes steht in `decisions.md`, Historie im Git-Verlauf.
-- Generiert werden: Einheiten-/Waffen-/Geländetabellen (aus `content/rules`), API-Referenz, Abhängigkeitsgraph.
-  Handgeschrieben bleiben Regelsemantik (`spec/`), Architekturbegründungen und Modul-READMEs (Zweck, öffentliche API,
-  Invarianten, Teststart).
-- **Nicht ins Repo:** Berichte, Screenshots, Handoff-Dateien, Build- und Testausgaben, Trainingsläufe. Belege stehen im
-  Issue/PR; Testberichte sind CI-Artefakte mit kurzer Aufbewahrung. Ausnahme: kleine, freigegebene UI-Snapshot-Baselines.
-- Kein Changelog von Hand: Release-Notizen entstehen aus PR-Titeln.
+| Betrieb | Host / Session | Umfang und Grenze |
+|---|---|---|
+| Browser-Standalone | eingebetteter Host / lokale Session | Mensch–KI und KI–KI; regelbasiert bis Mittel; Trainiert nur bei nachgewiesenen Ressourcen; Level-Editor; kein Training |
+| Desktop-Standalone | derselbe Host / lokale Session | dieselbe Regellogik; keine aus der Browsergrenze abgeleitete Mittel-Beschränkung; konkrete Profile und Erweiterungen gesondert freigeben |
+| Editor | Client plus Content-Validierung | bearbeitet Missionsdefinitionen, keinen laufenden Partiezustand; dieselben Schemas/Validatoren wie das Spiel |
+| Live-Multiplayer später | Server / RemoteSession | rundenbasiert in laufender Sitzung; autoritative Uhr; Betrieb, Authentifizierung und Persistenz nicht Teil des ersten Kerns |
+| Training / Massensimulation | separate Offline-Werkzeuge | nicht im Browserprodukt; erst nach gesonderter Bewertung und Freigabe |
+
+Lokaler und entfernter Pfad sollen dieselbe Session-Semantik erfüllen. Ein späterer Loopback-/Serialisierungstest belegt
+das für eine konkrete Baseline; die bloße Existenz eines Interfaces ist kein Nachweis. Pages/itch.io müssen den
+Standaloneumfang ohne dauerhaften Server tragen. Ein Multiplayer-Server ist ein separater Betriebsbedarf.
+
+## Gemeinsame Verträge vor paralleler Umsetzung
+
+Regelspezifikationskern -> fachliche Prüfung -> Vertragsentwurf -> Review und Nutzerfreigabe der Baseline ->
+Fakes/Vertragstests und ausdrücklich zugewiesene Implementierungen. Fakes implementieren eine freigegebene Baseline und
+geben sie nicht selbst frei. Details und Zustände der Baseline: `contracts.md`, Abschnitt 0.
+
+Vorab dokumentierte Ids, Koordinaten und Hostprotokolle sind Entwürfe. Definitionen, Befehle, Ereignisse, Sicht,
+Simulationsannahmen und regelwirksame Policies werden nicht als spezifikationsunabhängig eingefroren.
+
+## KI und spätere Wiederverwendbarkeit
+
+Im ersten Kern steht `Goblin.Ai` mit einer kooperativen regelbasierten Baseline hinter dem vereinbarten Agenten- und
+Simulatorvertrag. Das legt keinen konkreten Suchalgorithmus fest. Profile sind Zusammensetzungen aus Strategien in Daten.
+Ein regelbasierter Teacher ist nicht ohne Evaluation als Trainingsgrundlage geeignet.
+
+Die allgemeine Plattform `Tdc.Ai.*`, MCTS, eigene Experience-/Modellformate und eigene Netzinferenz aus
+[ai-platform.md](ai-platform.md) sind **gesonderte Vorschläge**, keine Abhängigkeiten des ersten Kerns.
+Empfehlung aus Issue #4: nach WALK-1 erneut bewerten. Eine frühere Priorisierung braucht einen gesonderten Auftrag;
+Wiederverwendbarkeit wird damit nicht als Produktziel verworfen.
+
+## Zielstruktur und Dokumentation
+
+Zukünftige Produktbereiche: `src/`, zugehörige `tests/`, Daten unter `content/{schemas,rules,levels,ai,presentation,l10n}`,
+Offline-Werkzeuge unter `tools/`. Keine leeren Projekte/Serverordner vorab. Ausgaben später nach `artifacts/` (gitignored).
+
+`content/rules` enthält regelwirksame Werte und IDs, keine Grafiken oder lokalen Pfade. Präsentation/Lokalisierung
+verweisen per ID auf diese Daten. Einheiten mit vorhandenen Fähigkeiten und Missionen sollen ohne C#-Änderung entstehen.
+Offene Asset-/Formatfragen werden vor dem zugehörigen Content-Auftrag geklärt, nicht durch PLAN-C2 entschieden.
+
+Aktuelle Spezifikation, Architektur und Begründungen bleiben im Repo; Aufgabenstatus und Prüfresultate im Issue/PR.
+Generierbare Tabellen/API-Referenzen/Abhängigkeitsgraphen später aus ihren Quellen erzeugen. Berichte, Screenshots,
+Trainingsläufe und Buildausgaben gehören nicht dauerhaft ins Repo. Kleine freigegebene Testfixtures sind zulässig.
+`planning/` bleibt historische Quelle; keine Löschung oder Historienumschreibung in diesem Auftrag.

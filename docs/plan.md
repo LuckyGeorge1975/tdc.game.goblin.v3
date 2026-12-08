@@ -1,63 +1,64 @@
-# Umsetzungsplan
+# Reihenfolge bis zum ersten spielbaren Kern
 
-Stand: 2026-12-07 (zur Freigabe). Gilt nur bis die Phasen als GitHub-Issues/Milestones geführt werden; dann wird diese Datei
-durch den Tracker ersetzt (keine zweite Wahrheit). Unsicherheiten ⚠U-n: `decisions.md`.
+Stand: 2026-12-08. **Konsolidierter Plan zur Prüfung, keine pauschale Implementierungsfreigabe.**
+Koordination und laufender Status: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
+[work-packages.md](work-packages.md) definiert Abhängigkeiten/Schreibbereiche, nicht einen zweiten Aufgabentracker.
 
-## Phasen
+## Reihenfolge und Ausstiegskriterien
 
-| Phase | Inhalt | Ausstieg | Abhängigkeit |
-|---|---|---|---|
-| P0 Projektstruktur | Repo-Grundgerüst, `Goblin.Contracts` (leer), Architekturtests, CI-Gate, Issue-Vorlage, Setup | `dotnet build` und `dotnet test` grün auf Windows und Linux; Architekturtests erkennen eine absichtlich verbotene Referenz | Freigabe, .NET-SDK (⚠U-13) |
-| P1 Spezifikationskern | Regelbereiche `TRN`, `MOV`, `TER`, `LOS`, `FIR`, `DMG`, `OBJ` + Mindestmenge `UNT`/`WPN` (`spec/README.md`) | Kern vom Auftraggeber gegen die Bücher geprüft und freigegeben | läuft parallel zu P0 (nur Dokumente) |
-| P2 Verträge v1 | `contracts.md` aus dem Spezifikationskern finalisieren (Befehle, Events, Sichtbarkeit, Uhr-Details soweit nötig); Review durch Challenger | Vertrag freigegeben | P1 |
-| P3 Stack-Check | zeitlich begrenzter Test von Avalonia im Browser (Hexkarte, Startzeit/Größe, KI-Schritte ohne UI-Blockade, Deployment auf Pages); Wegwerfcode, nicht gemerged | Entscheidung O-1 (Avalonia/Alternative); Zahlen zu ⚠U-1, ⚠U-2, ⚠U-12 | P2; nur nötig vor P4-Client |
-| P4 Walking Skeleton | kleinste spielbare Partie: Rules-Kern, Runtime/`Host.Standalone`, Content-Loader, KI-Baseline, Client-Shell, `Goblin.Testing`-Fakes + Vertragstests | Mensch–KI-Partie läuft lokal; Replay-Checkpoints reproduzierbar; **Wechseltest** bestanden | P2, P3 |
-| P5 Parität in Wellen | Vollkatalog, Kampagnen, Editor, Lokalisierung, trainierte KI, Browser-Deployment | Featureliste aus der freigegebenen Spezifikation | P4 |
-| P6 Server (optional) | `Host.Server`, `Transport`, `RemoteSession`, Uhr | Zwei Clients spielen live | P5, B-3 |
+| Abschnitt | Inhalt | Ausstieg / Voraussetzung |
+|---|---|---|
+| PLAN-C2 | Architektur, Verträge und Arbeitsmodell konsolidieren | Dokumentations-PR; offene Nutzerentscheidungen und Entwurfsstatus sichtbar; keine SPEC-A-Dateien verändert |
+| SPEC-A/B | Ist-Kandidaten für Kernregeln extrahieren, Profile unterscheiden, fachlich prüfen | Auftraggeber gibt den konkret gewählten Soll-Kern frei; TRN/OBJ zuerst, weitere Bereiche in kleinen Paketen |
+| BOOT-0 | minimales Projekt-/Build-/CI-Gerüst, unabhängig vom UI-Toolkit | gesonderter Auftrag; versioniertes SDK/Pakete, Build und Tests auf Windows/Linux; wirksame Architektur-Negativprüfung |
+| CONTRACT-1 | Verträge aus dem freigegebenen Spezifikationskern finalisieren | unabhängiges Review plus Nutzerfreigabe einer benannten Baseline; relevante offenen Fragen aus contracts.md geklärt |
+| TEST-1 + RULES-1 | Fakes/Vertragstests und minimaler echter Regelkern | Konformität gegen dieselbe Baseline; Rules-Tests aus freigegebenem Soll, kein selbstbestätigender Fake |
+| CONTENT-1 + RUNTIME-1 | Contentvalidierung und Session/Replay/lokaler Host | jeweilige Vertragstests; gefilterte Sicht und reproduzierbarer Start/Replay |
+| STACK-1 + AI-1 | begrenzter Browsernachweis und kooperative regelbasierte KI | Technologieentscheidung vor produktiver Clientarbeit; UI bleibt bedienbar; Budgets/Abbruch/Informationsgrenze geprüft |
+| CLIENT-1 / WALK-1 | minimaler Client und Integration | Mensch–KI und KI–KI, Replay, lokaler Standalonepfad und dokumentierter Wechseltest |
+| Weitere Wellen | vereinbarter Browser-Editor, Katalog/Erweiterungen, Lokalisierung, ggf. trainierte KI | konkrete Featurefreigaben; Browser ohne Training und ohne Serverzwang |
+| Server / allgemeine KI-Plattform | getrennte spätere Vorhaben | eigene Folgenabschätzung/Freigabe; keine Voraussetzung des ersten Kerns |
 
-Einzeln vergebbare Arbeitspakete mit Schnittstellen: `work-packages.md` (Vorschlag); wiederverwendbare KI-/Trainingsschicht: `ai-platform.md` (Vorschlag).
+BOOT-0 kann nach eigener Freigabe parallel zur weiteren Spezifikation laufen. Es finalisiert keine fachlichen Typen.
+CONTRACT-1 folgt fachlicher Prüfung; STACK-1 folgt der Vertragsbaseline und geht produktiver Clientarbeit voraus.
+B-5 (Spec zuerst) ist bislang nur überliefert; B-11 (Verträge vor Technologie-PoC) ist belegt. Die kombinierte Reihenfolge
+ist eine begründete Empfehlung, nicht durch Dokumentenkonsolidierung neu als Nutzerbeschluss bestätigt.
 
-Parallelität: Nach P2 können Rules, Runtime, Content, KI und Client gleichzeitig gegen die Verträge und Fakes arbeiten (V-9, ⚠U-3).
+## Minimaler Soll-Kern vor CONTRACT-1
 
-## Erster Arbeitsauftrag: WO-0 Projektstruktur
+TRN, OBJ, MOV, grundlegendes TER/LOS, FIR/DMG, minimale UNT/WPN und expliziter Profilumfang.
+VIS/Erinnerung und Simulationsannahmen müssen soweit geklärt sein, wie sie Command/Event/PlayerView betreffen.
+Erweiterte Sichtregeln dürfen später folgen, aber eine versteckte Informationsannahme darf keine Vertragsbaseline tragen.
+Ein für den ersten Kern vereinfachtes Profil braucht fachliche Freigabe; keine stillschweigende Kürzung des Altregelwerks.
 
-**Stufe:** Vertrag/Regel/Architektur (Modulstruktur) → Freigabe des Auftraggebers erforderlich.
+## BOOT-0: begrenzter zukünftiger Umsetzungsauftrag
 
-**Ziel:** Ein baubares, leeres Gerüst, das die Regeln aus `architecture.md` und `contracts.md` (Abschnitt 1) technisch erzwingt.
+Ziel: kleines baubares Gerüst, kein Produktspiel. Wurzelkonfiguration (Solution, SDK-Pin/Roll-forward, Build-/Paketdateien,
+Editor-/Zeilenenden-/Ignore-Regeln), minimale Contracts-Projektdatei, Architekturprüfungen und CI. Keine vorgezogenen
+Command/Event-/Definitionsmodelle, kein Avalonia-Projekt, kein Tdc.Ai.*, kein Server und kein eigenes Build-Framework.
 
-**Umfang (Schreibbereiche: Architect):**
-- Wurzel: `Goblin.slnx`, `global.json` (SDK gepinnt), `Directory.Build.props`, `Directory.Packages.props` (zentrale Pakete),
-  `.editorconfig`, `.gitattributes` (LF), `.gitignore` (inkl. `artifacts/`), `README.md` auf UTF-8 normalisiert (kurz, verweist
-  auf `AGENTS.md`).
-- `src/Goblin.Contracts/` (leer bis auf Projektdatei und Versionskonstante), `tests/Goblin.Architecture.Tests/` mit
-  Abhängigkeitstabelle und Verboten (kein `System.IO`/`DateTime`/`Random` in Contracts; `Client.Core` ohne UI-Toolkit; `Ai` ohne
-  `Rules`). Tests für noch nicht existierende Projekte sind vorbereitet und werden aktiv, sobald das Projekt existiert.
-- `.github/workflows/ci.yml` (immer laufender Gate-Job, Matrix Windows + Linux, Locked-Mode-Restore), `.github/ISSUE_TEMPLATE/`
-  (Arbeitsauftrag mit Pflichtfeldern aus `working-model.md`), `.github/CODEOWNERS`. **Keine** Änderung an Repo-Einstellungen.
-- `NuGet`-Lockdateien aktivieren.
+Vor Beginn im Issue festlegen:
 
-**Nicht im Umfang:** Avalonia/UI-Projekte, Rules, Runtime, Ai, Content, Testing, Tools, Server (jeweils erst mit ihrem ersten
-Auftrag). Kein eigenes Build-Werkzeug (V-14).
+- Nutzerfreigabe von Umfang/Schreibpfaden, unabhängiger Reviewer und vertrauenswürdige Quelle der CI-Umfangsprüfung.
+- Reproduzierbares SDK-/Paketsetup; Lockdateien erzeugen und versionieren, anschließend Locked Mode prüfen.
+- Ausführbare Standardbefehle für Restore, Build und Tests; keine fiktiven Hilfswerkzeuge.
+- Windows- und Linux-Prüfungen; Browser-/WASM-Workloads erst im passenden Stackauftrag.
+- Genaues Verfahren für noch nicht vorhandene Module: Regeln als Tabelle erfassen, vorhandene Projekte prüfen;
+  fehlende Produktprojekte nicht bloß zum Testen als Leerprojekte erzeugen.
+- Aussagekräftiger Negativnachweis: absichtlich verbotene Abhängigkeit löst den Check aus; absichtliche Verletzung
+  nicht in den Zielbranch übernehmen.
+- GitHub-Vorlagen/Workflow/CODEOWNERS sind Dateien; Branchschutz und Repository-Einstellungen bleiben eigener Auftrag.
 
-**Folgenabschätzung:**
-- *Betroffen:* Wurzelkonfiguration, CI, Architekturtests. Keine Regeln, Verträge oder Inhalte. Unabhängig von V-2 (UI-Toolkit).
-- *Alternativen:* (a) alle Projekte jetzt leer anlegen: verworfen (Leerprojekte sind Artefakte, driftanfällig); (b) nur Konfiguration,
-  Architekturtests später: verworfen (Regeln müssen vor dem ersten Code erzwungen werden); (c) eigenes Build-Werkzeug sofort:
-  verworfen (V-14).
-- *Risiken:* Fehlendes SDK in der Cloud-Umgebung (⚠U-13): ohne Installation lässt sich nichts bauen oder testen; Pin auf eine
-  SDK-/Roll-forward-Version, die auf allen Rechnern verfügbar ist; Wirksamkeit der CI-Gates hängt von Repo-Einstellungen ab (⚠U-5).
-- *Kosten:* klein.
+Eine globale Freigabe der bisherigen Planung oder sofortiger Merge nach main ist keine künstliche Voraussetzung für
+Dokumentationsarbeit. Vor Produktimplementierung müssen die tatsächlich benötigten fachlichen/architektonischen
+Entscheidungen und der konkrete Auftrag freigegeben sein.
 
-**Akzeptanzkriterien:**
-1. `dotnet restore --locked-mode`, `dotnet build`, `dotnet test` laufen grün auf Windows und Linux (CI-Matrix).
-2. Ein absichtlich verbotener Verweis (z. B. `Contracts` → `System.IO`) lässt den Architekturtest fehlschlagen (Nachweis per
-   Negativtest, nicht eingecheckt).
-3. Issue-Vorlage und CI sind vorhanden; kein Skript doppelt für Windows und Linux.
-4. `AGENTS.md` und `docs/` sind auf dem Standardbranch auffindbar (nach Merge).
+## Wirkung und Alternativen
 
-**Voraussetzungen vor Start (Auftraggeber):**
-- Freigabe dieses Plans (`decisions.md` Abschnitt 1 und 2).
-- Entscheidung, wo gebaut wird: **lokal** (Windows, Claude/Codex) oder **Cloud**. Für die Cloud muss das .NET-SDK über das
-  Environment bereitgestellt werden (Setup-Skript, Netzfreigabe für die SDK-Quelle). Das ist eine Änderung der Umgebung und wird
-  nicht ohne deine Genehmigung vorgenommen.
-- Merge von `claude/planning` in den Standardbranch per Merge-Commit (V-25), damit die Planung auffindbar bleibt.
+Dieser Ablauf reduziert gleichzeitig offene Schnittstellen und gemeinsame Schreibdateien. Er nimmt gegenüber Claudes
+Welle 0 die frühe allgemeine KI-/Trainingsplattform aus dem kritischen Pfad. Das ist eine Empfehlung zur Priorisierung,
+keine Verwerfung späterer Wiederverwendbarkeit. Alternative: viele Module/Frameworkteile sofort entwickeln; höheres
+Migrations-/Integrationsrisiko vor dem ersten Spiel. Klein anfangen bedeutet zunächst weniger gleichzeitige Arbeit.
+
+Prüfnachweise liegen im jeweiligen Issue/PR. PLAN-C2 liefert Dokumentationsprüfung, keine vorweggenommenen Build-,
+Browser-, KI- oder Spieltests.

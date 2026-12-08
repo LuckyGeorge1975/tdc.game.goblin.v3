@@ -1,55 +1,70 @@
 # AGENTS.md
 
-Normative Projektregeln für **alle** Agenten (Claude, Codex, Copilot) und Menschen. Einzige normative Quelle für das Vorgehen.
-Stand: 2026-12-07. Status des Projekts: Planung abgeschlossen, **zur Freigabe durch den Auftraggeber**; Implementierung hat noch nicht begonnen.
+Gemeinsame Projektregeln für Claude, Codex, Copilot und Menschen.
+Stand: 2026-12-08. **Planung und Regelspezifikation laufen; Verträge sind Entwurf, kein Produktcode vorhanden.**
+Dieser Dokumentationsstand wird in PLAN-C2 zur Prüfung vorgelegt. Er gibt keine Implementierung frei.
 
-## Projekt
+## Einstieg und Quellen
 
-G.O.B.L.I.N.: rundenbasiertes Taktikspiel auf Hexkarte, basierend auf OGRE (+ Erweiterungen) mit eigenen Erweiterungen.
-Neuaufbau auf .NET (C#, XAML). Altes Repo `LuckyGeorge1975/tdc.game.goblin` (Version 0.1.33, JavaScript) ist **nur lesend**
-Referenz. Dokumentation Deutsch, Quelltext-Bezeichner Englisch (V-24, zu bestätigen).
+1. Zugewiesenes GitHub Issue einschließlich aktueller Kommentare, Basiscommit und Freigabe lesen.
+2. [Entscheidungen](docs/decisions.md): bestätigte Anweisungen, überlieferte Aussagen und Vorschläge unterscheiden.
+3. [Architektur](docs/architecture.md), [Verträge](docs/contracts.md), [Regelspezifikation](docs/spec/README.md).
+4. [Arbeitsmodell](docs/working-model.md), [Reihenfolge](docs/plan.md), [Arbeitspakete](docs/work-packages.md).
 
-## Wo steht was (Reihenfolge der Verbindlichkeit)
+Git plus verlinkte GitHub Issues/PRs sind das Projektgedächtnis. Neue Nutzeranweisungen gelten auch dann, wenn sie noch
+nicht übertragen wurden; relevante Entscheidungen und Aufträge vor einer Übergabe nach GitHub übertragen.
+`planning/` ist historische Diskussion und erteilt keine aktuellen Schreibrechte. Agentenadapter dürfen diese Regeln
+nicht abweichend duplizieren. Welche Oberfläche welche Dateien lädt, ist durch den Wechseltest nachzuweisen.
 
-1. `docs/decisions.md` – Beschlüsse mit Beleg, Vorschläge, Offenes, Verworfenes, Unsicherheiten (⚠U-n)
-2. `docs/architecture.md`, `docs/contracts.md`, `docs/spec/` – Architektur, Schnittstellen, Regelspezifikation
-3. `docs/working-model.md` – Rollen, Schreibbereiche, Übergabe, Setup
-4. `docs/plan.md` – Phasen und erster Arbeitsauftrag
-5. Code und Tests. **Chats sind keine Quelle.** Was nicht im Repo oder in verlinkten Issues/PRs steht, gilt nicht.
+## Projekt und Zuständigkeit
 
-## Grundregeln
+G.O.B.L.I.N. ist ein Taktikspiel auf Hexkarte. Neuaufbau auf .NET, XAML möglichst als UI-Sprache.
+Das Original [LuckyGeorge1975/tdc.game.goblin](https://github.com/LuckyGeorge1975/tdc.game.goblin) ist **nur lesende Referenz**;
+Quellbelege an einen Commit binden. Altcode, Tests und Regelmatrix beschreiben Ist-Kandidaten, kein automatisch freigegebenes Soll.
 
-1. **Nichts ab Feature-Stufe ohne freigegebenen Auftrag.** Ein Auftrag ist ein GitHub Issue mit Label `approved`, Schreibbereichen
-   und Folgenabschätzung. Stufen und Pflichtfelder: `docs/working-model.md`.
-2. **Kritisch prüfen, widersprechen.** Jeder Vorschlag und jeder Wunsch, auch vom Auftraggeber, wird auf Auswirkungen bewertet
-   (Module, Verträge, Regeln, Replays, Content, KI, UI, Browser/WASM, Kosten), bevor umgesetzt wird. Zustimmung ohne Prüfung ist
-   kein Beitrag. Bei unklarem Soll fragen, nicht raten.
-3. **Eigene Schreibbereiche einhalten.** Lesen darf jeder alles. Änderungen außerhalb des eigenen Bereichs werden als Issue
-   beantragt. Du änderst nie Regeln der Zusammenarbeit (`AGENTS.md`, `.github/**`, `docs/decisions.md`, Ownership), außer ein
-   freigegebener Auftrag verlangt es.
-4. **Keine Architekturentscheidungen im Alleingang.** Vorschläge als Issue. Beschlossen ist nur, was in `docs/decisions.md` mit
-   Beleg steht.
-5. **Keine Regelerfindung.** Regeln stammen aus `docs/spec/` (freigegeben). Altcode und Altrepo-Tests sind nur Ist-Kandidaten.
-   Regelbuchtext wird nicht kopiert und nicht aus dem Gedächtnis als belegt ausgegeben.
-6. **Keine dauerhaften Artefakte:** keine Berichte, Screenshots, Handoff-Dateien, Build-/Testausgaben, Trainingsläufe im Repo.
-   Ergebnisse stehen im Issue/PR. Ausgaben nach `artifacts/` (gitignored).
-7. **Dokumentation im selben PR aktuell halten**, soweit betroffen. Generierbares wird nicht von Hand gepflegt.
-8. **Kein Parallelbetrieb alt/neu, keine `[Obsolete]`-Zyklen.** Bei Schnittstellenänderung wird migriert.
-9. **Keine Geheimnisse ins Repo.** Das Repo ist öffentlich (⚠U-5).
-10. Nicht blockieren: Fehlt dir eine Schnittstelle, melde die Abhängigkeit im Issue und arbeite an einem unabhängigen Auftrag
-    weiter. Erweitere nicht eigenmächtig deine Zuständigkeit.
+Codex koordiniert Architektur, Verträge und Integration. Claude erhält einzelne, abgegrenzte Aufträge.
+Aktuelle Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
+Claude bearbeitet [SPEC-A / Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5): ausschließlich
+`docs/spec/trn.md` und `docs/spec/obj.md`. PLAN-C2 verändert diese Dateien nicht.
+Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung (V-24).
 
-## Übergabe (wenn du aufhörst oder ein anderer Agent/Rechner übernimmt)
+## Arbeitsregeln
 
-Auf den Aufgabenbranch pushen und im Issue aktualisieren: letzter Commit, Prüfresultate, Blocker, nächster Schritt, „aktiver
-Agent: frei“. Wer übernimmt, beginnt mit frischem Clone: diese Datei, Issue, PR lesen, dann prüfen. Details: `docs/working-model.md`.
+1. **Kein Beads.** Aufgaben, Abhängigkeiten, Freigaben, Prüfresultate und Übergaben über GitHub Issues/PRs.
+   Keine zusätzliche Koordinationsplattform und keine lokale Aufgaben-Datenbank einführen.
+2. Jeder Vorschlag wird kritisch geprüft. Ab Feature-, Regelverhaltens-, Vertrags- oder Architekturänderung braucht die
+   Umsetzung eine Folgenabschätzung und Nutzerfreigabe. Ein zur Prüfung angefertigter Entwurf ist keine Produktfreigabe.
+   Kleinfixes gegen bestätigtes Soll erhalten angemessenes unabhängiges Review.
+3. Freigabe nennt Person, Datum und konkreten Umfang. Ein Agent verleiht sie sich nicht selbst durch ein `approved`-Label.
+   Bereits erteilte Nutzerautorisierung gilt; fehlende Labels lösen keine erneute Freigabeschleife aus.
+4. Pro Auftrag ein Aufgabenbranch, konkrete Schreibpfade und ein verantwortlicher Schreiber. Keine Änderungen außerhalb
+   dieses Umfangs; erforderliche Anpassungen als Einwand melden. Gemeinsame Schnittstellen integriert Codex.
+   PLAN-C2 ist zur Konsolidierung dieser Projektregeln und Planungsdokumente beauftragt, ohne Änderung an `main`.
+5. Zunächst höchstens zwei schreibende Aufgaben, je eine pro Agent. Nicht gleichzeitig dieselben Dateien ändern.
+   Ein Fake ersetzt keine Vertragsfreigabe. Vor Konsumentenarbeit gilt das Baseline-Verfahren in `docs/contracts.md`.
+6. Keine Regeln erfinden oder Buchwissen als geprüft ausgeben. Fachliche Soll-Freigabe durch den Auftraggeber;
+   Erweiterungen wie Wracks sind keine automatisch zu entfernenden OGRE-Abweichungen.
+7. Kein Produktcode, Setup-Installation, CI-/Repository-Einstellungswechsel oder Merge als Nebenwirkung eines
+   Dokumentationsauftrags. Offene Produktentscheidungen bleiben offen. Allgemeine KI-/Trainingsplattform bleibt Vorschlag.
+8. Doku im selben PR aktuell halten. Keine dauerhaften Berichte, Screenshots, Handoff-Dateien, Build-/Testausgaben oder
+   Trainingsläufe im Repo. Ergebnisse ins Issue/PR; temporäre Ausgaben später nach `artifacts/` (gitignored).
+   Kleine freigegebene Testfixtures/Baselines sind Produkt-Testdaten, keine beliebigen Berichtsartefakte.
+9. Keine Geheimnisse oder unnötigen lokalen Rechnerdaten ins öffentliche Repo. Keine absoluten Entwicklerpfade in Projektdateien.
+10. Fehlende Abhängigkeiten im Issue melden. Nur an einem anderen ausdrücklich zugewiesenen unabhängigen Auftrag
+    weiterarbeiten; die eigene Zuständigkeit nicht erweitern.
 
-## Befehle
+## Übergabe und Review
 
-Noch kein Code. Voraussetzung ab P0: .NET SDK gemäß `global.json`. Zunächst gelten nur `dotnet restore --locked-mode`,
-`dotnet build`, `dotnet test`. Bis P0 abgeschlossen ist, stehen hier keine weiteren Befehle.
+Remote-Stand sichern; im Issue Branch, letzten gepushten Commit, tatsächlich ausgeführte Prüfungen, Blocker und nächsten
+Schritt festhalten. Aktiven Agenten mit Zeitstempel nennen, zur Übergabe freigeben. Ein veralteter Zeitstempel erlaubt
+keine stille Doppelübernahme. Bei fehlendem Schreibzugriff vollständigen Ergebnistext im Issue oder zur Übertragung liefern.
+Ein frischer Clone plus Issue/PR muss zur Fortsetzung reichen; lokales Setup oder alter Chat sind keine alleinigen Quellen.
 
-## Branches und PRs
+## Befehle und PRs
 
-Aufgabenbranch je Auftrag (`<agent>/<issue>-<kurztitel>`), kleine PRs, Merge-Commit für Planung, sonst nach Absprache.
-PR-Beschreibung nennt Issue, Umfang, Prüfresultate und Doku-Auswirkung.
+Noch keine Solution oder Build-Konfiguration vorhanden. Für diesen Stand: Dokumente, Links und Diff prüfen;
+keine Build- oder Spieltests behaupten. BOOT-0 soll später SDK und Paketauflösung versionieren und
+`dotnet restore --locked-mode`, `dotnet build`, `dotnet test` nachweislich ermöglichen. Kein fiktives `doctor`/`verify` voraussetzen.
+
+PRs nennen Issue, Basis, Umfang, Prüfresultate, offene Entscheidungen und Doku-Auswirkung. Planungshistorie erreichbar
+erhalten; keine Branches oder `planning/` im Zuge von PLAN-C2 löschen. Kein direkter Push oder Merge nach `main`.
