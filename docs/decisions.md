@@ -1,0 +1,154 @@
+# Entscheidungsregister
+
+Stand: 2026-12-08. Pfleger für die aktuelle Konsolidierung: Codex.
+**PLAN-C2 dokumentiert und prüft; es bestätigt keine offenen Produkt-/Architekturentscheidungen eigenmächtig.**
+Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
+Freigabe einer Architektur-/Vertragsbaseline erfolgt später mit konkret benanntem Umfang/Commit.
+
+## Quellen und Status
+
+- **Nutzeranweisung:** im übergebenen Nutzerkontext ausdrücklich vorhanden; zur Fortsetzung hier/GitHub dokumentiert.
+- **Überliefert:** Claude hat eine Aussage aus einem anderen Chat erinnert/übertragen; noch kein unabhängig bestätigter Beleg.
+- **Vorschlag:** fachlich/technisch zu prüfen; Zustimmung zu einer Richtung ist kein bestandener Implementierungsnachweis.
+- **Nachweis:** konkrete ausgeführte Prüfung mit Ergebnis und Stand im Issue/PR; nicht durch bloße Formulierung ersetzen.
+
+Die frühere Fassung bezeichnete erinnerte Claude-Chat-Aussagen als wörtliche Belege. Das bleibt für B-4/B-5 ein offener
+Bestätigungspunkt (U-15). Kein vollständiges privates Chatarchiv nötig; eine knappe nachvollziehbare Freigabe genügt.
+Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erreichbar. PLAN-C2 löscht keine Historie.
+
+## 1. Im übergebenen Nutzerkontext belegte Festlegungen
+
+| ID | Festlegung | Quelle / Umfang |
+|---|---|---|
+| B-1 | Neuaufbau auf .NET, XAML möglichst; eigenständige KI/Regeln/Client, optionaler Server; Trennung von Logik/UI/Templates/Content, aktuelle Doku und saubere Struktur | Nutzeranforderungen der Architekturplanung; „idealerweise XAML“ ist keine bereits gewählte UI-Bibliothek |
+| B-2 | Browser-Standalone auf Pages/itch.io; Mensch–KI, KI–KI, Editor; regelbasiert höchstens Mittel, Trainiert bei ausreichenden Ressourcen; kein Training | konkrete Nutzerantwort zum Browserumfang, in Review #2 festgehalten |
+| B-3 | Grundsätzlich Client/Server; Multiplayer später rundenbasiert in laufender Sitzung mit begrenzter Zugzeit | Nutzer: „Asynchron aber Live … maximale Zugzeit … Schachuhrprinzip“; konkrete Zeitpolicy siehe B-4/O-4 |
+| B-6 | Jeden Vorschlag kritisch prüfen und Auswirkungen vor Implementierung bewerten; persönliche Freigabe ab Feature-Stufe | Nutzerforderung und Antwort „Ab feature Stufe“ |
+| B-7 | Claude, ChatGPT/Codex und Copilot; Fortsetzung auf unterschiedlichen Rechnern und Anbieterwechsel mit wenig Aufwand | ausdrückliche Nutzeranforderung, Review #1 |
+| B-9 | Originalrepo ausschließlich lesend; tdc.game.goblin.v3 ist das neue Repository | ausdrückliche Nutzeranweisung |
+| B-10 | Regelmatrix soll alle Regeln enthalten; Prüfung gegen OGRE/Erweiterungen sinnvoll; GOBLIN-Erweiterungen wie Wracks sind eigene Regeln | Nutzerantwort zur Regelquelle; Alt-Ist wird nicht automatisch normatives Soll |
+| B-11 | Verträge vor Technologie-PoC | Nutzer: „Erst Verträge. Den grundsätzlichen PoC haben wir ja schon.“; Altspiel belegt nicht automatisch Avalonia/WASM |
+| B-12 | Codex beginnt/koordiniert hier; Claude erhält einzelne, abgegrenzte Aufgaben | Nutzeranweisung 08.12.2026, in #4 dokumentiert |
+| B-13 | Kein Beads | ausdrückliche Nutzerkorrektur 08.12.2026: „Wir verwenden nicht beads!“, in #4 dokumentiert |
+| B-14 | PLAN-C2 jetzt ausführen; Architektur, Verträge und Arbeitsmodell konsolidieren; Issue #5 wird an Claude übergeben | aktueller Nutzerauftrag 08.12.2026; autorisiert Dokumentenkonsolidierung als PR, keine allgemeine Implementierungs-/Mergefreigabe |
+| B-15 | GitHub-Aufgaben ausschließlich über API, CLI oder MCP; Browserintegration nur für App-Tests | ausdrückliche Nutzeranweisung während PLAN-C2 am 08.12.2026; gilt ab dieser Anweisung |
+
+### 1a. Überlieferte Aussagen mit noch offenem Bestätigungsstatus
+
+| ID | Überlieferte Festlegung | Status / Auswirkung |
+|---|---|---|
+| B-4 | Zeit pro Spielerrunde, kein absolutes Zeitkonto; Details später | Claude überliefert „D1: Erstmal Zeit pro Spielerrunde … kein absolutes Zeitkonto“; U-15 offen, vor verbindlicher Uhrpolicy bestätigen |
+| B-5 | Zuerst Regelspezifikation, danach Verträge finalisieren | Claude überliefert „D5 Zuerst Spec“; U-15 offen, nicht durch PLAN-C2 als zusätzlich bestätigt ausgeben |
+| B-8 | Tracking soll von mehreren Rechnern/Agenten zugreifbar sein | ursprüngliche Formulierung von Claude überliefert; Ziel durch B-7 gedeckt, konkrete Nutzung von GitHub in #4 dokumentiert |
+
+**Empfohlene kombinierte Reihenfolge:** Spezifikationskern und fachliche Prüfung -> Vertragsbaseline -> Stackvalidierung
+vor produktiver Clientarbeit. Sie verbindet B-11 mit B-5, bleibt hinsichtlich der nur überlieferten Ergänzung U-16.
+Dokumentationsentwürfe und beauftragte Reviews dürfen vorher entstehen; kein neuer Grundsatz-PoC des Spiels nötig.
+
+## 2. Architektur- und Arbeitsvorschläge
+
+Kein Eintrag dieser Tabelle ist durch seine Aufnahme automatisch freigegeben.
+Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschläge ausnehmen.
+
+| ID | Vorschlag / Empfehlung | Prüfstand |
+|---|---|---|
+| V-1 | GitHub Issues/PRs als Tracking, wenige Pflichtfelder, Unter-Issues optional | in #1 empfohlen, in #4 als aktueller Arbeitsweg dokumentiert; kein Beads gemäß B-13 |
+| V-2 | .NET 10 und Avalonia; alternative UI-Technologie nach Stacknachweis bewerten | konkrete Toolchain/UI-Wahl nicht bestätigt; U-1/U-13 |
+| V-3 | Eine Contracts-Assembly statt separater Domain; Rules besitzt konkreten Zustand, Contracts nur opake Abstraktion | Entwurf; Fakebarkeit/Mutabilität in CONTRACT-1 prüfen |
+| V-4 | KI nur PlayerView plus sichtbasierter Simulator | tragfähige Richtung; Informations-/Simulationsmodell O-2/O-3 offen |
+| V-5 | Eingebetteter autoritativer Host; gleiche logische Session lokal/remote | Entwurf; Loopback-Test geplant |
+| V-6 | Uhr/serieller Ablauf in Runtime, Timeout als Systembefehl, hostbestimmte Pausen | Policy O-4 offen; keine Uhrmessung in Rules |
+| V-7 | Selbsttragender Replay-Startsnapshot mit Mission und effektiven Definitionen | Review #3; Format/Größe/Kanonisierung noch zu prüfen |
+| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | Verfahren dokumentiert, fachliche Regeln fehlen noch |
+| V-9 | Rollen bei Bedarf, zunächst höchstens zwei schreibende Aufgaben | ersetzt frühe Schätzung von 2–4 Schreibern; konkrete Dateien je Auftrag |
+| V-10 | Entwickler und unabhängiger Reviewer verschiedener Anbieter | Prozessnachweis; keine Identitätsgarantie bei gleichem Konto |
+| V-11 | Freigabe mit Person/Datum/Umfang/Stand; später CI-Diffprüfung und Owner-Review | manuell, solange technische Durchsetzung nicht nachgewiesen; Label allein reicht nicht |
+| V-12 | Immer laufendes CI-Gate mit intern passenden Modulchecks | noch nicht eingerichtet |
+| V-13 | AGENTS als gemeinsame Regeln, CLAUDE importiert; weitere Adapter nur nach Bedarf/Nachweis | Loader-/Wechseltest O-7 offen; keine projektspezifische lokale Sondervoraussetzung |
+| V-14 | Zunächst Standard-dotnet-Befehle, kein eigenes doctor/verify-Buildwerkzeug | BOOT-0 soll konkrete Befehle bereitstellen; heute kein Buildprojekt |
+| V-15 | SDK/Roll-forward, Paketauflösung/Lockdateien und passende Windows/Linux-Prüfungen versionieren | zukünftiger BOOT-0-Nachweis; Devcontainer optional |
+| V-16 | Wechseltest mit frischem Clone, anderem Rechner/Agenten, Repo plus verlinkten Issues/PRs | nicht durchgeführt |
+| V-17 | Daten-/API-/Abhängigkeitsdoku aus Quellen generieren, Semantik/Begründungen handschreiben | noch keine Generierung vorhanden |
+| V-18 | Vertragsmigration zusammenhängend über betroffene Konsumenten, kein ungeplanter Parallelbetrieb | Versionierung/Kompatibilitätsmatrix vor Baseline festlegen |
+| V-19 | Deklarative Missionstrigger, getrennte UI-/Game-Templates, KI-Profile als Daten | Vokabular aus freigegebener Spezifikation ableiten |
+| V-20 | Browser-KI kooperativ in begrenzten Schritten, keine Echtzeit-Hardlimit-Zusage | Performance/Abbruch noch nachzuweisen; gilt auch für Simulator/Inferenz |
+| V-21 | Atomarer Snapshot/Stream, lückenlose Wiederaufnahme, definierte Idempotenz | PLAN-C2 präzisiert Cursor vs. StateVersion als Entwurf, noch kein Protokollfreeze |
+| V-22 | Desktop-/Browserköpfe komponieren Clientbibliothek und lokalen Host | geplante Referenztabelle in contracts.md; Server später eigener Composition Root |
+| V-23 | Kritische Prüfung aller Änderungen, Aufwand skalieren; persönliche Freigabe gemäß B-6 | Kleinfix gegen bestätigtes Soll, kein heimliches Regeldesign |
+| V-24 | Bezeichner Englisch, Dokumentation Deutsch | Stilempfehlung, Nutzerbestätigung offen |
+| V-25 | Planungsübernahme mit erreichbarer Historie; Einstieg auf Standardbranch nach späterem Merge | PLAN-C2 löscht nichts und mergt nicht |
+| V-26 | Allgemeine KI-/Trainingsbibliotheken im Monorepo | separater unfreigegebener Vorschlag in ai-platform.md; Empfehlung: nach WALK-1 neu bewerten |
+| V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
+| V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
+| V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
+
+## 3. Offene Entscheidungen
+
+| ID | Frage | Zeitpunkt / Empfehlung |
+|---|---|---|
+| O-1 | UI-Stack, insbesondere Avalonia? | nach STACK-1, vor produktiver Clientarbeit |
+| O-2 | Persistentes „zuletzt gesehen“-Wissen/zulässige Marker für Mensch und KI? | vor PlayerView-/Snapshot-/Simulatorbaseline, keine asymmetrische Defaultregel |
+| O-3 | Annahmen bei verborgenen Gegnern, Zufall und Simulationsgranularität? | CONTRACT-1; kein Zugriff auf reale verborgene Daten |
+| O-4 | Zeitregel einschließlich Phasen, Timeout, Abbruch/Disconnect, Sitztypen und Grenzreihenfolge? | vor entsprechendem Vertrag/Auftrag; B-4-Bestätigung |
+| O-5 | Content-/Assetquelle, Übernahmen, Größe und ggf. LFS? | konkreter Contentauftrag |
+| O-6 | Welche Alt-Fixtures sind bestätigte Soll-Orakel? | je Regel bewusst übernehmen/korrigieren/ändern |
+| O-7 | Welche Claude-/Codex-/Copilot-Oberflächen und Versionen werden unterstützt? | vor Wechseltest; tatsächliche Loader nachweisen |
+| O-8 | Ganzzahlige axiale Koordinaten und Contentumrechnung? | Entwurf, vor IF-01-Baseline bestätigen |
+| O-9 | Interne Zustandsrepräsentation/Copy-on-Write? | funktional nach außen vorgeschlagen, Performance messen |
+| O-10 | Falls Training beauftragt: Trainer-/Modellformate und Toolchain? | nicht Voraussetzung des ersten Kerns |
+| O-11 | Falls allgemeine KI-Plattform beauftragt: Namensraum Tdc.* und Umfang? | gesonderte Priorisierung/Folgenabschätzung |
+
+## 4. Bisher verworfene oder nicht gewählte Ansätze
+
+Die folgende Historie bewahrt Gründe. Sie ersetzt keine fehlende Nutzerfreigabe.
+Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumentiert.
+
+| ID | Ansatz | Grund / Status |
+|---|---|---|
+| X-1 | Zwölf feste Agentenrollen von Anfang an | unnötige Pflege; kleine auftragsbezogene Aufteilung |
+| X-2 | Eigene Workflow-Engine/zusätzlicher Tracker | Issues/PRs genügen; Beads durch B-13 ausdrücklich ausgeschlossen |
+| X-3 | Technologie-PoC vor Verträgen | widerspricht B-11; Stackvalidierung vor produktiver Clientarbeit bleibt vorgesehen |
+| X-4 | Eigene ADR-/Berichtsdatei für jeden Zwischenstand | kompaktes Register und erreichbare Git-Historie bevorzugt; keine Geschichtslöschung |
+| X-5 | Altrepo als gekoppelte Laufzeitabhängigkeit/Submodul | nur Referenz; kuratierte Daten/Fixtures mit Herkunft kopieren; Quellenlinks sind erlaubt |
+| X-6 | Vorsorgliche Leerprojekte/Obsolete- und Parallelpfade | erst bei Bedarf; Migration mit Konsumenten |
+| X-7 | Subjektive Zahlenbewertung der Entwürfe | kein belastbarer Entscheidungsmaßstab |
+| X-8 | Separate Domain-Assembly sofort | V-3 als schlankere Alternative vorgeschlagen, nicht irreversibel verboten |
+| X-9 | Dauerhafte Branches pro Anbieter statt pro Auftrag | kollidiert mit wechselnden Rollen; aktuelle Aufgabenbranches |
+
+## 5. Unsicherheiten und Nachweise
+
+| ID | Offener Nachweis / Wirkung |
+|---|---|
+| U-1 | UI-Stack/Browserrendering, Größe, Startzeit, Eingabe; keine Stackmessung vorhanden |
+| U-2 | Kooperative KI-/Simulator-/Inferenzschritte im Browser ausreichend kurz? |
+| U-3 | Praktische Kapazität für parallele Arbeit; keine festen Kontingente angenommen |
+| U-4 | Tatsächlicher Instruktionsstand je Oberfläche und Wechseltest |
+| U-5 | Wirksamkeit von Freigabe-/Branch-/CI-Regeln und vertrauenswürdige Scopequelle; Einstellungen unverändert |
+| U-6 | Aufwand/Umfang des fachlichen Spezifikationskerns und Buchprüfung |
+| U-7 | Übernahmefreigaben für Namen/Assets vor Veröffentlichung/Verwendung; keine Rechtsbewertung durch PLAN-C2 |
+| U-8 | Replayformat/-größe, Kanonisierung und dauerhafte Interpretierbarkeit |
+| U-9 | Erlaubtes Erinnerungswissen und Informationsgleichheit (O-2) |
+| U-10 | Zeit-/Timeoutpolicy und Spielbarkeit bei großen Zügen (O-4) |
+| U-11 | Sichtbasierte Simulationsannahmen ohne Leck verborgener Realzustände |
+| U-12 | Zustands-/Suchkosten und unveränderte Vorzustände |
+| U-13 | Reproduzierbares SDK-/Paket-/WASM-Setup und Buildnachweise; kein aktueller Rechnerstand als Projektvoraussetzung |
+| U-14 | Umfang/Größe/Quelle zu übernehmender Assets und Modelle |
+| U-15 | Noch unbestätigte überlieferte Aussagen B-4/B-5; keine pauschale Bestätigung durch diesen PR |
+| U-16 | Kombinierte Reihenfolge aus B-5/B-11 vor Produktarbeit bestätigen |
+| U-17 | Sichere explizite Übernahme bei inaktiven Bearbeitern; keine automatische 24h-Freigabe |
+| U-18 | Konkreter SDK-Pin/Roll-forward für BOOT-0; keine Herabstufung aus einem lokalen Installationsstand ableiten |
+| U-19 | Optionale Modellinferenz im Browser, Laufzeit/Format/Größe; nicht nachgewiesen |
+| U-20 | Quellzugriff/Commitbindung je Extraktionsauftrag; #5 verlangt den konkreten Originalcommit |
+
+## 6. Reviewnachverfolgung
+
+Issues [#1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/1),
+[#2](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/2),
+[#3](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/3) und
+[#4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4) dokumentieren Befunde und Prüfaufträge.
+Ihre Aufnahme in einen Entwurf bedeutet „dokumentarisch adressiert“, nicht „technisch bestanden“.
+Schließen erst nach tatsächlichem Review und verbleibendem Abnahmeumfang; PLAN-C2 schließt sie nicht automatisch.
+
+Dokumentarisch präzisiert: Übergabe/Instruktionsstand, explizite Übernahme, Freigabegrenzen, Fake-/Baseline-Reihenfolge,
+Replay-Startdaten, Sessionwiederaufnahme, kooperative KI und Composition Roots. Offen bleiben die oben genannten
+Nutzerentscheidungen und sämtliche produktbezogenen Build-/Laufzeitnachweise.
