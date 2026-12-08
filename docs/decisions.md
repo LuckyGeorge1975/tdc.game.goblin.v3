@@ -31,6 +31,7 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-12 | Codex beginnt/koordiniert hier; Claude erhält einzelne, abgegrenzte Aufgaben | Nutzeranweisung 08.12.2026, in #4 dokumentiert |
 | B-13 | Kein Beads | ausdrückliche Nutzerkorrektur 08.12.2026: „Wir verwenden nicht beads!“, in #4 dokumentiert |
 | B-14 | PLAN-C2 jetzt ausführen; Architektur, Verträge und Arbeitsmodell konsolidieren; Issue #5 wird an Claude übergeben | aktueller Nutzerauftrag 08.12.2026; autorisiert Dokumentenkonsolidierung als PR, keine allgemeine Implementierungs-/Mergefreigabe |
+| B-15 | GitHub-Aufgaben ausschließlich über API, CLI oder MCP; Browserintegration nur für App-Tests | ausdrückliche Nutzeranweisung während PLAN-C2 am 08.12.2026; gilt ab dieser Anweisung |
 
 ### 1a. Überlieferte Aussagen mit noch offenem Bestätigungsstatus
 

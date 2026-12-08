@@ -32,6 +32,7 @@ Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung
 
 1. **Kein Beads.** Aufgaben, Abhängigkeiten, Freigaben, Prüfresultate und Übergaben über GitHub Issues/PRs.
    Keine zusätzliche Koordinationsplattform und keine lokale Aufgaben-Datenbank einführen.
+   GitHub-Aufgaben ausschließlich über API, CLI oder MCP erledigen; Browserintegration nur für App-Tests verwenden.
 2. Jeder Vorschlag wird kritisch geprüft. Ab Feature-, Regelverhaltens-, Vertrags- oder Architekturänderung braucht die
    Umsetzung eine Folgenabschätzung und Nutzerfreigabe. Ein zur Prüfung angefertigter Entwurf ist keine Produktfreigabe.
    Kleinfixes gegen bestätigtes Soll erhalten angemessenes unabhängiges Review.

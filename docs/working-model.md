@@ -16,6 +16,10 @@ reviewt Codex-Ergebnisse. Codex reviewt Claude-Ergebnisse. Rollen sind übertrag
 Modellstärken gebunden. Bei Review durch denselben Anbieter eine Abweichung offen ausweisen statt Unabhängigkeit zu behaupten.
 Ein anderes Anbietermodell ist ein Prozessnachweis, keine durch ein gemeinsam genutztes Konto beweisbare Identität.
 
+GitHub-Arbeit erfolgt ausschließlich über API, CLI oder MCP. Browserintegration wird nur für App-Tests eingesetzt
+(Nutzeranweisung B-15). Fehlende Rechte eines Connectors sind kein Grund, GitHub per Browsersteuerung zu bedienen;
+einen zulässigen CLI-/API-Zugang verwenden oder den konkreten Schreibblocker im Issue/bei der Übergabe benennen.
+
 ## Prüfung und Freigabe
 
 | Änderung | Prüfung | Persönliche Nutzerfreigabe |
