@@ -126,12 +126,12 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ## 3. Vorbehalt Wrapper-Kette (LEGACY)
 
-`attack` und `enemyFire` werden im Altspiel von mehreren später geladenen Skripten umhüllt (Ladereihenfolge `index.html:265-297`: `game.js`, `ogre-runtime`, `combat-feedback`, `siegebreaker-weapons`, `strategic-missile`, `siege-pilot-runtime`, `artillery-pilot-runtime`, `catalog-base-runtime`, `catalog-specialists-runtime`, `catalog-full-runtime`, später `command-history.js:295`-Bereich, `legacy-presentation.js:294`). Je Profil `FIELD_TEST_LEGACY_v1` (eigene Quellcodelesung, `active()`-Gates):
+`attack` und `enemyFire` werden im Altspiel von mehreren später geladenen Skripten umhüllt (Ladereihenfolge `index.html:265-297`: `game.js`, `ogre-runtime`, `combat-feedback`, `siegebreaker-weapons`, `strategic-missile`, `siege-pilot-runtime`, `artillery-pilot-runtime`, `catalog-base-runtime`, `catalog-specialists-runtime`, `catalog-full-runtime`, dann `legacy-presentation.js:294`, zuletzt `command-history.js:295`; später geladene Wrapper umschließen frühere, der Würfelcache umschließt also den Darstellungswrapper). Je Profil `FIELD_TEST_LEGACY_v1` (eigene Quellcodelesung, `active()`-Gates):
 
 | Wrapper | Zeile | Greift im LEGACY-Profil? |
 |---|---|---|
 | `combat-feedback.js` (`attack`, `enemyFire`) | 56, 95 | ja (Grundwrapper) |
-| `ogre-runtime.js` (`enemyFire`) | 58 | nur für Einheit mit Id `ogre` (`ensureState`) |
+| `ogre-runtime.js` (`enemyFire`) | 58 | **nicht wirksam:** `combat-feedback.js:95` (später geladen, `index.html:266-267`) ersetzt `enemyFire` vollständig, ohne den Vorgänger aufzurufen; Systemangriffe laufen über dessen Zweig `target.ogreSystems` (`:78`) und den exportierten Auflöser |
 | `siegebreaker-weapons.js` (`attack`) | 41 | Weitergabe, wenn `unit.ogreSystems` fehlt |
 | `strategic-missile.js` (`attack`) | 31 | nur Träger mit `strategicMissile === true` |
 | `siege-pilot-/artillery-pilot-runtime.js` | 73 / 76 | nur ihre Szenarien/Einheiten |
