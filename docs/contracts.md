@@ -1,4 +1,4 @@
-# Verträge (CONTRACT-1 · Entwurf v2)
+# Verträge (CONTRACT-1 · Entwurf v3)
 
 Stand: 2026-12-08. **Ausgearbeiteter Baseline-Kandidat zur Prüfung; kein produktiver Freeze und keine fachliche API-Implementierung.**
 Befehle, Events, Definitionen und Sichtbarkeit werden aus dem fachlich freigegebenen Spezifikationskern abgeleitet.
@@ -8,11 +8,17 @@ Auftrag: [CONTRACT-1 / Issue #17](https://github.com/LuckyGeorge1975/tdc.game.go
 Abhängigkeiten und CT-/FT-Prüffälle. Dieser Text beschreibt die Vertragsfamilien; der Kandidat konkretisiert ihre
 Semantik, ohne fehlende Spielentscheidungen als bestätigt auszugeben.
 
+C1-DRAFT-2 führt die bestätigten FIR-/DMG-Aussagen aus [Issue #20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20)
+und die [Nutzerwahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603) fort: PCG32 mit festgelegtem Seed-/Stream-Verfahren,
+keine Zufallsziehung bei den benannten automatischen Kampfergebnissen und freie Sichtlinie für direktes Feuer.
+Die technischen Daten-/Ereignisformen bleiben Vorschläge; kein Name oder Feld wird durch diesen Text produktiv eingefroren.
+Das Entscheidungsregister wird in diesem Teil-PR wegen des parallelen CI-PRs #27 nicht gleichzeitig bearbeitet.
+
 ## 0. Baseline und Reihenfolge
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (jetzt C1-DRAFT-1) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
+| Entwurf (jetzt C1-DRAFT-2) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsprüfung und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und konkret freigegebene Implementierungspakete gegen genau diese Baseline |
 | Konformität nachgewiesen | Fakes und echte Implementierungen erfüllen die vereinbarten Vertragstests | Freigabe weiterer Konsumenten-/Integrationspakete nach ihren Kriterien |
 
@@ -25,8 +31,10 @@ Gemeinsame Schnittstellen ändert/integriert Codex. Vorschläge anderer Bearbeit
 Eine freigegebene Baseline wird nicht beiläufig erweitert: Änderung mit Folgenabschätzung, betroffenen Konsumenten,
 neuer Version und Freigabe; Migration als zusammenhängender PR. Gleichzeitige Pakete bleiben an ihre Baseline gebunden.
 Ein neuerer Entwurf überschreibt sie nicht. Die Beauftragung von CONTRACT-1 ist keine Antwort auf alle offenen Spielregeln.
-Im aktuellen Stand fehlen noch geprüfte FIR/DMG, minimale UNT/WPN und die fachliche Profilwahl; die konkrete
-C#-Vertragsbaseline folgt deren Ableitung. Bereits erteilte Autorisierung bleibt gültig, ohne erneute Grundsatzfreigabe.
+FIR/DMG liegen nach SPEC-C2 integriert vor; Claudes gezielte Nacharbeit zu #21/PR #28 und die klassische
+Zielfreigabe bleiben getrennt nachzuprüfen. Bestätigte Soll-Aussagen aus #20 und die neue Auswahl in #17 werden unten
+übernommen. Minimale UNT/WPN, konkrete Profilzusammensetzung und weitere benannte Fachdetails fehlen für den Freeze;
+die konkrete C#-Vertragsbaseline folgt deren Ableitung. Bereits erteilte Autorisierung bleibt gültig, ohne erneute Grundsatzfreigabe.
 
 ## 1. Assemblies und erlaubte direkte Projektreferenzen
 
@@ -82,11 +90,12 @@ Informationsfelder sind weder 0 noch automatisch öffentlich. Host-Replayexport 
 
 ```text
 IRulesEngine:
-  CreateMatch(StartSnapshot, seed) -> MatchState
+  CreateMatch(StartSnapshot, RngStart) -> MatchState
   Apply(MatchState, actor, Command) -> Step | Rejection
   ApplySystem(MatchState, SystemCommand) -> Step | Rejection
   QueryAreas(MatchState, unit) -> getrennte Bewegungs-/Feuer-/LOS-/Zielabfragen
   LegalActions(MatchState, seat) -> LegalAction[]
+  ValidateAttack(MatchState, actor, contributions, target) -> AttackLegality | Rejection
   Hash / Serialize / Deserialize -> nur host-intern
 IViewProjector:
   Project(MatchState, seat) -> PlayerView
@@ -99,11 +108,42 @@ Derselbe Eingang erzeugt denselben Folgezustand. Eine Ablehnung ändert weder Zu
 Intern veränderliche Optimierung darf einen bereits ausgegebenen Vorzustand nicht nachträglich verändern; das ist auch
 Voraussetzung für die Vorher/Nachher-Projektion. Reihenfolge von Ereignissen und Sichtwechseln muss eindeutig sein.
 Kandidat C1-GOAL-CHECK: gesamte Wirkung eines atomaren Regelschritts, danach Zielprüfung, zusammen ein Versionsfortschritt.
-Diese Regelentscheidung braucht fachliche Zustimmung. Beispielhafte Befehlsformen Move/Fire/EndPhase sind erst nach
-den ausgewählten Fachregeln geschlossene Varianten, keine pauschale Übernahme aller Alt-Probe-Befehle.
+Diese Regelentscheidung braucht fachliche Zustimmung. Die vorgeschlagenen Befehlsformen Move/Attack/EndPhase werden
+erst nach den ausgewählten Fachregeln geschlossen, ohne alle Alt-Probe-Befehle zu übernehmen. `Attack` bezeichnet einen
+aufgelösten Angriff mit einer Liste
+zulässiger Waffen-/Fähigkeitsbeiträge und einem Zielbezug. Er ersetzt im Entwurf die zu enge Skizze `Fire(unit,target)`;
+die konkrete Zulassung mehrerer Einheiten und Budgets folgt UNT/WPN/Profil. Eine Ein-Beitrags-Liste bildet den einfachen
+Grundangriff ab, ohne einen zweiten konkurrierenden Feuerbefehl einzuführen.
 `QueryAreas` und `LegalActions` sind host-intern; der Client erreicht sie nur über `IGameSession.QueryAsync` (§5).
-Legale und hypothetische UI-Abfragen nicht vermischen. Fachliche Ablehnungen sind Daten, technische Fehler keine
+Legale und hypothetische UI-Abfragen nicht vermischen. Die bestätigte LoS-Pflicht gilt unabhängig vom offenen
+Informationsprofil: Kenntnis eines Ziels macht die Feuerlinie nicht frei. Der konkrete LOS-Algorithmus (C1-LOS) bleibt
+vom bestätigten Erfordernis einer freien Linie getrennt. Queries reservieren keine spätere Aktion, müssen aber für den
+ausgewiesenen Zustand und Sitz korrekt sein; erneute Ausführung prüft aktuelle Version, Zulässigkeit und Ressourcen.
+Fachliche Ablehnungen sind Daten, technische Fehler keine
 verdeckten alternativen Spielregeln. Rejection-Details werden vor Ausgabe ebenso auf Informationslecks geprüft.
+
+## 3a. Angriff und Ereignisse (Vorschlag nach bestätigtem FIR/DMG-Soll)
+
+Stabile maschinenlesbare Fehlercodes sind bestätigt; ihre konkrete Benennung und die Mehrfachgrund-Policy bleiben
+zu konkretisieren. Die Reihenfolge interner Prüfungen ist kein öffentliches Vertragsversprechen. Der Vorschlag bleibt:
+Ablehnung vor Zustands-/RNG-/Ressourcenwirkung, atomare Annahme eines gesamten Angriffs, kein stilles Teilfeuern.
+
+Die Ereignisform `AttackResolved` fasst einen aufgelösten Angriff zusammen: zulässige Beiträge, Zielbezug,
+Wurfgruppen und Ergebnisse je betroffenem Empfänger. Ein globales Quotenband reicht für verschiedene Empfänger mit
+eigenem effektivem D nicht. Ein geteilter Wurf ist eine gemeinsame Wurfgruppe; kein zusätzlicher Wurf je Empfänger.
+Automatik enthält einen benannten Grund und keinen erfundenen Würfelwert. Transporter-/Passagier- und Komponentenziele
+sind identifizierbar, ohne ihre noch fehlenden Regeln oder Werte festzulegen. Genaue Formen: Baseline-Kandidat §4.
+
+Vorgeschlagene geordnete Änderungsfakten sind UnitDisabled, InfantryReduced, WeaponDestroyed, TreadsLost und UnitDestroyed.
+AttackResolved beschreibt die Auflösung, die Folgeereignisse die tatsächlichen Änderungen. Ein Verbrauch/Schaden wird
+im neuen Zustand genau einmal berücksichtigt; PlayerUpdate darf ihn nicht durch Zusammenfassung plus Folgefakten
+doppelt anwenden. Alle Fakten desselben Regelschritts teilen eine StateVersion. Missionsende folgt erst nach der
+gesamten Wirkung gemäß C1-GOAL-CHECK; diese Zielprüfpolicy bleibt ein Vorschlag.
+
+Der Vorschlag zur Autorität bleibt: Rules liefert neuen autoritativen Zustand und Fakten; Session projiziert zulässige
+PlayerEvents, der Client verarbeitet ausschließlich seine PlayerView/Updates. Name/Felder/Folgeereignisse sind noch
+kein freigegebener Ereignisvertrag. Replay aus Befehlen und Checkpoints und Savegame aus vollständigem Zustand/RNG
+sind von einer bloßen Animationsspur zu unterscheiden. Ein zukünftiges Profil braucht nur seine enthaltenen Varianten.
 
 ## 4. KI und sichtbasierte Simulation
 
@@ -147,8 +187,8 @@ Subscription = optionaler InitialSnapshot + geordneter Update-Strom
 Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr + WriterResumeInfo (nur berechtigt)
 CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
 IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected
-QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas(unit) | LegalActions(unit?))
-QueryResult = StateVersion + ViewHash + sitzgefilterte Projektion (Bewegungs-/Feuer-/LOS-/Zielbereiche bzw. LegalAction[])
+QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas(unit) | LegalActions(unit?) | ValidateAttack(contributions, target))
+QueryResult = StateVersion + ViewHash + sitzgefilterte Variante (AreasResult | LegalActionsResult | AttackLegality)
 ```
 
 **Konkretisierter Kandidat:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
@@ -171,6 +211,11 @@ Sequenz-/Receipt-/Abbruchdetails: [Baseline-Kandidat, Abschnitt 5](contract-base
   `IGameSession.QueryAsync`. Der Host ruft intern `IRulesEngine.QueryAreas`/`LegalActions` auf dem `MatchState` auf und
   filtert das Ergebnis über den `IViewProjector` für den Sitz; `MatchState` bleibt host-intern, der Client baut keine Regeln nach.
   Eine Abfrage ist lesend: sie ändert weder Zustand, RNG, Cursor noch StateVersion und ist nicht idempotenzpflichtig.
+  Geometrische Vorschau, aktionsgefilterte Zielangebote und konkrete Befehlsprüfung sind verschiedene Ergebnisformen.
+  Für zusammengesetzte Angriffe ist eine typisierte `ValidateAttack(Contributions, Target)`-Abfrage vorgesehen; sie muss
+  keine exponentielle Liste sämtlicher Waffenkombinationen vorab erzeugen. Rules nutzt hierfür dieselbe reine Vorprüfung
+  wie Apply; Query darf nicht probeweise einen zufallswirksamen Angriff ausführen. AttackLegality nennt Zulässigkeit/
+  öffentliche Gründe, keine zukünftigen Würfe. Die konkrete geschlossene Ergebnisform ist Teil der Baseline.
   - Sie ist an eine `StateVersion` gebunden. Weicht diese vom Hoststand ab, antwortet der Host `StaleQuery` mit aktuellem
     Stand; die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
   - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
@@ -231,7 +276,7 @@ Normierte Daten und sämtliche regelwirksamen Definitionen bilden den Startsnaps
 ## 8. Replay und Determinismus
 
 ```text
-MatchRecord = FormatVersion + RulesVersion + RngAlgorithm + StartSnapshot + Seed
+MatchRecord = FormatVersion + EngineVersion + RulesVersion + RngStart + StartSnapshot
               + geordnete RecordEntries + Checkpoints
 StartSnapshot = normalisierte Mission + effektive Regeldefinitionen/Profile + Digest
 RecordEntry = Version + actor? + CommandOrSystem + optionale Hostzeit zur Diagnose
@@ -251,11 +296,19 @@ und Inhaltsgrenzen folgen der Regel-/Definitionsabnahme.
 Checkpoints müssen reproduziert werden; ein leeres Checkpoint-Array beweist allein keine Konformität.
 Editor-Mission aufnehmen, lokale Quellen ändern/löschen und auf frischem Rechner wiedergeben ist ein Pflichtfall.
 Hostzeit beeinflusst die Wiedergabe nicht.
+
+Die Partiezufallsquelle ist nach Nutzerwahl PCG32 XSH-RR mit explizitem Seed-/Stream-Verfahren. Initialisierung,
+Wortbreiten, vollständiger Fortsetzungszustand und W6-Abbildung stehen im Baseline-Kandidaten. Automatisches X ab 5:1,
+kein Effekt unter 1:2 und X bei positivem Angriff gegen effektives D0 verbrauchen keine Zufallsziehung. A=0 gegen D0
+bleibt offen; bei gewöhnlichem Würfeln kann Rejection Sampling mehrere Rohziehungen je logischem W6-Wurf benötigen.
+Ein Savegame/Checkpoint enthält den aktuellen PCG-Zustand samt Streamparameter; Seed allein ersetzt ihn nicht.
+Die Alt-LCG-Vektoren sind kein Produkt-RNG-Nachweis. Gleiche Engine-/Rules-/RNG-Version und geschlossene Startdaten
+sind die Reproduzierbarkeitsgrenze; keine zugesicherte Wiedergabe alter JavaScript-Replays.
 Der Start-Digest bindet den kanonischen Snapshot-Body ohne sein oberstes Wire-Feld `digest`; nicht durch null/Leerstring
 ersetzen. Berechneten Wert erst anschließend eintragen und beim Lesen vergleichen. Andere Schemafelder bleiben im Body.
 Der [Baseline-Kandidat](contract-baseline.md#replay-kanonisierung-und-zufall) legt kanonische Byte-/Sortierregeln,
 getrennte SHA-256-Domänen, Checkpointabdeckung und mathematische RNG-Prüfvektoren vor. Algorithmus-/Regelwahl und
-Ziehverbrauch werden dadurch nicht ohne SPEC-C bestätigt. Keine Hash-/Seedparität als fachliche Altspielparität ausgeben.
+Ziehverbrauch werden im Kandidaten nach bestätigten und weiterhin offenen Fällen getrennt. Keine Hash-/Seedparität als fachliche Altspielparität ausgeben.
 
 ## 9. Regeln, Versionierung und Fehler
 
@@ -269,12 +322,12 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 
 | Thema | Vor Finalisierung klären |
 |---|---|
-| Fachlicher Umfang | SPEC-B-Korrektur, SPEC-C (FIR/DMG), minimale UNT/WPN/Profile und Auswahl C1-TRN bis C1-RNG; keine automatische Soll-Abnahme von SPEC-A/B |
+| Fachlicher Umfang | SPEC-C2-Nacharbeit, minimale UNT/WPN/Profile und verbleibende Auswahl C1-TRN bis C1-RNG; bestätigte #20-/#17-Aussagen nicht erneut öffnen, kein pauschales Abnehmen des Alt-Ist |
 | Sicht / Simulator | O-2/O-3, erlaubtes Erinnerungswissen, Annahmen/Informationsfluss und Simulatorgranularität |
 | MatchState | konkrete Abstraktion, Ownership/Fakebarkeit, unveränderte Vorzustände |
 | Session | konkretisierte Cursor-/Seq-/Receipt-/Resync-/Wire-Semantik unabhängig reviewen; Informationsfortschritt bei verdeckter Sicht und Querytypen/-limits/-zulässigkeit vor entsprechender Baseline klären |
 | Policies | O-4 sowie Agenten-Fallback; keine Regelentscheidung durch Framework-Default |
-| Replay | Format-/RulesVersion, vollständiger Snapshot, Kanonisierung, RNG und Checkpointabdeckung |
+| Replay | Format-/Engine-/RulesVersion, vollständiger Snapshot, Kanonisierung, genaue PCG-Form und Checkpointabdeckung |
 
 Diese Punkte verhindern einen pauschalen Freeze. Kleine unabhängig prüfbare Teile dürfen als Entwurf bearbeitet werden;
 produktive Teilbaselines benötigen benannten Umfang und dürfen keine offene Abhängigkeit verstecken.
@@ -285,7 +338,7 @@ produktive Teilbaselines benötigen benannten Umfang und dürfen keine offene Ab
 Abstrakte Tests laufen später gegen Fake und echte Implementierung. Ihre bloße Existenz beweist nicht die fachliche
 Korrektheit des Fakes; Erwartungswerte stammen aus der freigegebenen Baseline.
 
-Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-30 mit Vorbedingungen und erwarteten
-Ergebnissen formuliert; fachliche Fälle FT-01 bis FT-10 bleiben bis zur jeweiligen Sollauswahl bedingt.
+Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-34 mit Vorbedingungen und erwarteten
+Ergebnissen formuliert; fachliche Fälle FT-01 bis FT-13 bleiben bis zur jeweiligen Sollauswahl bedingt.
 Das ist kein behaupteter Testlauf und noch keine Fake-/Rules-Implementierung. BOOT-0s fünf Architekturtests prüfen
 andere Eigenschaften. Beide Nachweisarten bleiben in der Übergabe getrennt.

@@ -1,23 +1,30 @@
 # CONTRACT-1 · Baseline-Kandidat und fachliche Entscheidungen
 
 Stand: 2026-12-08. Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
-**Ausarbeitungsstand C1-DRAFT-1; keine produktive Vertragsbaseline.**
+**Ausarbeitungsstand C1-DRAFT-2; keine produktive Vertragsbaseline.**
 Die Ausarbeitung ist beauftragt. Fachliche Zustimmung, unabhängiges Review und Konformitätsnachweise haben eigene Status.
 Dieser Kandidat enthält konkrete Vorschläge und die unten ausdrücklich bestätigte fachliche Teilwahl;
 er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
 
 ## 1. Grundlage und Abnahmegrenze
 
-- Integrationsbasis nach Synchronisierung: `48432c0bbdbd5f81eb1136ec81c754163fd83b94`, einschließlich BOOT-0 und SPEC-B-Korrektur.
+- Integrationsbasis nach Synchronisierung: `3fd43cac42dc6522c7e70288bcf9bcf7c1a36423`, einschließlich BOOT-0, SPEC-B-Korrektur,
+  CONTRACT-1-Entwurf #19 und SPEC-C2 #25. Gemeinsame Änderungen dieses Teilstands nur in den beiden Vertragsdokumenten;
+  Claudes FIR/DMG-Nacharbeit #21/PR #28 und der CI-/Register-PR #27 bleiben disjunkt.
 - TRN/OBJ: [SPEC-A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5), Ist-Kandidaten.
 - MOV/TER/LOS: [SPEC-B](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9); Korrektur-PR
   [#16](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/16) integriert, die drei beanstandeten Stellen im Diff nachgeprüft.
-- FIR/DMG: [SPEC-C](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/15), Entwurf auf
-  `claude/spec-fir-dmg` @ `aa1db9bf4ce9d85d975a57f5b3ebee52156a34a8`:
-  [FIR](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/aa1db9bf4ce9d85d975a57f5b3ebee52156a34a8/docs/spec/fir.md),
-  [DMG](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/aa1db9bf4ce9d85d975a57f5b3ebee52156a34a8/docs/spec/dmg.md).
-  Noch keine fachlich abgenommene/in diese Basis integrierte Spezifikation.
-- Minimale UNT/WPN und verbindliche Profilzusammensetzung fehlen. VIS/Erinnerung und Uhrpolicies sind offen.
+- FIR/DMG: [SPEC-C2 / PR #25](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/25) integriert,
+  Quellstand `e378750602b467e47d42da522f832bc84647fbaa`:
+  [FIR](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/e378750602b467e47d42da522f832bc84647fbaa/docs/spec/fir.md),
+  [DMG](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/e378750602b467e47d42da522f832bc84647fbaa/docs/spec/dmg.md).
+  Bestätigte Soll-Aussagen aus [#20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20) sind vom Alt-Ist getrennt.
+  Nacharbeit [#28](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/28) ist noch unabhängig nachzuprüfen;
+  insbesondere kein abgeschlossener Beleg der gesamten klassischen Zielfreigabe. Kein pauschaler Spezifikations-Freeze.
+- Minimale UNT/WPN und verbindliche Profilzusammensetzung fehlen. VIS/Erinnerung betrifft spätere verdeckte Profile;
+  die erste Baseline ist ausdrücklich offen. Uhrpolicies und tatsächliche Werte/Komponenten bleiben separat offen.
+- Neue [fachliche Auswahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603): PCG32, keine Ziehung für die benannten
+  automatischen Kampfergebnisse und freie Sichtlinie für direktes Feuer. Diese Antworten sind bestätigt, nicht Vorschläge.
 - Originalquellen: ausschließlich lesend bei `ce3f599fe294bd865315a2cfc7d3529e8e597b8c`.
 
 Ein Merge dieses Dokuments akzeptiert den dokumentierten Entwurf, solange keine ausdrückliche fachliche Freigabe mit
@@ -44,21 +51,38 @@ ist kein neuer Auftrag nötig; die Teilwahl beantwortet aber nicht automatisch a
 | C1-TRN | **Phasenfolge bestätigt:** beide Seiten Bewegung → Feuer → GEV. Vorschlag für weitere Details: zwei Sitze, Startseite explizit in den Startdaten, angezeigte Runde pro Seitenpaar und eigene Aktivierungsnummer je Seitenzug. | Klassischer Feindblock nicht für die bestätigte erste Phasenfolge gewählt; anderes Profil später möglich. | B-20; R-TRN-001, R-TRN-002, R-TRN-005, R-TRN-009; Phase, aktive Seite, Aktivierung und Runde getrennt. |
 | C1-END | **Bestätigt:** `EndPhase` darf verbliebene Aktionen auslassen. Technische Ableitung: automatisches Weiterschalten nutzt denselben Befehl. | Verpflichtende Restaktionen wurden für den ersten Kern nicht gewählt. | B-20; R-TRN-006, R-TRN-007; Rechtslage aus Rules, kein UI-Nachbau. |
 | C1-GEV | Zulassung und Erst-/Zweitbudget ausdrücklich in der Einheitendefinition bzw. im Profil; dieselben Regeln für beide Sitze. Kein Ableiten aus ID oder Grafik. | Festes Zusatzbudget 2 für ein bewusst gewähltes Profil; ebenso möglich, aber nicht mit Katalogwerten vermischen. | R-MOV-007, R-MOV-008, offenes UNT/WPN; `gev`-Kostenmodus verleiht keine Zweitbewegung. Zahlen erst nach Fachprüfung übernehmen. |
-| C1-DISABLED | Standardfahrzeug setzt die nächste eigene Aktivierung aus; erneutes D zerstört es. Infanterie-Schadensfolge separat aus SPEC-C. | Andere Erholungsdauer/-wirkung benötigt eigene Regelentscheidung und Orakel. | R-TRN-003; keine Übertragung auf Systemeinheiten ohne deren Spezifikation. |
+| C1-DISABLED | **Bestätigtes Muster aus #20:** gewöhnliches D deaktiviert, weiteres D zerstört; Infanterie verliert Trupps; Erholung nach Ursache/Zugfolge. | Keine Übernahme eines universellen `+1/+2`-Offsets oder eines Gesamt-HP-Modells für Goblin-Komponenten. | R-TRN-003, R-DMG-006/007/008/012; genaue Ursachen-/Grenzordnung und Daten aus #22/#23. |
 | C1-OBJ | **Zielauswahl bestätigt:** zuerst Kern zerstören bei eigenem Überleben. Vorschläge für Details: genau ein markierter Zielkern, Niederlage bei eigener Auslöschung mit Vorrang bei Gleichzeitigkeit, dazu passendes Ziel der Gegenseite. | Vernichtung/Unentschieden nicht als erstes Ziel gewählt; weitere Ziele bleiben separate spätere Auswahl. | B-19; R-OBJ-001, R-OBJ-003, R-OBJ-005, R-OBJ-006; Rollen, Kernzahl/Startaufstellung und Gleichzeitigkeit noch konkret abnehmen. |
-| C1-TER | Im ersten Profil nur die bewusst ausgewählten statischen Geländetypen mit expliziten Daten. Keine Übernahme der Zahlenliste ohne Prüfung. Fehlender Eintrag kann nur durch eine ausdrücklich deklarierte Grundgelände-Regel erklärt werden; unbekannte IDs sind Fehler. | Stille Legacy-Defaults erschweren Editorvalidierung und Replays; dynamisches Gelände benötigt Übergangsregeln. | R-TER-001, R-TER-002, R-TER-005, R-TER-006; Contentprüfung unterscheidet fehlenden Zelleintrag von unbekanntem Typ. |
-| C1-LOS | Strenges Supercover; nur Zwischenfelder als Gelände-Sichtblocker. | Pixelmodell hat reproduzierbare Richtungs-/Grenzfälle; gewünschte Alt-Replays benötigen genau die zugehörige Regelversion. | R-LOS-001, R-LOS-002, R-LOS-003; keine Zeichnungs-/Pixelkoordinaten als Rules-Eingabe. |
+| C1-TER | Im ersten Profil bewusst gewählte statische Typen und explizite Daten; effektives D aus Einheit/Feld. Fehlendes Grund-/effektives D und unbekannte Typ-IDs sind Fehler; fehlender Modifikator verändert gültiges Grund-D nicht. | Dynamisches Gelände und konkrete additive/multiplikative Werte brauchen eigene Spezifikation. | #20 DMG-D2, #22; R-TER-001/002/003/005/006. Ein deklarierter Grundgeländetyp ist kein stiller Fehler-Fallback. |
+| C1-LOS | **Bestätigt in #17:** direktes Feuer braucht freie Sichtlinie, auch bei offener Information. Technischer Vorschlag: strenges Supercover, nur Zwischenfelder als Gelände-Sichtblocker. | Bestätigte LoS-Pflicht ist nicht gleich bestätigter Pixel-/Supercover-Algorithmus; Algorithmenentscheidung noch benennen. | R-LOS-001/002/003; bewusste GOBLIN-Erweiterung, kein Ableiten der Feuerlinie aus Kartenkenntnis. |
 | C1-COORD | Ganzzahlige axiale Koordinaten für Contracts. Offsetdaten nur beim Import/Export umrechnen; Form/Menge gültiger Kartenfelder explizit. | Offset auch öffentlich spart Umrechnung, bindet APIs aber an dessen Paritätskonvention. | MOV-D1/O-8; int32-Koordinaten, keine implizite Rechteckannahme im axialen Raum. |
 | C1-PATH | `Move(unit, destination)`; Rules bestimmt einen billigsten Pfad, Ausgabe enthält den tatsächlich genommenen Pfad. Lebende nicht eingeschiffte Einheiten blockieren Zwischen- und Zielfeld; Rammen/Transport bleiben eigene Regeln. | Pfad als Absicht oder Durchziehen eigener Einheiten ist möglich, benötigt aber zusätzliche Legalitäts-/Belegungsregeln. | R-MOV-004, R-MOV-005; deterministische Auswahl unten, spätere Kollisions-/Triggerregeln dürfen den Pfad nicht aus bloßer Zieldistanz erraten. |
-| C1-FIRE | Zunächst generisches direktes `Fire(unit,target)` für Standardfahrzeug/Infanterie; Zulässigkeit, CRT, Ergebnis und Ereignisfolge aus SPEC-C ableiten. | Mehrfachwaffen, Beobachter und Systemziele benötigen zusätzliche, ausdrücklich versionierte Befehle. | FIR/DMG noch nicht fachlich abgenommen, UNT/WPN fehlen; aktuell keine bestätigten Schadenswerte, CRT-Solltabelle oder endgültigen Eventfelder. |
+| C1-FIRE | **Bestätigt aus #20:** Feuer nach Bewegung bei Zulässigkeit, mehrere Feuerbefehle/Waffen, Zusammenfassen zulässiger Beiträge; OGRE-CRT/Rundung, D0 bei positivem Angriff automatisch X. Vorschlag `Attack(contributions,target)` ersetzt die enge Fire-Skizze. | Ein einfacher Ein-Beitrags-Grundangriff kann Teilumfang sein. Konkrete Teilnehmer, Budgets, Komponenten und Transportregeln sind nicht pauschal mitbestätigt. | FIR/DMG-Soll aus #20, R-FIR-003/004/010, R-DMG-001/002/004; CRT-Zelle 1:1/W6=5 folgt dem gewählten Modell. Minimale UNT/WPN/Profile fehlen. |
 | C1-GOAL-CHECK | Nach jedem akzeptierten atomaren Regelschritt dessen gesamte Regelwirkung auflösen, danach Ziele einmal auf dem entstandenen Zustand prüfen. Ereignisse in genau dieser Reihenfolge ausgeben. | Verzögerung bis Zugende ändert Spielverhalten und muss als solche freigegeben werden. | R-OBJ-002, R-OBJ-004, R-OBJ-010; gilt auch für künftig beauftragte Schadenswege, ohne sie jetzt zu implementieren. |
 | C1-VIS | **Bestätigt:** erste ausführbare Regel-/Vertragsbaseline mit offenem Informationsprofil; beide Sitze kennen ganze Karte und alle Einheiten. Echte RNG-Zukunft und host-interne Diagnosen werden dadurch nicht öffentlich. | Sicht/Tarnung nicht für die erste Baseline gewählt; später eigenes Profil mit VIS/Erinnerung/Abfrage-/Simulationsregeln. | B-18; O-2/O-3 und R-LOS-005, R-LOS-007 bleiben für verdeckte Profile offen. Ein unbestätigtes Erinnerungsmodell blockiert den ausdrücklich offenen Anfangsumfang nicht. |
 | C1-CLOCK | Erste Standalonebaseline ohne Spieluhr; KI-Rechenbudget getrennt. Zeitgesteuerter Multiplayer bleibt vorbereitet, aber kein automatisch zulässiger Timeout-Zug. | Uhr sofort: B-4/O-4 einschließlich Zeitkonto, Phasen, Timeout-Folge und Disconnect verbindlich festlegen. | B-3/B-4/O-4; Uhrpolicy im Startsnapshot, nicht im Client verstecken. |
-| C1-RNG | RNG ausschließlich in Rules, mit benanntem Algorithmus und Referenzvektoren. Den dokumentierten Alt-LCG zunächst als Vergleichskandidaten prüfen; Produktwahl ausdrücklich treffen. | Ein anderer geprüfter Generator vermeidet Alt-LCG-Schwächen; Referenzvektoren, Replayversion und Orakelzuordnung ändern sich. | Alt-CORE `nextRoll`; dessen Würfelparität alterniert. RNG-Verbrauch/CRT-Soll aus SPEC-C fehlt; kein Qualitäts- oder Altspielparitätsnachweis allein durch gleiche Seeds. |
+| C1-RNG | **Bestätigt in #17:** PCG32 mit festgelegtem Seed-/Stream-Verfahren; ≥5:1-X, unter-1:2-NE und positives A gegen D0-X ohne Zufallsziehung. Technische Konkretisierung unten. | Alt-LCG/xoshiro sind nicht die gewählte Produktquelle. Initialisierungs-/W6-Verfahrensdetails müssen unabhängig geprüft werden. | #20 DMG-D1/D3 und neue #17-Auswahl; echte Partiezufallsquelle getrennt von KI-/Simulationsseed. A=0 gegen D0 bleibt offen. |
 
 Das Anfangsprofil ist damit eine **bewusste, teilweise bestätigte Teilmenge**, kein Ersatz des Produktumfangs.
 Browser-Editor, Mensch–KI, KI–KI, spätere Sicht-/Katalogerweiterungen und späterer Server bleiben Projektziele.
 Assets, Namen und alte Spielregeltexte werden durch diese Auswahl nicht zur Übernahme freigegeben.
+
+### Bestätigter Umfang und noch konkrete Ableitung
+
+Die Quelle [#20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20) mit bestätigtem FIR-D1…D5/DMG-D1…D6
+und die neue Auswahl in #17 sind Projektbelege. Der Register-Nachtrag folgt nach Synchronisierung mit #27;
+die bestätigten Antworten benötigen keine zweite fachliche Erlaubnis. Nicht daraus ableiten: beliebige Mitangreifer,
+volle Katalogwerte, einen konkreten Ereignisnamen oder sämtliche Befehls-/Wireformen.
+
+| Bereits bestätigt | Im Kandidaten konkretisiert / weiterhin erforderlich |
+|---|---|
+| Stabile Fehlercodes, interne Prüfreihenfolge kein Vertrag, erneuter Fire-Check | Codekatalog/Mehrfachgrund-Policy; Query für dieselbe Version/Sitz konsistent, keine Reservierung künftiger Annahme |
+| Hexreichweite, keine Mindestreichweite; LoS-Pflicht zusätzlich in #17 | Belegung/Distanz-0-Zulässigkeit und konkreter LOS-Algorithmus; keine Alt-Query-Lücke als Soll ausgeben |
+| Zulässige Waffen können kombiniert werden; keine feste KI-Zielwahlregel | Typisierte Beiträge, Ziele, Ressourcen und atomarer Angriff; konkrete Zulassung über UNT/WPN/Profil |
+| Verteidigerfreundliche Klassen und OGRE-CRT; kein Effekt unter 1:2; ab 5:1 X | Für gültiges V>0: 1/2≤A/V<1 → 1:2, danach untere ganzzahlige Klasse bis 4:1; bei 1:1/W6=5 X. Keine zusätzliche Zellfreigabe nötig |
+| Typ/Feld-Verteidigung, D0 bei positivem A automatisch X; gewöhnliches D/Infanterie/Komponenten-Muster | Konkrete Werte, Schadens-/Erholungsursachen, A=0 gegen D0 und Goblin-Sonderregel nicht erfinden |
+| PCG32; die drei benannten automatischen Ergebnisse ohne Ziehung | Exakte technische PCG-Form unten; übrige spätere Zufallsursachen/Verbrauchsordnung pro Profil |
+| Ein zusammenfassendes Ereignis pro Angriff und geordnete Änderungsereignisse; Transport identifizierbar | Namen/Felder/Autorität sind Vorschläge. Kein Transportkatalog-Zwang vor bewusst begrenzter Grundbaseline |
 
 ## 3. Abhängigkeit der Vertragsfamilien
 
@@ -84,38 +108,59 @@ Regelimplementierung in einem Fake ersetzt. Ein Codebaseline-PR muss die gewähl
 
 | Form | Inhalt des Kandidaten | Noch benötigte fachliche Ableitung |
 |---|---|---|
-| `UnitDefinition` | Typ-ID, expliziter Kostenmodus, Erst-/Zweitbudget und Zulassung, Waffenreferenz, Verteidigung, Ausgangs-HP, Schadensklasse | minimale UNT; keine Erkennung der Infanteriewirkung aus Anzeigename/Grafik oder zufälliger Instanz-ID |
-| `WeaponDefinition` | Waffen-ID, Angriff, Reichweite; im ersten Profil genau eine generische Direktfeuerfähigkeit pro dazu berechtigter Einheit | WPN/FIR; Werte und Einheiten mit keinem Feuer ausdrücklich definieren, keine Multislot-/Artilleriebehauptung |
-| `TerrainDefinition` | Terrain-ID, Kosten je zugelassener Bewegungsart, Deckung, LOS-Blocker; Unpassierbarkeit explizit | freigegebene TER-Liste/-Werte, keine Float-Infinity im Wireformat |
+| `UnitDefinition` | Typ-ID, expliziter Kostenmodus, Bewegungsbudgets/Zulassung, Waffen-/Fähigkeitsreferenzen, Grund-D, Ausgangszustand und Schadensklasse | minimale UNT; keine Infanterie-/Komponentenwirkung aus Grafik oder Instanz-ID ableiten |
+| `WeaponDefinition` | Fähigkeit-/Waffen-ID, Angriff, Reichweite, ausdrückliche Einsatzbudgets und zugelassene Zielarten | WPN/FIR; erste Profilmenge benennen, keine erfundenen Mehrfachwaffen-/Munitionswerte |
+| `TerrainDefinition` | Terrain-ID, Kosten je Bewegungsart, typabhängige Verteidigungswirkung, LOS-Blocker; Unpassierbarkeit explizit | freigegebene TER-/UNT-Werte, keine Float-Infinity im Wireformat |
 | `RuleProfile` | Profil-ID/Revision, enthaltene freigegebene Regel-IDs, Phasenfolge, Ziel-/LOS-/Bewegungs-/RNG-/Uhrpolicies | Auswahl aus Abschnitt 2; unbekannte Kombinationen vor Matchbeginn abweisen |
 | `MissionDefinition` | gültige Hexfelder/Terrainbelegung, Sitze/Startseite, Anfangseinheiten mit eindeutigen IDs/Positionen, sitzbezogene Ziele | C1-COORD/OBJ/TER, zulässige Aufstellungen/Kernzahl; kein beliebiger Skripttext |
 | `StartSnapshot` | normalisierte Mission plus effektive Definitionen/Profil, Schema-/Rulesversion und Digest; Hash-Eingabe ohne eigenes oberstes `digest`-Feld; Seed/RNG-Kennung im MatchRecord gebunden | geschlossenes Schema nach UNT/WPN/Profil; kein aktueller Katalog als zusätzliche Pflichtquelle |
-| `UnitState` | host-interne Instanz-ID/Typreferenz, Besitzer, Position, HP/Deaktivierung/Erholung, verbrauchte Aktionen | Wirkung der jeweiligen Felder nach TRN/MOV/FIR/DMG; nicht ungefiltert als View wiederverwenden |
+| `UnitState` | host-interne Instanz-ID/Typreferenz, Besitzer, Position, typabhängiger Schadens-/Komponentenzustand, Erholungsursache und verbrauchte Aktionen | gewöhnliche HP/Deaktivierung nicht pauschal auf Goblin-Komponenten übertragen; konkrete UNT-/WPN-/TRN-Formen fehlen |
 | `PlayerView` | Match/Sitz, öffentliche Version/Phase/aktive Seite/Runde/Aktivierung/Status, erlaubte Karten-/Einheiten-/Zielfakten | C1-VIS; auch Metadaten und ausgelassene Felder auf Lecks prüfen; keine Gleichsetzung unbekannt mit 0 |
-| `Command` | geschlossene Varianten `Move(UnitId, Destination)`, `Fire(UnitId, TargetId)`, `EndPhase` für das ausgewählte erste Profil | C1-END/PATH/FIRE; nicht jedes Alt-Probe-Profil unterstützt jeden Befehl |
+| `Command` | vorgeschlagene Varianten `Move(UnitId, Destination)`, `Attack(Contributions, TargetRef)`, `EndPhase` | technische Form noch Entwurf; Beiträge/Ziele/Budgets aus UNT/WPN/Profil. Keine zweite Fire-Variante nur für einen Einzelbeitrag |
 | `SystemCommand` | eigene host-interne Variantenfamilie; bei freigegebenem Uhrprofil z. B. `TimeExpired(SeatId, TurnToken)` | C1-CLOCK/O-4; im uhrlosen Profil keine Timeoutwirkung; nicht im Client-Commanddecoder akzeptieren |
-| `GameEvent` | geordnete geschlossene Varianten für UnitMoved, ShotResolved, UnitRecovered, PhaseChanged, MatchEnded | siehe folgende Tabelle; GameEvent kann host-interne Fakten tragen, ist kein automatisches Wire-Event |
+| `GameEvent` | geordnete geschlossene Varianten für UnitMoved, AttackResolved, freigegebene Änderungsfakten, UnitRecovered, PhaseChanged, MatchEnded | siehe folgende Tabellen; keine automatische Übertragung aller Hostfakten an Spieler |
 | `PlayerEvent` | ausschließlich die erlaubte, typisierte Projektion der für den Sitz freigegebenen GameEvent-Fakten | C1-VIS/O-2; gleicher Typname allein garantiert keinen Sichtfilter |
 | `Rejection` | stabiler Code, optionale freigegebene RuleRef, ausschließlich typisierte zulässige Details | konkrete Fehlerpriorität aus den gewählten Regeln; interne Diagnose ist keine beliebige öffentliche Datenlast |
 | `CommandEnvelope` | MatchId, gebundener SeatId, ClientSeq, ExpectedStateVersion, Command | Serialisierung/Versionen/Idempotenz gemäß Abschnitt 5 |
 | `SubmitReceipt` | Seq/Requestbindung, Accepted oder fachliche Ablehnung/Stale, zugehörige Version/Cursor und erlaubter Code | keine neue PlayerView; Conflict/OutOfOrder getrennt, kein Zurücksetzen durch alten Retry |
 | `JoinResult/WriterResumeInfo` | autorisierter Sitz/Modus, neue Writerbindung bei Wiederaufnahme, NextClientSeq und letzter Receipt; atomarer Kontrollstand | Nicht aus StateVersion/Cursor rekonstruieren; alte Writerbindung einzäunen, bekannte unklare Requests unverändert klären |
-| `QueryEnvelope/Result` | Match/Sitz/StateVersion und geschlossene Query; Ergebnis mit Bezugsstand/ViewHash oder StaleQuery/Rejected | LegalActions und Vorschauen getrennt; fachliche Zulässigkeit/öffentliche Felder konkretisieren |
+| `QueryEnvelope/Result` | Match/Sitz/StateVersion und geschlossene Query; Ergebnis mit Bezugsstand/ViewHash oder StaleQuery/Rejected | Areas, LegalActions und konkrete ValidateAttack-Prüfung getrennt; Kombinationen nicht pauschal exponentiell aufzählen |
 | `Subscription` | atomarer Anfangssnapshot oder Wiederholung ab Cursor, danach geordneter Strom; explizites Ende/Resync und Dispose | endliche Hostlimits, keine stille Drop-/Disconnect-Regel |
 
 | Ereignis | Vorgeschlagener Mindestinhalt | Abgrenzung |
 |---|---|---|
 | UnitMoved | Einheit, vorheriges/tatsächliches Zielfeld, tatsächlich genommener Pfad, Phase | Verdeckte Zwischeninformationen nur nach erlaubter PlayerEvent-Projektion ausgeben. |
-| ShotResolved | Angreifer/Ziel, RNG-Würfelindex, Quotenband/Ergebnis, wirksame HP-/Statusänderung | Feldmenge/RNG-Ziehverbrauch aus SPEC-C; interne RNG-Zukunft gehört nicht hinein. |
+| AttackResolved | AttackId, eingesetzte Beiträge, deklarierter Zielbezug, Wurfgruppen und Ergebnisse je betroffenem Empfänger | Ein zusammenfassendes Ereignis je Angriff; Automatikgrund statt erfundenem Würfelindex, keine echte RNG-Zukunft. |
 | UnitRecovered | Einheit und wirksame Aktivierung | Kein unklarer `+1/+2`-Zugoffset als öffentliche Erholungsregel. |
 | PhaseChanged | vorherige/nächste Phase, aktive Seite, Runde, Aktivierung | Eine Phasenautomatik erzeugt keine zweite unabhängige Regelimplementierung. |
 | MatchEnded | eindeutiges terminales Ergebnis und freigegebener Ziel-/Grundbezug | Kein `false`/`null`, das je nach Empfänger verschiedene Ergebnisse bedeutet. |
+
+Vorgeschlagene Angriffsformen im Detail (keine bereits freigegebene C#-API):
+
+| Form | Geschlossener Inhalt / technische Semantik |
+|---|---|
+| Contribution | UnitId und eindeutig referenzierte Waffen-/Fähigkeitsinstanz; ggf. regelwirksamer Einsatzumfang nach WPN. Doppelte Verwendung desselben nicht teilbaren Ressourcenrechts ablehnen |
+| TargetRef | UnitTarget(UnitId) oder ComponentTarget(UnitId, ComponentId); ein späterer Flächen-/Hexangriff braucht eine ausdrücklich eingeführte Variante |
+| ResolutionGroup | Gruppen-ID plus Rolled(W6=1…6) oder Automatic(HighOdds / BelowMinimumOdds / ZeroDefense); weitere Fälle nur durch benannte Regeln |
+| AttackOutcome | Empfänger-/Komponenten-ID und Rolle, wirksames A/D, Quotenband oder ausdrücklicher Sonderfall, NE/D/X, zugehörige Wurfgruppe |
+| RngStart / RngState | benannte Algorithmus-/Initialisierungs-/W6-Verfahren, Seed-/Streamparameter bzw. vollständiger aktueller Zustand; nur host-intern/autorisiert persistieren |
+
+Die Wirkung eines Angriffs kann mehrere Empfänger betreffen; ein gemeinsamer Wurfbezug lässt getrennte Quoten/
+Ergebnisse etwa für Träger und Passagiere zu, ohne deren Schadensregel vorwegzunehmen. Keine künstliche 5:1-Klasse
+für D0 oder kein-Effekt-Automatik. Reihenfolge von Beiträgen/Wurfgruppen/Empfängern muss im gewählten Profil bestimmt sein.
+
+Vorschlag für atomare Verarbeitung: alle Beiträge/Ziele prüfen, dann Ressourcen und Zufall gemäß Regel gemeinsam
+auflösen; ein unzulässiger Beitrag verwirft den ganzen Angriff ohne Teilverbrauch. AttackResolved berichtet die
+Auflösung, die Folgeereignisse UnitDisabled/InfantryReduced/WeaponDestroyed/TreadsLost/UnitDestroyed berichten reale
+Änderungen. Zustand und PlayerUpdate berücksichtigen jede Änderung genau einmal. Alle Fakten desselben Regelschritts
+teilen eine StateVersion; anschließend Zielprüfung nach dem noch zu bestätigenden C1-GOAL-CHECK.
+Name, Autorität, Feldformen und erlaubte Varianten gehören ins unabhängige Baseline-Review.
 
 Contentvalidierung liefert vor Matchbeginn benannte Fehler für ungültige Starts/IDs/Versionen; unerwartete technische
 Fehler sind davon getrennt. `CreateMatch` muss ungültige Starts ebenfalls definiert ablehnen, auch wenn ein Aufrufer den
 Loader umgeht. Die endgültige Ergebnis-/Fehlerunion gehört zum selben Baseline-Review wie die oben genannten Formen.
 
-Bewusst noch nicht vorgezogen: konkrete Trigger-DSL, sämtliche Waffenslots/Systemziele, Trainingsformate, Transport-
+Bewusst noch nicht vorgezogen: konkrete Trigger-DSL, sämtliche konkreten Waffenslots/Systemregeln, Trainingsformate, Transport-
 Authentifizierung, UI-Typen und Fakes. Ein erstmalig nicht benötigtes Modul bekommt dadurch kein Leerprojekt.
 
 ## 5. Technische Festlegungen des Kandidaten
@@ -208,6 +253,9 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
 - Autoritative GameEvents werden mit Vorher-/Nachher-Kontext in PlayerEvents übersetzt. PlayerView/PlayerEvents,
   Queryantworten, Agenteneingaben und öffentliche Fehler enthalten weder MatchState, echten RNG-Zustand noch StateHash.
   Sichtfilterung erfasst auch indirekte Lecks durch erreichbare Felder/LegalActions. C1-VIS/O-2 sind deshalb echte Grenzen.
+- Die Query reserviert keine spätere Annahme. Bei gleicher maßgeblicher Version/Sitz und gültigen Eingaben dürfen
+  Legalitätsangebot und konkrete Prüfung nicht ohne benannte fachliche Ursache widersprechen. Geometrische Vorschau
+  ist kein Legalitätsangebot; ValidateAttack prüft die konkret gewählte Zusammenstellung ohne Zustand/RNG-Wirkung.
 - Fachliche Ablehnung ist ein stabiler Code mit zulässiger RuleRef; unbekannte/unsichtbare fremde Ziele dürfen nicht
   allein durch verschiedene öffentliche Fehler aufgedeckt werden. Interne Diagnosen bleiben host-intern.
   Technische Fehler sind keine alternative Schadens-/Zugregel und werden nicht als fachlich abgelehnter Zug umetikettiert.
@@ -217,8 +265,8 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
 
 ### Replay, Kanonisierung und Zufall
 
-- Ein Replay besitzt normalisierte Mission, Aufstellung, effektive Definitionen/Profil, Regeln-/Formatversion, RNG-Kennung
-  und Seed sowie geordnete akzeptierte Client-/Systembefehle. MissionId oder Hash allein ersetzen diese Daten nicht.
+- Ein Replay besitzt normalisierte Mission, Aufstellung, effektive Definitionen/Profil, Engine-/Regeln-/Formatversion,
+  RngStart mit Seed-/Stream-/Verfahrenskennungen sowie geordnete akzeptierte Client-/Systembefehle. MissionId oder Hash allein ersetzen diese Daten nicht.
   Nicht spielwirksame Anzeigen/Assets sind nicht stillschweigend RNG-/Regelinput. Kein Zugriff auf den aktuellen Katalog
   als fehlender Teil der alten Startdaten und kein automatisches Wiederbeleben historischer Engines.
 - Hostzeit ist Diagnose, kein Replayeingang. Timeouts werden nur als freigegebene Systemursache aufgezeichnet. Export
@@ -250,19 +298,54 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
   einen bereits gefundenen gleich teuren Pfad behalten. Startkosten 0, Eintrittskosten der Folgezellen addieren.
   Das ist eine deterministische Empfehlung, keine behauptete Gleichheit mit jeder Legacy-Pfadauswahl.
 
-**RNG-Kandidat** `lcg32-1664525-1013904223-v1`: Seed und Zustand uint32, Seed 0 erlaubt.
-`next = (1664525 * state + 1013904223) mod 2^32`, Würfelindex `next mod 6` (0–5).
-Diese mathematisch berechneten Vektoren prüfen den Algorithmus; sie genehmigen noch keine CRT oder Anzahl der Ziehungen:
+### Gewählte Zufallsquelle und technische PCG-Konkretisierung
 
-Nachteil des Alt-LCG: ungerader Multiplikator plus ungerader Zuschlag wechseln die Zustandsparität bei jeder Ziehung;
-`mod 6` erhält diese Parität. Gerade/ungerade Würfelindizes alternieren daher. Das ist bei der Produktwahl ausdrücklich
-zu bewerten; die Tabelle ist ein Reproduzierbarkeitsnachweis des Kandidaten, keine Qualitätsbewertung des Zufalls.
+**Fachliche Auswahl bestätigt in #17:** PCG32 mit festgelegtem Seed-/Stream-Verfahren. Folgende genaue technische Form
+ist die Ausarbeitung dazu und benötigt unabhängige Prüfung, keine erneute Auswahl eines anderen Generators:
+`pcg32-xsh-rr-setseq-v1`, Referenz [pcg-c-basic @ bc39cd7](https://github.com/imneme/pcg-c-basic/blob/bc39cd76ac3d541e618606bcc6e1e5ba5e5e6aa3/pcg_basic.c).
+Keine Paket-/Implementierungsübernahme durch diesen Dokumentations-PR.
 
-| Seed | Zustand nach Ziehung 1 / Index | Ziehung 2 / Index | Ziehung 3 / Index |
+- RngStart: Algorithmus-ID, Initialisierungs-ID `pcg32-seed-stream-v1`, W6-ID `u32-reject4-mod6-plus1-v1`,
+  `Seed` im Bereich 0…2^64−1 und `StreamId` im Bereich 0…2^63−1. Keine still verworfenen hohen Streambits;
+  Werte auf Wire als verlustfreie uint64-Dezimalstrings. Für jede Partie Parameter explizit setzen, kein Zeit-/Threaddefault.
+- RngState: aktuelles uint64-Statewort und konstantes ungerades uint64-Inkrement `inc = 2*StreamId+1`.
+  Seed 0 ist zulässig; gerades/abweichendes Inkrement und unbekannte Verfahrenskennung sind ungültig. Seed/Stream
+  reproduzieren den Anfang; ein Savegame übernimmt den vollständigen aktuellen Zustand, initialisiert ihn nicht erneut.
+- Initialisierung gemäß Referenz: State=0, Inkrement setzen, ein Rohschritt ohne Ausgabe; Seed modulo 2^64 addieren;
+  ein zweiter Rohschritt ohne Ausgabe. Erst danach beginnt die Partiefolge. Diese beiden Initialisierungsschritte sind
+  keine Kampfwürfe; ein optionaler Rohziehungszähler der Partie beginnt anschließend bei 0.
+- Rohschritt: altes Statewort `s` merken; neues Statewort ist `(s*6364136223846793005+inc) mod 2^64`.
+  Ausgabe aus dem alten Wort: `x = uint32(((s >> 18) XOR s) >> 27)`, Rotation `r = s >> 59`, Ausgabe
+  `RotateRight32(x,r)`. Alle Shifts logisch, uint32-Kürzung vor Rotation; Wraparound ist hier beabsichtigt.
+- Ein W6-Wurf: Rohwörter ziehen, solange Wert <4; erstes Wort ≥4 ergibt `1 + (Wort mod 6)`.
+  Damit ist die akzeptierte Ergebnismenge durch 6 teilbar. Ein logischer Wurf kann mehrere Rohschritte benötigen.
+  Vorschau, Ablehnung, KI-Suche und Darstellung ziehen nicht aus dem Partiegenerator.
+- **Bestätigt ohne Zufallsziehung:** automatisches X ab 5:1; automatisch kein Effekt unter 1:2; X bei positivem A
+  gegen effektives D0. Kein Dummywurf und kein Rohschritt. A=0 gegen D0 bleibt offen. Ein Angriff mit mehreren
+  Empfängern kann nur für die nichtautomatischen Wurfgruppen ziehen; keine neue Ziehung je Empfänger einer geteilten Gruppe.
+- Speicher-/Replaystand bindet Engine-/Rules-/RNG-/Initialisierungs-/W6-Verfahrensversionen. Checkpoints enthalten
+  State und Streamparameter, nicht nur den Seed. Reale RNG-Daten bleiben aus PlayerView/PlayerEvents heraus.
+  Zusätzliche spätere Ursachen wie Gelände-Erholung benötigen ihre explizite profilgebundene Ziehreihenfolge.
+
+Mathematisch mit unabhängiger BigInt-Modulorechnung ermittelte Vergleichswerte; Hexfelder sind feste Diagnosewerte,
+kein abweichendes Wireformat. Die ersten sechs Rohwerte für Seed 42/Stream 54 entsprechen der veröffentlichten
+[Minimalreferenz-Demonstration](https://www.pcg-random.org/using-pcg-c-basic.html):
+`a15c02b7 7b47f409 ba1d3330 83d2f293 bfa4784b cbed606e`. Das ist noch kein Test einer C#-Implementierung.
+
+| Seed / StreamId (dezimal) | State nach Initialisierung (Hex) | Rohwerte 1…3 (Hex) | States nach Rohschritt 1…3 (Hex) |
 |---|---|---|---|
-| 0 | 1013904223 / 1 | 1196435762 / 2 | 3519870697 / 1 |
-| 1 | 1015568748 / 0 | 1586005467 / 3 | 2165703038 / 2 |
-| 4294967295 | 1012239698 / 2 | 806866057 / 1 | 579071060 / 2 |
+| 0 / 0 | 5851f42d4c957f2e | e4c14788, 379c6516, 5c4ab3bb | c0b18ccf4e252d17, cbb5f646404a560c, c7033129d2bd141d |
+| 42 / 54 | 185706b82c2e03f8 | a15c02b7, 7b47f409, ba1d3330 | 2b47fed88766bb05, 8b33296d19bf5b4e, f7079824c154bf23 |
+| 18446744073709551615 / 9223372036854775807 | 4f5c17a566d501a5 | 2675c047, 7779a837, a145aa13 | d6eeda8eb04b2500, 2945a042cd9080ff, 3daf93f29ad02dd2 |
+
+W6-Vergleich aus jeweils frisch initialisiertem Zustand: Seed 42/Stream 54 → 4,4,3,2,2,5 bei sechs Rohziehungen.
+Gesonderte Abbildungsfixture mit vorgegebenen Rohwörtern 0,3,4 → ein W6-Ergebnis 5 nach drei Rohziehungen;
+Wort 4294967295 → W6=4. Diese Fixture prüft die Abbildung, keine behauptete PCG-Zufallsfolge.
+Save/Load nach Rohschritt 3 muss mit Rohwert 4 (`83d2f293`) und danach derselben Folge fortsetzen.
+
+Der alte LCG mit alternierender Würfelparität ist damit nur Alt-Ist, nicht die Produktquelle. Seine früheren Vektoren
+werden nicht als Konformitätsnachweis für PCG32 weitergeführt. Die konkreten Zahlen oben bestimmen keine Waffenwerte,
+keine unbestätigten Sonderregeln und keinen Leistungsnachweis für Browser/WASM.
 
 ### Agenten, Simulation und Uhr
 
@@ -312,7 +395,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-20 | Gleichwertige Definitionsmengen anders anordnen; oberstes `digest` ändern/entfernen | Identische Hash-Body-Bytes ohne oberstes digest, kein null-/Leerwert-Platzhalter; andere Felder bleiben gebunden. Pfad-/Eventreihenfolge wird nicht weg-sortiert. |
 | CT-21 | Editor-Mission aufnehmen, Quelldateien/Katalog ändern oder entfernen | Replay nur aus geschlossenem Startsnapshot identisch; passende Engineversion vorausgesetzt. |
 | CT-22 | Snapshot/Digest oder Checkpoint manipuliert | Ablehnung bzw. klar benannte Abweichung an der betroffenen Version; kein behaupteter erfolgreicher Replaylauf. |
-| CT-23 | RNG-Kandidat mit den drei Seeds oben | Alle Zustands-/Indexvektoren stimmen; Ablehnungen/Queries ziehen nicht. Spielwirksame Ziehzahl erst nach SPEC-C. |
+| CT-23 | Gewählte PCG32-Form mit den drei Seed-/Streampaaren oben | Initialzustand, Rohwerte und Folgezustände stimmen; Initialisierung/W6-Abbildung eindeutig. Kein Nachweis durch alte LCG-Vektoren. |
 | CT-24 | Autoritäts- und Sichtdaten serialisieren | Session/Agent/Query enthalten weder echten RNG noch StateHash/MatchState; Host-Replayexport separat berechtigt. |
 | CT-25 | Gleiche erlaubte Sicht, andere versteckte echte Daten | Agent/Simulationsroot unverändert bei gleichem Suchseed/Annahmen. Vor verdeckter Baseline zusätzlich VIS-Regeln prüfen. |
 | CT-26 | Agent bricht ab, überschreitet Budget, liefert ungültigen Plan | Definierte Diagnose/Fallback gemäß freigegebener Policy; jeder tatsächlich übernommene Befehl erneut geprüft. |
@@ -320,6 +403,10 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-28 | Uhr aktiviert, Befehl vor/genau/nach Deadline | Vorher annehmbar; Gleichstand/nachher Timeout zuerst gemäß bestätigter Policy. Ohne Uhr kein Timeout. |
 | CT-29 | Verspäteter Timeout der vorigen Aktivierung | TurnToken passt nicht: keine Wirkung auf neue Seite/Phase. |
 | CT-30 | Client hält Animationsbestätigung zurück | Keine unbegrenzte Hostuhrpause oder unautorisierte Eingabefreigabe. |
+| CT-31 | PCG-Save/Load nach Rohschritt 3; Seed/Stream-Grenzen, gerades Inkrement | Exakte Fortsetzung statt Reinitialisierung; ungültige Parameter definiert abgelehnt. |
+| CT-32 | Angriff mit zwei Beiträgen und mehreren Outcomereferenzen serialisieren | Geschlossene Ziel-/Beitrags-/Wurfvarianten, IDs und Reihenfolge erhalten; ein Regelschritt/eine Zusammenfassung, keine doppelte Schadensanwendung. |
+| CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
+| CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -335,14 +422,19 @@ Formulierung ist kein Orakel und keine Berechtigung zur Rules-Implementierung.
 | FT-05 | C1-TER/COORD | Import/Export beider Zeilenparitäten, Kartenrand, Grundgelände vs. unbekannter Typ, nicht passierbares Gelände. |
 | FT-06 | C1-PATH | Gleich teure Alternativen, besetzte Zwischen-/Zielfelder, exakt aufgebrauchtes Budget; Pfad und Ergebnis reproduzierbar. |
 | FT-07 | C1-LOS | Blocker auf Start/Ziel/Zwischenfeld und beiden Seiten einer Hexgrenze; Richtungssymmetrie bei Supercover. |
-| FT-08 | C1-FIRE | Quotengrenzen, Deckung, NE/D/X und hoher Quotient einschließlich RNG-Ziehverbrauch; Query/Ablehnung und Ereignisfolge konsistent. |
+| FT-08 | C1-FIRE/RNG | Bei gültigem V>0: 2 gegen 3 ergibt 1:2, bei 1:1/W6=5 X; effektives D aus bestätigten Daten. Automatische Ergebnisse nach bestätigter Verbrauchsregel, übrige CRT-Fälle mit W6. |
 | FT-09 | C1-GOAL-CHECK | Gesamte Wirkung eines akzeptierten Schritts vor Zielprüfung; nach terminalem Ergebnis keine zweite Aktion. |
-| FT-10 | C1-VIS | Offenes Profil: beide Sichten zeigen freigegebene Fakten; verdeckte Profile nicht versehentlich als unterstützt zulassen. |
+| FT-10 | C1-VIS/LOS | Offenes Profil: freigegebene Fakten bekannt; Sichtblocker verhindert trotzdem direktes Feuer. Verdeckte Profile nicht versehentlich zulassen. |
+| FT-11 | C1-FIRE | Zulässige kombinierte Beiträge gemeinsam auflösen; ein unzulässiger Beitrag führt nach vorgeschlagener atomarer Policy zu keinem Teilverbrauch. Konkrete Budgets brauchen UNT/WPN. |
+| FT-12 | C1-RNG/FIRE | ≥5:1-X, unter-1:2-NE und positives A gegen D0-X lassen PCG-State unverändert; abgelehnte/lesende Vorgänge ebenso. A=0 gegen D0 nicht still als entschieden behandeln. |
+| FT-13 | C1-FIRE/DMG-D6 | Profilbedingt mehrere Empfänger mit eigenem D/Quotenband und geteiltem Wurfbezug; eine Zusammenfassung, geordnete Änderungsfakten und genau eine Anwendung. Keine erfundenen Transportwerte. |
 
 ## 8. Nächster Synchronisationspunkt
 
-1. SPEC-C abnehmen, minimale UNT/WPN und explizite Profilzuordnung beschaffen; SPEC-B-Korrektur #16 ist bereits integriert.
-2. Die fachlichen Auswahlzeilen oben im Issue bestätigen/ändern, einschließlich des Umfangs bei Sicht und Uhr.
+1. SPEC-C2-Nacharbeit #28 und den tatsächlich benötigten fachlichen Kern nachprüfen; minimale UNT/WPN/Profile
+   einschließlich Daten, zulässigen Beiträgen und Budgets beschaffen. Katalog-/Transportumfang nicht pauschal vorziehen.
+2. Verbleibende fachliche Auswahl benennen (z. B. LOS-Algorithmus, Uhr, Zielpriorität, Profilmenge). Bestätigte #20-/#17-
+   Antworten nicht erneut öffnen. Die neue PCG-/Automatik-/LoS-Auswahl bleibt auch bei späterer Registerintegration gültig.
 3. Daraus endgültige Befehls-/Event-/Definitions-/Viewformen in `Goblin.Contracts` ausarbeiten, Wire-/Kompatibilitätsmatrix
    und Regeln verknüpfen; keine catch-all JSON-/`object`-Payload zur Umgehung fehlender Fachdaten.
 4. Unabhängiges Review; Baselinecommit/-version und Teilumfang freigeben. Danach TEST-1 und RULES-1 konkret beauftragen.
