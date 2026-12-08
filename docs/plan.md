@@ -11,7 +11,7 @@ Koordination und laufender Status: [Issue #4](https://github.com/LuckyGeorge1975
 | PLAN-C2 | Architektur, Verträge und Arbeitsmodell konsolidieren | Dokumentations-PR; offene Nutzerentscheidungen und Entwurfsstatus sichtbar; keine SPEC-A-Dateien verändert |
 | SPEC-A/B | Ist-Kandidaten für Kernregeln extrahieren, Profile unterscheiden, fachlich prüfen | Auftraggeber gibt den konkret gewählten Soll-Kern frei; TRN/OBJ zuerst, weitere Bereiche in kleinen Paketen |
 | BOOT-0 | minimales Projekt-/Build-/CI-Gerüst, unabhängig vom UI-Toolkit | gesonderter Auftrag; versioniertes SDK/Pakete, Build und Tests auf Windows/Linux; wirksame Architektur-Negativprüfung |
-| CONTRACT-1 | Verträge aus dem freigegebenen Spezifikationskern finalisieren | unabhängiges Review plus Nutzerfreigabe einer benannten Baseline; relevante offenen Fragen aus contracts.md geklärt |
+| CONTRACT-1 | konkreter Baseline-Kandidat und Prüffälle jetzt; fachliche Codebaseline nach Ableitung des Soll-Kerns | [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17); unabhängiges Review, fehlende SPEC-/Profilgrundlage und Auswahl aus contract-baseline.md klären; benannten Umfang/Commit freigeben |
 | TEST-1 + RULES-1 | Fakes/Vertragstests und minimaler echter Regelkern | Konformität gegen dieselbe Baseline; Rules-Tests aus freigegebenem Soll, kein selbstbestätigender Fake |
 | CONTENT-1 + RUNTIME-1 | Contentvalidierung und Session/Replay/lokaler Host | jeweilige Vertragstests; gefilterte Sicht und reproduzierbarer Start/Replay |
 | STACK-1 + AI-1 | begrenzter Browsernachweis und kooperative regelbasierte KI | Technologieentscheidung vor produktiver Clientarbeit; UI bleibt bedienbar; Budgets/Abbruch/Informationsgrenze geprüft |
@@ -30,6 +30,11 @@ TRN, OBJ, MOV, grundlegendes TER/LOS, FIR/DMG, minimale UNT/WPN und expliziter P
 VIS/Erinnerung und Simulationsannahmen müssen soweit geklärt sein, wie sie Command/Event/PlayerView betreffen.
 Erweiterte Sichtregeln dürfen später folgen, aber eine versteckte Informationsannahme darf keine Vertragsbaseline tragen.
 Ein für den ersten Kern vereinfachtes Profil braucht fachliche Freigabe; keine stillschweigende Kürzung des Altregelwerks.
+
+Der [CONTRACT-1-Kandidat](contract-baseline.md) macht die Auswahl konkret: Empfehlungen zum ersten Kern, getrennte
+technische Festlegungen und CT-/FT-Prüffälle. Die Ausarbeitung ist durch B-16 beauftragt. Der aktuelle Stand enthält noch
+keine freigegebenen FIR/DMG-/UNT-/WPN-/Profilmodelle; produktive C#-Verträge oder Fake-Konsumenten dürfen diese Lücken
+nicht durch spekulative Typen/JSON-Payloads verdecken. Source-/Baselinestatus im zugehörigen Issue festhalten.
 
 ## BOOT-0: begrenztes Build-/Testgerüst
 

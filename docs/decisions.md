@@ -1,7 +1,7 @@
 # Entscheidungsregister
 
 Stand: 2026-12-08. Pfleger für die aktuelle Konsolidierung: Codex.
-**PLAN-C2 dokumentiert und prüft; es bestätigt keine offenen Produkt-/Architekturentscheidungen eigenmächtig.**
+**CONTRACT-1 konkretisiert den Entwurf; offene Spiel-/Architekturentscheidungen werden nicht eigenmächtig bestätigt.**
 Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
 Freigabe einer Architektur-/Vertragsbaseline erfolgt später mit konkret benanntem Umfang/Commit.
 
@@ -32,6 +32,8 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-13 | Kein Beads | ausdrückliche Nutzerkorrektur 08.12.2026: „Wir verwenden nicht beads!“, in #4 dokumentiert |
 | B-14 | PLAN-C2 jetzt ausführen; Architektur, Verträge und Arbeitsmodell konsolidieren; Issue #5 wird an Claude übergeben | aktueller Nutzerauftrag 08.12.2026; autorisiert Dokumentenkonsolidierung als PR, keine allgemeine Implementierungs-/Mergefreigabe |
 | B-15 | GitHub-Aufgaben ausschließlich über API, CLI oder MCP; Browserintegration nur für App-Tests | ausdrückliche Nutzeranweisung während PLAN-C2 am 08.12.2026; gilt ab dieser Anweisung |
+| B-16 | CONTRACT-1 jetzt ausarbeiten | Nutzer am 08.12.2026: „setze CONTRACT-1 um.“; Auftrag/Abhängigkeiten in Issue #17. Keine zusätzliche Erlaubnis für den beauftragten Entwurf nötig; offene Fachfragen und finaler Baseline-Freeze separat ausweisen. |
+| B-17 | Codex darf Copilot-Kommentare in PRs selbst resolven, wenn keine kritischen Anmerkungen vorliegen | Nutzeranweisung am 08.12.2026 während CONTRACT-1. Fachlich prüfen; erledigte/gegenstandslose Threads schließen, ungeklärte oder kritische Befunde offen lassen. Threadstatus ist keine fachliche Baseline-Freigabe. |
 
 ### 1a. Überlieferte Aussagen mit noch offenem Bestätigungsstatus
 
@@ -53,20 +55,20 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | ID | Vorschlag / Empfehlung | Prüfstand |
 |---|---|---|
 | V-1 | GitHub Issues/PRs als Tracking, wenige Pflichtfelder, Unter-Issues optional | in #1 empfohlen, in #4 als aktueller Arbeitsweg dokumentiert; kein Beads gemäß B-13 |
-| V-2 | .NET 10 und Avalonia; alternative UI-Technologie nach Stacknachweis bewerten | konkrete Toolchain/UI-Wahl nicht bestätigt; U-1/U-13 |
+| V-2 | .NET 10 und Avalonia; alternative UI-Technologie nach Stacknachweis bewerten | .NET SDK 10.0.404 durch BOOT-0 #10 freigegeben und Windows/Linux-geprüft; Avalonia/UI-Wahl weiterhin offen, U-1/U-13 |
 | V-3 | Eine Contracts-Assembly statt separater Domain; Rules besitzt konkreten Zustand, Contracts nur opake Abstraktion | Entwurf; Fakebarkeit/Mutabilität in CONTRACT-1 prüfen |
 | V-4 | KI nur PlayerView plus sichtbasierter Simulator | tragfähige Richtung; Informations-/Simulationsmodell O-2/O-3 offen |
 | V-5 | Eingebetteter autoritativer Host; gleiche logische Session lokal/remote | Entwurf; Loopback-Test geplant |
 | V-6 | Uhr/serieller Ablauf in Runtime, Timeout als Systembefehl, hostbestimmte Pausen | Policy O-4 offen; keine Uhrmessung in Rules |
 | V-7 | Selbsttragender Replay-Startsnapshot mit Mission und effektiven Definitionen | Review #3; Format/Größe/Kanonisierung noch zu prüfen |
-| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | Verfahren dokumentiert, fachliche Regeln fehlen noch |
+| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | TRN/OBJ/MOV/TER/LOS als Ist-Kandidaten vorhanden; geprüfter Soll-Kern, FIR/DMG, minimale UNT/WPN/Profile fehlen noch |
 | V-9 | Rollen bei Bedarf, zunächst höchstens zwei schreibende Aufgaben | ersetzt frühe Schätzung von 2–4 Schreibern; konkrete Dateien je Auftrag |
 | V-10 | Entwickler und unabhängiger Reviewer verschiedener Anbieter | Prozessnachweis; keine Identitätsgarantie bei gleichem Konto |
 | V-11 | Freigabe mit Person/Datum/Umfang/Stand; später CI-Diffprüfung und Owner-Review | manuell, solange technische Durchsetzung nicht nachgewiesen; Label allein reicht nicht |
-| V-12 | Immer laufendes CI-Gate mit intern passenden Modulchecks | noch nicht eingerichtet |
+| V-12 | Immer laufendes CI-Gate mit intern passenden Modulchecks | Verify durch BOOT-0 eingerichtet und auf Windows/Linux positiv/negativ geprüft; vertrauenswürdige Scope-/Ownershipsperre damit nicht nachgewiesen |
 | V-13 | AGENTS als gemeinsame Regeln, CLAUDE importiert; weitere Adapter nur nach Bedarf/Nachweis | Loader-/Wechseltest O-7 offen; keine projektspezifische lokale Sondervoraussetzung |
-| V-14 | Zunächst Standard-dotnet-Befehle, kein eigenes doctor/verify-Buildwerkzeug | BOOT-0 soll konkrete Befehle bereitstellen; heute kein Buildprojekt |
-| V-15 | SDK/Roll-forward, Paketauflösung/Lockdateien und passende Windows/Linux-Prüfungen versionieren | zukünftiger BOOT-0-Nachweis; Devcontainer optional |
+| V-14 | Zunächst Standard-dotnet-Befehle, kein eigenes doctor/verify-Buildwerkzeug | Solution und Restore-/Build-/Testbefehle durch BOOT-0 vorhanden, README; keine Spiel-/Vertragstests daraus ableiten |
+| V-15 | SDK/Roll-forward, Paketauflösung/Lockdateien und passende Windows/Linux-Prüfungen versionieren | BOOT-0-Nachweis in #10/#14; WASM/Stack und tatsächlicher Agentenwechsel weiterhin offen; Devcontainer optional |
 | V-16 | Wechseltest mit frischem Clone, anderem Rechner/Agenten, Repo plus verlinkten Issues/PRs | nicht durchgeführt |
 | V-17 | Daten-/API-/Abhängigkeitsdoku aus Quellen generieren, Semantik/Begründungen handschreiben | noch keine Generierung vorhanden |
 | V-18 | Vertragsmigration zusammenhängend über betroffene Konsumenten, kein ungeplanter Parallelbetrieb | Versionierung/Kompatibilitätsmatrix vor Baseline festlegen |
@@ -76,11 +78,12 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-22 | Desktop-/Browserköpfe komponieren Clientbibliothek und lokalen Host | geplante Referenztabelle in contracts.md; Server später eigener Composition Root |
 | V-23 | Kritische Prüfung aller Änderungen, Aufwand skalieren; persönliche Freigabe gemäß B-6 | Kleinfix gegen bestätigtes Soll, kein heimliches Regeldesign |
 | V-24 | Bezeichner Englisch, Dokumentation Deutsch | Stilempfehlung, Nutzerbestätigung offen |
-| V-25 | Planungsübernahme mit erreichbarer Historie; Einstieg auf Standardbranch nach späterem Merge | PLAN-C2 löscht nichts und mergt nicht |
+| V-25 | Planungsübernahme mit erreichbarer Historie; Einstieg auf Standardbranch | PLAN-C2/SPEC-A/B/BOOT-0 integriert; abgeschlossene vollständig integrierte Branches geprüft bereinigt, Historie erhalten; Nachweise #4 |
 | V-26 | Allgemeine KI-/Trainingsbibliotheken im Monorepo | separater unfreigegebener Vorschlag in ai-platform.md; Empfehlung: nach WALK-1 neu bewerten |
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
+| V-30 | CONTRACT-1 als C1-DRAFT-1 konkretisieren: fachliche Auswahl, technische Semantik, Prüffälle, Abhängigkeiten | Issue #17; [contract-baseline.md](contract-baseline.md). Ausarbeitung beauftragt, C1-Auswahlzeilen noch nicht fachlich freigegeben, keine produktive API-Baseline. |
 
 ## 3. Offene Entscheidungen
 
@@ -131,14 +134,15 @@ Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumen
 | U-10 | Zeit-/Timeoutpolicy und Spielbarkeit bei großen Zügen (O-4) |
 | U-11 | Sichtbasierte Simulationsannahmen ohne Leck verborgener Realzustände |
 | U-12 | Zustands-/Suchkosten und unveränderte Vorzustände |
-| U-13 | Reproduzierbares SDK-/Paket-/WASM-Setup und Buildnachweise; kein aktueller Rechnerstand als Projektvoraussetzung |
+| U-13 | SDK-/Paket-/Windows-/Linux-Buildnachweise durch BOOT-0 #10 vorhanden; WASM-/Stack- und tatsächlicher Rechner-/Agentenwechsel weiterhin nachzuweisen |
 | U-14 | Umfang/Größe/Quelle zu übernehmender Assets und Modelle |
 | U-15 | Noch unbestätigte überlieferte Aussagen B-4/B-5; keine pauschale Bestätigung durch diesen PR |
 | U-16 | Kombinierte Reihenfolge aus B-5/B-11 vor Produktarbeit bestätigen |
 | U-17 | Sichere explizite Übernahme bei inaktiven Bearbeitern; keine automatische 24h-Freigabe |
-| U-18 | Konkreter SDK-Pin/Roll-forward für BOOT-0; keine Herabstufung aus einem lokalen Installationsstand ableiten |
+| U-18 | BOOT-0 pinnt SDK 10.0.404 ohne Roll-forward; spätere Updates bewusst prüfen, keine Herabstufung aus einem lokalen Installationsstand ableiten |
 | U-19 | Optionale Modellinferenz im Browser, Laufzeit/Format/Größe; nicht nachgewiesen |
 | U-20 | Quellzugriff/Commitbindung je Extraktionsauftrag; #5 verlangt den konkreten Originalcommit |
+| U-21 | CONTRACT-1: fehlende SPEC-C-/UNT-/WPN-/Profilgrundlage und Auswahl C1-TRN bis C1-RNG verhindern den produktiven Freeze; technische CT-/fachliche FT-Fälle sind spezifiziert, nicht bereits bestanden |
 
 ## 6. Reviewnachverfolgung
 
@@ -151,4 +155,5 @@ Schließen erst nach tatsächlichem Review und verbleibendem Abnahmeumfang; PLAN
 
 Dokumentarisch präzisiert: Übergabe/Instruktionsstand, explizite Übernahme, Freigabegrenzen, Fake-/Baseline-Reihenfolge,
 Replay-Startdaten, Sessionwiederaufnahme, kooperative KI und Composition Roots. Offen bleiben die oben genannten
-Nutzerentscheidungen und sämtliche produktbezogenen Build-/Laufzeitnachweise.
+Nutzerentscheidungen und Spiel-/Laufzeitnachweise. BOOT-0s Infrastruktur-/Architekturnachweise in #10/#14 sind davon
+getrennt; [CONTRACT-1](contract-baseline.md) führt neue erwartete Prüffälle auf, ohne sie als ausgeführt auszugeben.

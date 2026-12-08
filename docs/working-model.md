@@ -16,6 +16,11 @@ reviewt Codex-Ergebnisse. Codex reviewt Claude-Ergebnisse. Rollen sind übertrag
 Modellstärken gebunden. Bei Review durch denselben Anbieter eine Abweichung offen ausweisen statt Unabhängigkeit zu behaupten.
 Ein anderes Anbietermodell ist ein Prozessnachweis, keine durch ein gemeinsam genutztes Konto beweisbare Identität.
 
+Gemäß B-17 darf Codex unkritische Copilot-Threads nach tatsächlicher fachlicher Prüfung selbst resolven, wenn die
+Anmerkung erledigt oder begründet gegenstandslos ist. Bei bewusster Abweichung die Begründung im Thread festhalten.
+Kritische oder noch ungeklärte Befunde bleiben offen. Eine Threadauflösung ist weder formales APPROVED noch eine
+fachliche Regel-/Vertragsfreigabe oder Merge-Erlaubnis.
+
 GitHub-Arbeit erfolgt ausschließlich über API, CLI oder MCP. Browserintegration wird nur für App-Tests eingesetzt
 (Nutzeranweisung B-15). Fehlende Rechte eines Connectors sind kein Grund, GitHub per Browsersteuerung zu bedienen;
 einen zulässigen CLI-/API-Zugang verwenden oder den konkreten Schreibblocker im Issue/bei der Übergabe benennen.
@@ -69,9 +74,9 @@ Gemeinsame Hotspots (Contracts, Solution, Paketversionen, Entscheidungsregister)
 ins Issue/Review, keine ungeplanten Änderungen. `tools/**` und `content/rules/**` sind keine pauschalen Mehrfach-Schreibbereiche.
 Konkrete Paketfolge: [work-packages.md](work-packages.md).
 
-**Nächste disjunkte Aufteilung:** Claude bearbeitet in SPEC-B / Issue #9 ausschließlich MOV/TER/LOS.
-Codex setzt BOOT-0 gemäß der in Issue #10 dokumentierten Freigabe um. Die Root-/Build-/CI-Dateien dieses Auftrags
-überschneiden sich nicht mit den drei Bereichsdateien. Laufenden Status ausschließlich in den Issues nachschlagen.
+**Disjunkte Aufteilung nach BOOT-0:** Claude behält die konkret beauftragten Bereichsdateien von SPEC-B / Issue #9
+bzw. SPEC-C / Issue #15. Codex bearbeitet CONTRACT-1 / Issue #17 in gemeinsamen Vertrags-/Planungsdokumenten.
+Keine parallelen Änderungen an FIR/DMG/MOV/TER/LOS; aktiven Status ausschließlich in den Issues nachschlagen.
 
 ## Contracts, Fakes und Konsumenten
 
@@ -79,6 +84,10 @@ Codex setzt BOOT-0 gemäß der in Issue #10 dokumentierten Freigabe um. Die Root
 Review/Nutzerfreigabe beziehen sich auf einen benannten Commit und Umfang. Fakes entstehen danach und sind keine
 Ersatzfreigabe. Vertragsänderungen über Codex mit Folgenabschätzung und gemeinsam migrierten Konsumenten.
 Kein Paket beginnt eigenmächtig gegen „irgendeinen verfügbaren Fake“.
+
+Der [CONTRACT-1-Kandidat](contract-baseline.md) trennt fachliche Auswahl, konkretisierte technische Semantik und
+erwartete technische/fachliche Prüffälle. Ausarbeitung und späterer produktiver Freeze sind verschiedene Abnahmeschritte.
+Fehlende FIR/DMG-/UNT-/WPN-/Profilgrundlagen werden nicht durch spekulative APIs oder untypisierte Payloads ersetzt.
 
 ## Beanspruchung und Übernahme
 

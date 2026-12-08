@@ -26,11 +26,13 @@ Codex koordiniert Architektur, Verträge und Integration. Claude erhält einzeln
 Aktuelle Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
 Konkrete Schreibbereiche und aktive Bearbeiter stehen im jeweiligen Issue; keine veraltete Zuweisung aus diesem Einstieg ableiten.
 [SPEC-A / Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5) enthält TRN/OBJ-Ist-Kandidaten.
-[SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) gehört Claude: ausschließlich
-`docs/spec/mov.md`, `docs/spec/ter.md`, `docs/spec/los.md`.
-Codex implementiert [BOOT-0 / Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10) gemäß der
-dort dokumentierten Nutzerfreigabe vom 08.12.2026. Nur Build-/Test-/CI-Gerüst, keine fachliche Vertragsbaseline.
-Kein zweiter SPEC-B-Schreiber; laufender Status und Prüfresultate stehen im Issue.
+Claudes Spezifikationsaufträge: [SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9)
+für MOV/TER/LOS, danach [SPEC-C / Issue #15](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/15) nur FIR/DMG;
+konkreten aktiven Auftrag/Stand im Issue prüfen. Codex schreibt diese Dateien nicht parallel.
+[BOOT-0 / Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10) ist integriert.
+Codex arbeitet an [CONTRACT-1 / Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17):
+gemeinsamer Vertragsentwurf und [Baseline-Kandidat](docs/contract-baseline.md), ohne fehlende Fachentscheidungen als
+freigegeben auszugeben. Laufender Status und Prüfresultate stehen im Issue, keine automatische Konsumentenfreigabe.
 Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung (V-24).
 
 ## Arbeitsregeln
@@ -43,6 +45,8 @@ Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung
    Kleinfixes gegen bestätigtes Soll erhalten angemessenes unabhängiges Review.
 3. Freigabe nennt Person, Datum und konkreten Umfang. Ein Agent verleiht sie sich nicht selbst durch ein `approved`-Label.
    Bereits erteilte Nutzerautorisierung gilt; fehlende Labels lösen keine erneute Freigabeschleife aus.
+   Copilot-Threads darf Codex nach fachlicher Prüfung selbst resolven, wenn erledigt/gegenstandslos und unkritisch;
+   kritische oder ungeklärte Befunde bleiben offen. Threadauflösung ersetzt keinen Baseline-Freeze (B-17).
 4. Pro Auftrag ein Aufgabenbranch, konkrete Schreibpfade und ein verantwortlicher Schreiber. Keine Änderungen außerhalb
    dieses Umfangs; erforderliche Anpassungen als Einwand melden. Gemeinsame Schnittstellen integriert Codex.
    Dokumentationsintegration durch Codex umfasst keine direkte Änderung an `main`.

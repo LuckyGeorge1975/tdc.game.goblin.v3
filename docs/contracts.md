@@ -1,15 +1,18 @@
-# Verträge (konsolidierter Entwurf v1)
+# Verträge (CONTRACT-1 · Entwurf v2)
 
-Stand: 2026-12-08. **Entwurf zur Prüfung, keine freigegebene Vertragsbaseline und keine Implementierung.**
+Stand: 2026-12-08. **Ausgearbeiteter Baseline-Kandidat zur Prüfung; kein produktiver Freeze und keine fachliche API-Implementierung.**
 Befehle, Events, Definitionen und Sichtbarkeit werden aus dem fachlich freigegebenen Spezifikationskern abgeleitet.
 Signaturen sind Skizzen, nicht kompilierbare API-Zusagen. Entscheidungen/Offenes: [decisions.md](decisions.md).
-PLAN-C2 präzisiert die Reviewpunkte aus Issues #3/#4; diese Präzisierungen bleiben bis CONTRACT-1 zur Prüfung.
+Auftrag: [CONTRACT-1 / Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
+[Baseline-Kandidat](contract-baseline.md) enthält konkrete fachliche Alternativen, technische Festlegungen,
+Abhängigkeiten und CT-/FT-Prüffälle. Dieser Text beschreibt die Vertragsfamilien; der Kandidat konkretisiert ihre
+Semantik, ohne fehlende Spielentscheidungen als bestätigt auszugeben.
 
 ## 0. Baseline und Reihenfolge
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (jetzt) | Annahmen und offene Fragen sichtbar, noch keine fachliche/API-Freigabe | Dokumentation, Einwände und vorgeschlagene Testfälle |
+| Entwurf (jetzt C1-DRAFT-1) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsprüfung und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und konkret freigegebene Implementierungspakete gegen genau diese Baseline |
 | Konformität nachgewiesen | Fakes und echte Implementierungen erfüllen die vereinbarten Vertragstests | Freigabe weiterer Konsumenten-/Integrationspakete nach ihren Kriterien |
 
@@ -21,7 +24,9 @@ seiner eigenen Voraussetzung abgeschlossen zu haben.
 Gemeinsame Schnittstellen ändert/integriert Codex. Vorschläge anderer Bearbeiter ins Issue/Review, nicht direkt in Contracts.
 Eine freigegebene Baseline wird nicht beiläufig erweitert: Änderung mit Folgenabschätzung, betroffenen Konsumenten,
 neuer Version und Freigabe; Migration als zusammenhängender PR. Gleichzeitige Pakete bleiben an ihre Baseline gebunden.
-Ein neuerer Entwurf überschreibt sie nicht. Keine Produktimplementierung aus diesem Dokumentations-PR ableiten.
+Ein neuerer Entwurf überschreibt sie nicht. Die Beauftragung von CONTRACT-1 ist keine Antwort auf alle offenen Spielregeln.
+Im aktuellen Stand fehlen noch geprüfte FIR/DMG, minimale UNT/WPN und die fachliche Profilwahl; die konkrete
+C#-Vertragsbaseline folgt deren Ableitung. Bereits erteilte Autorisierung bleibt gültig, ohne erneute Grundsatzfreigabe.
 
 ## 1. Assemblies und erlaubte direkte Projektreferenzen
 
@@ -44,18 +49,21 @@ BCL-Wert-/Schnittstellentypen wie `TimeSpan`, `Task` und `CancellationToken` sin
 Dateizugriffe, aktive Zeitmessung, Zufallserzeugung oder Hintergrundarbeit. Architekturprüfungen sollen konkrete Aufrufe
 und direkte Projektreferenzen unterscheiden; ein Verbot aller asynchronen Typen würde die Session-Signaturen verbieten.
 Rules hat keine äußeren Effekte; Client.Core kennt kein UI-Toolkit; Ai kennt keine konkrete Rules-Assembly.
-Die Grenzen sind geplant, noch nicht durch Tests erzwungen.
+BOOT-0 prüft vorhandene Produktprojekte und ihre ausgewerteten direkten Projektreferenzen auf Windows/Linux gegen
+diese Tabelle. Paket-/I/O-Grenzen, künftige fehlende Module und konkrete Regel-/Vertragskonformität sind damit nicht geprüft.
 
 ## 2. Zustände, Daten und Informationsgrenze
 
 - Stark typisierte IDs für Einheiten, Sitze, Typen, Waffen, Gelände, Missionen und Regeln; Digests/Versionen explizit.
-- Ganzzahlige axiale Hexkoordinaten sind Vorschlag O-8. Content darf Offsetkoordinaten beim Laden normalisieren.
+- Ganzzahlige axiale Hexkoordinaten sind Vorschlag O-8/C1-COORD. Content darf Offsetkoordinaten beim Laden normalisieren;
+  gültige Kartenfelder und Paritätsumrechnung werden explizit geprüft. Keine implizite axiale Rechteckannahme.
 - `UnitDefinition` beschreibt einen Typ, `UnitState` eine konkrete Einheit. Mission, RuleProfile und Trigger-Vokabular
   werden aus dem Spezifikationskern abgeleitet, nicht vorab als spezifikationsunabhängig eingefroren.
 - **MatchState:** vorgeschlagene Form ist eine abstrakte, nur lesbare Zustandsabstraktion in Contracts mit öffentlicher
   Zusammenfassung (Version, aktive Seite, Phase, Status). Rules besitzt die konkrete interne Repräsentation und sämtliche
   regelwirksamen Daten einschließlich RNG-Zustand. Testing darf einen eigenen skriptgesteuerten Fakezustand liefern.
-  Kein öffentliches Payload/`object`-Feld mit beliebig auslesbarem Zustand. Die genaue Syntax wird in CONTRACT-1 festgelegt.
+  Kein öffentliches Payload/`object`-Feld mit beliebig auslesbarem Zustand. Datenbesitz/Unveränderlichkeit stehen im
+  Baseline-Kandidaten; konkrete Syntax und fachliche Zusammenfassung folgen der Profilableitung.
 - MatchState bleibt host-intern. Seine Serialisierung ist Rules-Aufgabe für Replay/Checkpoint, kein Session-Wire-Format.
   Ein Fake muss dasselbe Interface erfüllen, aber keine Spielregeln oder reale Zustandsstruktur nachbauen.
 - `Command` ist eine Sitzabsicht ohne Zeitstempel; `SystemCommand` ist eine nur vom Host erzeugbare Ursache wie Timeout.
@@ -65,6 +73,10 @@ Die Grenzen sind geplant, noch nicht durch Tests erzwungen.
 - Persistentes Erinnerungswissen ist O-2, **nicht entschieden**. Lokale Marker sind ebenfalls Information für Menschen;
   ihre Zulässigkeit, Wiederverbindung und Gleichbehandlung der KI sind gemeinsam zu klären. Keine implizite Regel
   „Mensch erinnert, KI nicht“. `ViewState` (Kamera, Hover, Animation) ist reine Präsentation.
+
+Empfehlung C1-VIS: erste ausführbare Teilbaseline mit ausdrücklich offenem Informationsprofil. Das ist eine erhebliche,
+noch zu bestätigende Umfangsentscheidung; keine automatische Entfernung späterer Sicht-/Tarnungsregeln. Unbekannte
+Informationsfelder sind weder 0 noch automatisch öffentlich. Host-Replayexport und PlayerView sind verschiedene Rechte.
 
 ## 3. Regelkern und Projektion
 
@@ -86,6 +98,9 @@ Rejection = stabiler Code + RuleRef? + öffentliche, zulässige Details
 Derselbe Eingang erzeugt denselben Folgezustand. Eine Ablehnung ändert weder Zustand noch RNG.
 Intern veränderliche Optimierung darf einen bereits ausgegebenen Vorzustand nicht nachträglich verändern; das ist auch
 Voraussetzung für die Vorher/Nachher-Projektion. Reihenfolge von Ereignissen und Sichtwechseln muss eindeutig sein.
+Kandidat C1-GOAL-CHECK: gesamte Wirkung eines atomaren Regelschritts, danach Zielprüfung, zusammen ein Versionsfortschritt.
+Diese Regelentscheidung braucht fachliche Zustimmung. Beispielhafte Befehlsformen Move/Fire/EndPhase sind erst nach
+den ausgewählten Fachregeln geschlossene Varianten, keine pauschale Übernahme aller Alt-Probe-Befehle.
 `QueryAreas` und `LegalActions` sind host-intern; der Client erreicht sie nur über `IGameSession.QueryAsync` (§5).
 Legale und hypothetische UI-Abfragen nicht vermischen. Fachliche Ablehnungen sind Daten, technische Fehler keine
 verdeckten alternativen Spielregeln. Rejection-Details werden vor Ausgabe ebenso auf Informationslecks geprüft.
@@ -106,6 +121,9 @@ ISimulatorFactory.Create(PlayerView, freigegebene Simulationsannahmen, seed) -> 
 freigegebene API. Implementierungsvorschlag: Rules stellt Simulation bereit, der Host verdrahtet sie; Ai kennt nur
 Contracts. Der Simulator darf gemeinsame Regelalgorithmen auf einem sichtbasiert konstruierten Simulationszustand nutzen,
 aber weder die echte MatchState-Instanz noch deren verborgene Daten/RNG-Folge übernehmen. O-3 bleibt offen.
+Simulationszustand und Suchseed gehören der Simulation. Apply liefert Modell-Folgezustand und geordnete Ereignisse;
+eine stochastische Stichprobe ist nicht als vollständige Chance-Verteilung auszugeben. C1-VIS entscheidet, ob zum
+ersten Kern überhaupt Annahmen über verborgene Einheiten nötig sind.
 
 Runtime gibt Budget vor und treibt begrenzte Schritte; im Browser erhält die UI zwischen Schritten Ausführungszeit.
 Auch ein einzelnes Apply oder eine Inferenz muss hinreichend kurz bzw. unterteilbar sein. Keine Threadpflicht, kein
@@ -133,10 +151,12 @@ QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas(unit) |
 QueryResult = StateVersion + ViewHash + sitzgefilterte Projektion (Bewegungs-/Feuer-/LOS-/Zielbereiche bzw. LegalAction[])
 ```
 
-**Präzisierung zur Prüfung in CONTRACT-1:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
+**Konkretisierter Kandidat:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
 Aufgaben. Der entworfene Cursor ordnet alle dauerhaften Sessionupdates (auch Sitzstatus), während StateVersion nur
-Regelschritte versioniert. Die konkrete Cursor-Repräsentation ist offen. Flüchtige Uhranzeigen dürfen die
+Regelschritte versioniert. Cursor = sitzgebundene StreamEpoch plus Position; Zähler auf Wire als verlustfreie
+uint64-Dezimalstrings. Flüchtige Uhranzeigen dürfen die
 Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen keinen dauerhaften Spielzustand.
+Sequenz-/Receipt-/Abbruchdetails: [Baseline-Kandidat, Abschnitt 5](contract-baseline.md#session-wiederaufnahme-und-idempotenz).
 
 - Atomarer Start ohne Cursor: Snapshot mit Cursor C plus anschließend lückenlose Updates nach C. Mit gültigem Cursor:
   Wiederholung danach; außerhalb des Fensters: neuer Snapshot plus anschließender Strom. Snapshot, Anmeldung und
@@ -145,7 +165,8 @@ Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen kei
   Sitz den erforderlichen Versionsfortschritt ohne verborgene Ereignisinhalte. Ob bereits dieser Fortschritt bei
   verdeckter Information zulässig ist, vor VIS-Freigabe prüfen (O-2/O-3).
 - Uhranzeige ist eine Hostschätzung mit Bezugsstand. Eine frische Anzeige braucht keine zusätzliche Regelversion.
-  Cursor-/Replay-Verhalten für reine Uhrenmeldungen wird vor Baseline explizit festgelegt.
+  Reine Uhrsamples sind im Kandidaten flüchtig, ohne Cursor-/Replayeintrag. Spielwirksame Timeout-Systembefehle sind
+  davon getrennte Regelschritte und benötigen eine freigegebene Uhr-/Timeoutpolicy.
 - **Abfragepfad (Weg 1, Entscheidung zu Copilot-Review PR #6):** UI-Reichweiten- und Zielabfragen laufen ausschließlich über
   `IGameSession.QueryAsync`. Der Host ruft intern `IRulesEngine.QueryAreas`/`LegalActions` auf dem `MatchState` auf und
   filtert das Ergebnis über den `IViewProjector` für den Sitz; `MatchState` bleibt host-intern, der Client baut keine Regeln nach.
@@ -167,13 +188,18 @@ Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen kei
   ExpectedStateVersion und Befehlsinhalt) liefert das ursprüngliche Ergebnis; vor erneuter Versionsprüfung nachschlagen.
   Anderer Request beim selben Schlüssel -> Conflict. Retry verändert den ursprünglichen Request nicht.
 - ClientSeq wird bei Wiederverbindung nicht einfach auf null gesetzt. Fortsetzung, Aufbewahrung der Ergebnisse und
-  Verhalten nach Ablauf der Aufbewahrung müssen zur Baseline festgelegt werden; keine stille Zweitausführung.
+  Verhalten nach Ablauf sind im Kandidaten konkretisiert: Receipts für die gespeicherte Partie behalten/auslagern;
+  keine erneute Wirkung alter Seq. Nicht mehr vorhandenes Match -> MatchUnavailable. Lokale Prozesspersistenz wird
+  dadurch nicht bereits implementiert oder als bestanden behauptet.
 - Session bindet Requests an den berechtigten Sitz, vertraut nicht allein einer vom Client mitgeschickten SeatId.
   Authentifizierung/Netzwerkimplementierung folgen später; die Grenze gilt auch für das lokale API.
 - Session-Wire-Daten sind verlustfrei serialisierbar mit eindeutigen Diskriminatoren. Ein Snapshot enthält einen
   **Sichthash**, keinen autoritativen StateHash. Clients führen nur ihre Sicht, keine zweite Regelinstanz.
 
-Das ist eine vorgeschlagene Protokollsemantik, keine Zusage eines bereits fertigen Servers.
+Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
+Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
+bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-18 bilden die Umsetzungsvorlage.
 
 ## 6. Uhr und Hostreihenfolge
 
@@ -186,6 +212,8 @@ Rules misst keine Zeit, sondern verarbeitet die freigegebene Timeout-Folge deter
 Zeit pro Spielerrunde ohne Gesamtzeitkonto ist die überlieferte Aussage B-4 mit noch offenem Bestätigungsstatus.
 „Alle Phasen?“, Timeout-Aktion, Verbindungsverlust und Uhr für unterschiedliche Sitztypen bleiben O-4.
 Standalone ohne Uhr ist ein Vorschlag; KI erhält unabhängig davon ein Rechenbudget.
+Der Baseline-Kandidat konkretisiert C1-CLOCK und eine mögliche Grenzordnung mit Aktivierungs-Token. Eine Empfehlung
+zum uhrlosen ersten Umfang bestätigt B-4 nicht nachträglich und legt keinen Timeout-Spielzug durch Technikdefault fest.
 
 ## 7. Content und Editor
 
@@ -213,10 +241,14 @@ bevor das Replay läuft. Ein Snapshot ersetzt nicht die passende Regelimplementi
 historischer Engines und kein Parallelbetrieb alter/neuer Implementierung als Nebenwirkung.
 
 Regelkern: Ganzzahlen, benannter RNG mit Zustand, definierte Reihenfolgen statt Dictionary-/Hashset-Iteration,
-kanonische Hash-/Serialisierungsregeln. Überläufe und Sortierung gehören in CONTRACT-1.
+kanonische Hash-/Serialisierungsregeln. Der Kandidat konkretisiert Sortierung und Überlaufbehandlung; fachliche Zahlen-
+und Inhaltsgrenzen folgen der Regel-/Definitionsabnahme.
 Checkpoints müssen reproduziert werden; ein leeres Checkpoint-Array beweist allein keine Konformität.
 Editor-Mission aufnehmen, lokale Quellen ändern/löschen und auf frischem Rechner wiedergeben ist ein Pflichtfall.
 Hostzeit beeinflusst die Wiedergabe nicht.
+Der [Baseline-Kandidat](contract-baseline.md#replay-kanonisierung-und-zufall) legt kanonische Byte-/Sortierregeln,
+getrennte SHA-256-Domänen, Checkpointabdeckung und mathematische RNG-Prüfvektoren vor. Algorithmus-/Regelwahl und
+Ziehverbrauch werden dadurch nicht ohne SPEC-C bestätigt. Keine Hash-/Seedparität als fachliche Altspielparität ausgeben.
 
 ## 9. Regeln, Versionierung und Fehler
 
@@ -230,10 +262,10 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 
 | Thema | Vor Finalisierung klären |
 |---|---|
-| Fachlicher Umfang | Kernregeln, Profile, Befehle, Definitionen, Ereignisse; Ergebnisse von SPEC-A/B und Nutzerprüfung |
+| Fachlicher Umfang | SPEC-B-Korrektur, SPEC-C (FIR/DMG), minimale UNT/WPN/Profile und Auswahl C1-TRN bis C1-RNG; keine automatische Soll-Abnahme von SPEC-A/B |
 | Sicht / Simulator | O-2/O-3, erlaubtes Erinnerungswissen, Annahmen/Informationsfluss und Simulatorgranularität |
 | MatchState | konkrete Abstraktion, Ownership/Fakebarkeit, unveränderte Vorzustände |
-| Session | Cursor, Fortschritt ohne sichtbare Events, Retention, ClientSeq nach Reconnect, Resync und Wire-Kodierung; `QueryAsync`: Query-/Ergebnistypen, Ratenbegrenzung, Abfrage außerhalb des eigenen Zugs |
+| Session | konkretisierte Cursor-/Seq-/Receipt-/Resync-/Wire-Semantik unabhängig reviewen; Informationsfortschritt bei verdeckter Sicht und Querytypen/-limits/-zulässigkeit vor entsprechender Baseline klären |
 | Policies | O-4 sowie Agenten-Fallback; keine Regelentscheidung durch Framework-Default |
 | Replay | Format-/RulesVersion, vollständiger Snapshot, Kanonisierung, RNG und Checkpointabdeckung |
 
@@ -246,8 +278,7 @@ produktive Teilbaselines benötigen benannten Umfang und dürfen keine offene Ab
 Abstrakte Tests laufen später gegen Fake und echte Implementierung. Ihre bloße Existenz beweist nicht die fachliche
 Korrektheit des Fakes; Erwartungswerte stammen aus der freigegebenen Baseline.
 
-Pflichtfälle: Schritt zwischen Snapshot und Anmeldung; Cursor außerhalb des Fensters; Update ohne sichtbare Events;
-Uhranzeige ohne falsches Stale; Abfrage mit veralteter StateVersion (`StaleQuery`), Abfrage verändert weder Zustand/RNG/Cursor noch StateVersion, Abfrageergebnis ohne verborgene Informationen, Abfrage mit fremdem Sitz; verlorene Antwort/identischer Retry/anderer Request mit gleicher Seq; Reconnect und
-Sequenzfortsetzung; Pufferüberlauf mit Resync; Serialisierungs-Loopback; Editor-Replay ohne aktuelle Quelldaten;
-Abbruch/Budget/kein oder ungültiger KI-Plan; gleiche erlaubte Sicht ohne Einfluss verborgener Realzustände auf Simulation;
-unveränderter Vorzustand; Projektion bei Sichtwechseln. Keine Implementierung dieser Tests in PLAN-C2.
+Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-30 mit Vorbedingungen und erwarteten
+Ergebnissen formuliert; fachliche Fälle FT-01 bis FT-10 bleiben bis zur jeweiligen Sollauswahl bedingt.
+Das ist kein behaupteter Testlauf und noch keine Fake-/Rules-Implementierung. BOOT-0s fünf Architekturtests prüfen
+andere Eigenschaften. Beide Nachweisarten bleiben in der Übergabe getrennt.
