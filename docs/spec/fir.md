@@ -27,7 +27,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Beschreibung:** `Fire` mit Schütze und Ziel wird in dieser Reihenfolge geprüft; der erste Fehler lehnt ab: (1) Profilvertrag/Regelschnappschuss; (2) Befehlsart je Profil (`UNSUPPORTED_COMMAND`); (3) Spielende (`GAME_ENDED`); (4) aktives Team (`NOT_ACTIVE_TEAM`); (5) Schütze existiert (`UNIT_NOT_FOUND`), gehört zum Team (`UNIT_NOT_OWNED`), lebt (`UNIT_DESTROYED`), ist nicht deaktiviert (`UNIT_DISABLED`), nicht eingeschifft (`UNIT_EMBARKED`); (6) Phase ist `fire` (`WRONG_PHASE`); (7) Schütze hat nicht bereits gefeuert (`ACTION_SPENT`); (8) Ziel existiert, lebt und gehört zum anderen Team (`INVALID_TARGET`); (9) Ziel in Reichweite und Sicht (`TARGET_NOT_ATTACKABLE`).
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `src/core/game-core.mjs:113-157` (`preflight`, `validateActor` 95-103) und `:236-241` (Fire-Prüfung), @ `ce3f599`.
-- **Beleg:** T-CORE `core-game.test.mjs:15-30` (zweiter Schuss derselben Einheit → `ACTION_SPENT`); `core-phase.test.mjs:140-143` (nicht angreifbares Ziel → `TARGET_NOT_ATTACKABLE`, RNG unverändert); `core-phase.test.mjs:146-` (abgelehnte Befehle lassen den Eingabezustand vollständig unverändert; Fälle deaktiviert/zerstört, Zeilen 146-152 gelesen, Rest des Tests nicht); `core-game.test.mjs:33-39` (abgelehnte Befehle `NOT_ACTIVE_TEAM`/`UNSUPPORTED_COMMAND` bei `Move`/`Load`, Zustand und Seed unverändert); `core-actions.test.mjs:105-119` (`GAME_ENDED`, `UNIT_NOT_FOUND` in der Abfrage); `core-actions.test.mjs:48,59` (`WRONG_PHASE`, `ACTION_SPENT` in der Abfrage). Die übrigen Gründe (`UNIT_NOT_OWNED`, `UNIT_EMBARKED`, `INVALID_TARGET` für `Fire`) nur Codebeleg; ob ein Alttest sie einzeln prüft, wurde nicht durchsucht.
+- **Beleg:** T-CORE `core-phase.test.mjs:140-143` (nicht angreifbares Ziel → `TARGET_NOT_ATTACKABLE`, RNG unverändert); `core-actions.test.mjs:12-34` (`queryCommand` und `dispatch` stimmen bei einzelnen `Fire`-Fällen überein, darunter Schuss auf die eigene Einheit und Schütze ohne Ziel; der exakte Fehlercode je Fall wurde nicht ausgelesen) und `:48,59` (`WRONG_PHASE`, `ACTION_SPENT` in der **Abfrage** `queryActions`). Direkte `Fire`-Dispatch-Tests für `ACTION_SPENT`, `UNIT_DISABLED`, `UNIT_DESTROYED` und `NOT_ACTIVE_TEAM` wurden **nicht** gefunden: `core-game.test.mjs:24` und `core-phase.test.mjs:146-` prüfen diese Gründe nur für `Move` (`core-game.test.mjs:33-39` für `Move`/`Load`). Alle übrigen Gründe nur Codebeleg.
 - **Abweichung:** Die Reihenfolge ist Implementierungsdetail; sie bestimmt, welcher Grund bei mehreren Fehlern gemeldet wird.
 - **Offen (Soll):** Ist die Fehlerreihenfolge Teil des Vertrags oder genügt ein Fehlercode-Satz? Welche Codes sind stabile Vertragsnamen? — FIR-D1.
 
@@ -44,7 +44,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Beschreibung:** Feuer ist nur in der Phase `fire` des aktiven Teams möglich. Nach einem Schuss ist das Feuer der Einheit verbraucht (`fired = true`) bis zum Rücksetzen beim Wechsel zum nächsten Zug des Teams (TRN). Es gibt keine Bedingung an Bewegung oder Reihenfolge innerhalb der Feuerphase; eine Einheit, die sich bewegt hat, darf feuern (nur Codebeleg: kein `moved`-Test in der Fire-Prüfung).
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:236-237,398-401` (`attacker.fired = true`).
-- **Beleg:** T-CORE `core-game.test.mjs:24` und `core-phase.test.mjs:82-101` (Verbrauch und Rücksetzen über Phasenwechsel; `fired` wird erst beim Spieler-Start des nächsten Zuges zurückgesetzt).
+- **Beleg:** T-CORE `core-phase.test.mjs:82-101` (Rücksetzen von `fired` beim Spielerstart des nächsten Zuges, Zeilen 92-93) und `core-actions.test.mjs:59` (Abfrage meldet nach dem Schuss `ACTION_SPENT`). Der Verbrauch im Dispatch ist nur Codebeleg.
 - **Offen (Soll):** Ein Schuss je Einheit und Runde als Basisregel? Feuern nach Bewegung? — FIR-D3.
 
 ### R-FIR-004 · Zielwahl: nur Feindeinheiten, deaktivierte Ziele zulässig (CORE)
@@ -57,15 +57,15 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-FIR-005 · Abfrage und Ausführung stimmen überein (CORE)
 - **Profil:** CORE.
-- **Beschreibung:** Die Menge der in der Abfrage gebotenen Ziele (`fire.targetIds`) ist identisch mit `attackableTargets` aus `queryAreas`. Gibt es keines, nennt die Abfrage `NO_ATTACKABLE_TARGET`; außerhalb der Feuerphase `WRONG_PHASE`; nach dem Schuss `ACTION_SPENT`. Jedes angebotene Ziel wird von `dispatch` akzeptiert.
+- **Beschreibung:** Die Menge der in der Abfrage gebotenen Ziele (`fire.targetIds`) ist identisch mit `attackableTargets` aus `queryAreas`. Gibt es keines, nennt die Abfrage `NO_ATTACKABLE_TARGET`; außerhalb der Feuerphase `WRONG_PHASE`; nach dem Schuss `ACTION_SPENT`. Bei erfolgreicher Vorprüfung wird jedes angebotene Ziel von `dispatch` akzeptiert (nur Codebeleg, s. u.).
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs` `queryActions`/`queryAreas` (Zeilen ca. 250-330, nicht vollständig gelesen).
-- **Beleg:** T-CORE `core-actions.test.mjs:37-62` (`WRONG_PHASE`, `NO_ATTACKABLE_TARGET`, `targetIds == attackableTargets`, `ACTION_SPENT`); `core-phase.test.mjs:146-` (angebotene Züge werden akzeptiert).
+- **Beleg:** T-CORE `core-actions.test.mjs:37-62` (`WRONG_PHASE`, `NO_ATTACKABLE_TARGET`, `targetIds == attackableTargets`, `ACTION_SPENT`) und `:12-34` (einzelne Abfrage-/Dispatch-Vergleiche). Eine Prüfung, dass **jedes** angebotene Feuerziel akzeptiert wird, wurde nicht gefunden (`core-phase.test.mjs:146-` tut das nur für Bewegungsziele). **Einschränkung:** Die Gleichheit gilt nur bei erfolgreicher Vorprüfung. Nach Spielende leert `queryActions` die `targetIds` (`GAME_ENDED`, `game-core.mjs:330-331`), `queryAreas.attackableTargets` berücksichtigt den Spielendestatus nicht; andere eigene Schützen können nach einem siegbringenden Schuss also noch `attackableTargets` haben, obwohl kein Befehl mehr zulässig ist.
 - **Offen (Soll):** Gehört die Abfrage (`QueryAsync`, `contracts.md` §5) mit exakt dieser Gründe-Struktur in den Vertrag? — FIR-D1.
 
 ### R-FIR-006 · Eigener Grundschuss löst Sieg-/Niederlagenprüfung aus (CORE)
 - **Profil:** CORE.
-- **Beschreibung:** Nach jedem Schuss wird die Siegprüfung ausgeführt (kein Spielerfahrzeug mehr oder Gegnerkern zerstört beendet das Spiel mit `GameEnded`). Details: `obj.md` (R-OBJ-002/003).
+- **Beschreibung:** Nach jedem Schuss wird die Siegprüfung ausgeführt (Prüfzeitpunkt). Die Bedingungen stehen in `obj.md` (R-OBJ-001…003); sie werden hier bewusst nicht verkürzt wiedergegeben (u. a. zählen alle lebenden Spielereinheiten, und das Spiel endet erst, wenn kein feindlicher Kern mehr lebt).
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:430` (`updateVictory`).
 - **Beleg:** T-CORE `core-game.test.mjs:26-30` (letzter Befehl: `GameEnded`, Sieger `player`).
@@ -98,21 +98,21 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ## 3. Vorbehalt Wrapper-Kette (LEGACY)
 
-`attack` und `enemyFire` werden im Altspiel von mehreren später geladenen Skripten umhüllt. Im Quellcode gefundene Überschreibungen: `combat-feedback.js:56,95` (Grundwrapper), `ogre-runtime.js:58` (`enemyFire`), `siegebreaker-weapons.js:41` (greift nur, wenn die Einheit einen Waffenzustand hat, sonst Weitergabe), `strategic-missile.js:31` (nur Träger), `legacy-presentation.js:86-101` (Darstellung; ruft die Basis genau einmal), `catalog-base-runtime.js:100,102,103,109`, `catalog-specialists-runtime.js:64,81,217`, `catalog-full-runtime.js:928`, `artillery-pilot-runtime.js:76`, `siege-pilot-runtime.js:73`, `training-runtime.js:117`. Welche davon im Profil `FIELD_TEST_LEGACY_v1` tatsächlich greifen (`active()`-Bedingungen), wurde **nicht** je Wrapper bestätigt; die Beschreibungen R-FIR-007/008 gelten für den Grundwrapper, wenn kein Spezialwrapper greift.
+`attack` und `enemyFire` werden im Altspiel von mehreren später geladenen Skripten umhüllt. Im Quellcode gefundene Überschreibungen: `combat-feedback.js:56,95` (Grundwrapper), `ogre-runtime.js:58` (`enemyFire`), `siegebreaker-weapons.js:41` (greift nur, wenn die Einheit einen Waffenzustand hat, sonst Weitergabe), `strategic-missile.js:31` (nur Träger), `legacy-presentation.js:86-101` (Darstellung; ruft die Basis genau einmal), `catalog-base-runtime.js:100,102,103,109`, `catalog-specialists-runtime.js:64,81,217`, `catalog-full-runtime.js:928`, `artillery-pilot-runtime.js:76`, `siege-pilot-runtime.js:73`, `training-runtime.js:117`. Zusätzlich speichert `command-history.js:109-122` (geladen über `index.html:295`) im geladenen LEGACY-Pfad die Spielerwürfe: Nach Rückgängig und erneutem Schuss wird derselbe Wurf aus dem Cache wiederverwendet (kein neuer Zufallsaufruf; nur bei Spielerphase und ohne Missionsquelle des Vollkatalogs), mit Cursor-Rücksetzung; Einzelheiten zum Phasenabschluss nicht gelesen. Die Wiederholbarkeit ergibt sich dort also nicht allein aus `Math.random` (siehe `dmg.md` R-DMG-003). Welche davon im Profil `FIELD_TEST_LEGACY_v1` tatsächlich greifen (`active()`-Bedingungen), wurde **nicht** je Wrapper bestätigt; die Beschreibungen R-FIR-007/008 gelten für den Grundwrapper, wenn kein Spezialwrapper greift.
 
 ## 4. Randfälle
 
 | Fall | Ergebnis | Beleg |
 |---|---|---|
-| Zweiter Schuss derselben Einheit in der Feuerphase | `ACTION_SPENT`, kein Zustandswechsel | T-CORE `core-game.test.mjs:24` |
+| Zweiter Schuss derselben Einheit in der Feuerphase | `ACTION_SPENT` (Abfrage belegt: `core-actions.test.mjs:59`; Dispatch nur Code `game-core.mjs:237`) | Abfrage T-CORE, Dispatch nur Code |
 | Ziel außer Sicht, aber in Reichweite | `TARGET_NOT_ATTACKABLE`, RNG unverändert | T-CORE `core-phase.test.mjs:140-143` |
-| Schütze deaktiviert | `UNIT_DISABLED` | T-CORE `core-phase.test.mjs:146-` |
+| Schütze deaktiviert | `UNIT_DISABLED` | Code `game-core.mjs:100` (Test nur für `Move`) |
 | Eigene Einheit als Ziel | `INVALID_TARGET` | Code `game-core.mjs:239` |
 | Ziel schon zerstört | `INVALID_TARGET` | Code `game-core.mjs:239` |
 | Ziel deaktiviert | zulässig | Code (kein Test gelesen) |
 | `Fire` bei Einheit mit Waffenliste | `UNSUPPORTED_COMMAND` | Code `game-core.mjs:142` |
 | `Fire` außerhalb Feuerphase | `WRONG_PHASE` | T-CORE `core-actions.test.mjs:48` |
-| Abgelehnter Befehl | Zustand und RNG unverändert | T-CORE `core-phase.test.mjs:140-143,146-` |
+| Abgelehnter Befehl | Zustand und RNG unverändert | T-CORE `core-phase.test.mjs:140-143` (`Fire`), `:146-` (nur `Move`) |
 | Klassisch: Ziel eigenes Team | nicht in `attack` geprüft | unbelegt |
 
 ## 5. Vertragsblockierende Entscheidungen (Auftraggeber)

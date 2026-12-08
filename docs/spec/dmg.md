@@ -29,11 +29,11 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-DMG-003 · Würfelwurf: eine Zahl 0…5 je Schuss
 - **Profil:** CORE (deterministisch aus Spielstand), LEGACY (Zufallsquelle), FULL und Training (andere Quelle; nicht erfasst).
-- **Beschreibung:** CORE: Aus dem Startwert des Spiels (Seed) und dem laufenden Generatorzustand entsteht je Schuss genau eine Zahl: `state = (1664525 · state + 1013904223) mod 2³²`, Wurf = `state mod 6` (0…5). Der Zustand wird bei **jedem** Schuss fortgeschrieben, auch wenn das Ergebnis feststeht (Klasse `5-1`) und auch bei Klasse `1-2`. Abgelehnte Befehle verbrauchen keinen Wurf. LEGACY klassisch: `floor(Zufall · 6)` aus `Math.random`; im Vollkatalog wird stattdessen die Missionsquelle (`missionRandom`) verwendet; im Lernmodus des Trainings wird `Math.random` durch einen eigenen Generator der Sitzung ersetzt (nur teilweise gelesen).
+- **Beschreibung:** CORE: Aus dem Startwert des Spiels (Seed) und dem laufenden Generatorzustand entsteht je Schuss genau eine Zahl: `state = (1664525 · state + 1013904223) mod 2³²`, Wurf = `state mod 6` (0…5). Der Zustand wird bei **jedem** Schuss fortgeschrieben, auch wenn das Ergebnis feststeht (Klasse `5-1`) und auch bei Klasse `1-2`. Abgelehnte Befehle verbrauchen keinen Wurf. LEGACY klassisch: `floor(Zufall · 6)` aus `Math.random`; im Vollkatalog wird stattdessen die Missionsquelle (`missionRandom`) verwendet; im Lernmodus des Trainings wird `Math.random` durch einen eigenen Generator der Sitzung ersetzt (nur teilweise gelesen). Im geladenen LEGACY-Pfad speichert `command-history.js:109-122` (`index.html:295`) außerdem die Spielerwürfe (`phaseRolls`, Cursor `phaseRollCursor`): Nach Rückgängig wird derselbe Wurf ohne neuen Zufallsaufruf wiederverwendet, sofern Spielerphase und keine Missionsquelle des Vollkatalogs; Cursor-Rücksetzung und Phasenabschluss nicht im Detail gelesen.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:77-80` (`nextRoll`), `:411`; `game.js:537-538` (`combatRandom`, Wurf), `training-runtime.js:117`.
 - **Beleg:** T-CORE `core-game.test.mjs:15-22` (zwei Läufe mit gleichem Seed ergeben identische Spuren). **Eigene Quellprobe:** Seed 1/2/3 liefert beim ersten Schuss (A=1,V=3) die Würfe 0/5/4; der Generatorzustand ändert sich bei allen neun geprüften Fällen inklusive `5-1`. Abgelehnte Befehle lassen den Zustand unverändert: T-CORE `core-phase.test.mjs:140-143`; `Fire` verbraucht den Wurf: T-CORE `core-game.test.mjs:69-77` (Generatorzustand ändert sich).
-- **Abweichung:** Beobachtung (aus der Arithmetik, nicht getestet): Multiplikator und Summand sind ungerade; deshalb wechselt die Parität des Generatorzustands bei jedem Schuss, und die Parität des Wurfs wechselt mit. Aufeinanderfolgende CORE-Würfe sind also nicht unabhängig. Das klassische Spiel verwendet eine andere Quelle; CORE- und Klassik-Würfe sind **nicht** zueinander reproduzierbar.
+- **Abweichung:** Die Reproduzierbarkeit klassischer Würfe beruht auf diesem Cache, nicht auf `Math.random` allein. Beobachtung (aus der Arithmetik, nicht getestet): Multiplikator und Summand sind ungerade; deshalb wechselt die Parität des Generatorzustands bei jedem Schuss, und die Parität des Wurfs wechselt mit. Aufeinanderfolgende CORE-Würfe sind also nicht unabhängig. Das klassische Spiel verwendet eine andere Quelle; CORE- und Klassik-Würfe sind **nicht** zueinander reproduzierbar.
 - **Offen (Soll):** Welcher Zufallsgenerator gilt (Replay-Kompatibilität zu Alt-Replays ja/nein)? Wird beim Verhältnis `5-1` gewürfelt (Verbrauch) oder nicht? — DMG-D3 (vertragsblockierend: Seed/RNG-Zustand im Spielstand).
 
 ### R-DMG-004 · Kampftabelle (CRT)
@@ -56,15 +56,15 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-DMG-005 · Ergebnis `NE`
 - **Profil:** CORE, LEGACY.
-- **Beschreibung:** Kein Zustandswechsel am Ziel; der Schuss ist verbraucht (R-FIR-003), der Wurf ist verbraucht. Es entsteht ein Ereignis `ShotResolved` mit Wurf, Klasse, Ergebnis, Trefferpunkten vorher/nachher, Deaktivierungsstatus.
+- **Beschreibung:** Gemeinsam (CORE und LEGACY): Trefferpunkte und Deaktivierung des Ziels bleiben unverändert, der Schuss und der Wurf sind verbraucht. CORE: zusätzlich entsteht ein Ereignis `ShotResolved` mit Wurf, Klasse, Ergebnis, Trefferpunkten vorher/nachher und Deaktivierungsstatus; der CORE-Zustand erhält sonst keine Änderung am Ziel. LEGACY: `applyCombatRoll` setzt auch bei `NE` `lastOutcome` am Ziel und liefert ein Ergebnisobjekt (Klasse, Ergebnis, Wurf, Passagiere); Protokoll und Darstellung ergänzt `combat-feedback.js`. Das Ereignis `ShotResolved` und seine Felder gibt es nur im CORE.
 - **Status:** Ist-Kandidat.
-- **Herkunft:** `game-core.mjs:411-428`.
+- **Herkunft:** `game-core.mjs:411-428`; LEGACY `game.js:536-538`, `combat-feedback.js:56-75`.
 - **Beleg:** Code. Eigene Quellprobe: (A=3,V=3, Seed 7) → `ShotResolved` mit `hpBefore=hpAfter=2`, `result NE`, `disabled false`.
 - **Offen (Soll):** Ereignisinhalt als Vertrag (Feldliste in `contracts.md`) — DMG-D5.
 
 ### R-DMG-006 · Ergebnis `D` gegen Fahrzeuge: Deaktivierung, zweites `D` zerstört
 - **Profil:** CORE, LEGACY.
-- **Beschreibung:** Trifft `D` ein Ziel, das **nicht** Infanterie ist: War das Ziel noch nicht deaktiviert, wird es deaktiviert (`disabled = true`) mit `disabledUntil = aktueller Zug + 1`, wenn der Schütze zum Spielerteam gehört, `+ 2` wenn zum Gegnerteam. Ist es bereits deaktiviert, wird es zerstört (`hp = 0`). Ein deaktiviertes Fahrzeug kann weder bewegt werden (`UNIT_DISABLED`, keine erreichbaren Felder) noch feuern (`UNIT_DISABLED`). Die Erholung erfolgt beim Beginn der Aktivierung des betroffenen Teams (R-TRN-003); beim Spielerteam so, dass eine vom Gegner im Zug 1 erzeugte Deaktivierung erst im Zug 3 endet.
+- **Beschreibung:** Trifft `D` ein Ziel, das **nicht** Infanterie ist: War das Ziel noch nicht deaktiviert, wird es deaktiviert (`disabled = true`) mit `disabledUntil = aktueller Zug + 1`, wenn der Schütze zum Spielerteam gehört, `+ 2` wenn zum Gegnerteam. Ist es bereits deaktiviert, wird es zerstört (`hp = 0`). **CORE:** Ein deaktiviertes Fahrzeug kann nicht bewegt werden (`UNIT_DISABLED`, keine erreichbaren Felder; Test nur für `Move`) und feuert nicht (`UNIT_DISABLED`, Code `game-core.mjs:100`). **LEGACY:** klassisches `attack` meldet einen deaktivierten Schützen per Hinweis, `enemyFire` liefert `false` (`combat-feedback.js:56-59,95-96`); es gibt keine Fehlercodes. Die Erholung erfolgt beim Beginn der Aktivierung des betroffenen Teams (R-TRN-003); beim Spielerteam so, dass eine vom Gegner im Zug 1 erzeugte Deaktivierung erst im Zug 3 endet.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** CORE `game-core.mjs:413-422`; LEGACY `game.js:536`.
 - **Beleg:** T-CORE `core-phase.test.mjs:82-101` (Spieler-`D` auf Gegnerfahrzeug: `disabledUntil 2`, Erholung `UnitRecovered` im Gegnerzug 2); `:103-118` (Gegner-`D` auf Spielerfahrzeug: `disabledUntil 3`, `UNIT_DISABLED` bei Bewegung, Erholung im Spielerzug 3); `:120-131` (zweites `D` → `hp 0`). LEGACY: Code; T-VM-Test zur klassischen Erholung nicht gelesen.
@@ -89,11 +89,11 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Offen (Soll):** Trefferpunktmodell der Einheiten (alles oder nichts) — DMG-D4.
 
 ### R-DMG-009 · Ereignisse und Reihenfolge der Wirkung (CORE)
-- **Profil:** CORE.
+- **Profil:** CORE (nicht LEGACY).
 - **Beschreibung:** Ein Schuss wirkt in dieser Folge auf einer Kopie des Zustands: Feuerverbrauch (`fired`), Wurf (RNG fortschreiben), Ergebnis anwenden, Ereignis `ShotResolved` (`attackerId`, `targetId`, `roll`, `ratio`, `result`, `hpBefore`, `hpAfter`, `disabled`), Siegprüfung. Der Eingabezustand wird nicht verändert; das Ergebnis ist `{state, events}` bzw. `{error}`.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:396-430`.
-- **Beleg:** T-CORE `core-game.test.mjs:15-30`; `core-phase.test.mjs:146-` (Eingabezustand unverändert).
+- **Beleg:** T-CORE `core-game.test.mjs:15-30` (Wiederholung ergibt gleiche Spur und Ereignisse), `:69-77` (Eingabezustand unverändert nach `Fire`, Wurf verbraucht). Dies gilt nur für CORE; der Ereignisvertrag ist CORE-spezifisch.
 - **Offen (Soll):** Ereignisvertrag (Felder, Reihenfolge `ShotResolved` vor `GameEnded`). — DMG-D5.
 
 ### R-DMG-010 · Klassisch: Passagiere werden mit demselben Wurf aufgelöst
@@ -106,7 +106,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-DMG-011 · Klassisch: Auflösung läuft über Wrapper-Kette
 - **Profil:** LEGACY.
-- **Beschreibung:** Die Auflösung `combatOutcome` wird von mehreren Wrappern umhüllt (Katalog: `catalog-base-runtime.js:103`, Spezialisten `catalog-specialists-runtime.js:64`, Darstellung `legacy-presentation.js:86`, Training `training-runtime.js:117`). Der Kommentar in `legacy-presentation.js` zusagt, dass der Basisrechner genau einmal aufgerufen wird. Welche Wrapper für `FIELD_TEST_LEGACY_v1` aktiv sind, wurde nicht je Wrapper bestätigt.
+- **Beschreibung:** Die Auflösung `combatOutcome` wird von mehreren Wrappern umhüllt (Katalog: `catalog-base-runtime.js:103`, Spezialisten `catalog-specialists-runtime.js:64`, Darstellung `legacy-presentation.js:86`, Training `training-runtime.js:117`, Würfelcache für Rückgängig `command-history.js:109-122`). Der Kommentar in `legacy-presentation.js` zusagt, dass der Basisrechner genau einmal aufgerufen wird. Welche Wrapper für `FIELD_TEST_LEGACY_v1` aktiv sind, wurde nicht je Wrapper bestätigt.
 - **Status:** Ist-Kandidat (unvollständig).
 - **Herkunft:** siehe oben.
 - **Beleg:** nur Codebeleg (Kommentar und Zuweisungen gelesen).
@@ -133,7 +133,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **DMG-D2:** Verteidigungswert (Deckung, fehlender Wert).
 - **DMG-D3:** Zufall: Generator, Wurf bei `5-1`, Seed/RNG-Zustand im Spielstand und in Replays. Blockiert CONTRACT (Spielstand/Replay) und Tests.
 - **DMG-D4:** Deaktivierung (Frist `+1`/`+2`, zweites `D`), Infanterie-Erkennung, Trefferpunktmodell.
-- **DMG-D5:** Ereignisvertrag `ShotResolved` und Folgeereignisse.
+- **DMG-D5:** Ereignisvertrag `ShotResolved` und Folgeereignisse (existiert im Altbestand nur im CORE; LEGACY hat Ergebnisobjekte und Protokolltexte).
 - **DMG-D6:** Passagiere/Transport (Katalog), nicht Grundschuss.
 
 ## 4. Bewusst nicht erfasst
