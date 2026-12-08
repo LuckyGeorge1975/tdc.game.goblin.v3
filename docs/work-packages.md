@@ -23,7 +23,7 @@ gemäß [contracts.md](contracts.md), Abschnitt 0. Vorab-Typen ohne geklärte Fa
 | SPEC-A | Claude / Codex | **nur docs/spec/trn.md und docs/spec/obj.md**: belegte Ist-Kandidaten, Profile, offene Sollfragen | [Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5); keine Buch-/Sollfreigabe behaupten |
 | SPEC-B | Claude / Codex | zunächst docs/spec/mov.md, ter.md, los.md; weitere FIR/DMG/UNT/WPN/Profile in getrennten Folgeaufträgen | Review von SPEC-A; pro Folgeauftrag genaue Dateien und eigener ID-Bereich; Auftraggeber prüft/freigibt Soll |
 | BOOT-0 | Codex / Claude oder Copilot (Abweichung vom Regelfall im Review ausweisen) | Root-/Build-/CI-Dateien und genau zwei Projekte gemäß [Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10); Standardbefehle in README | Nutzerfreigabe vom 08.12.2026 im Issue; keine fachlichen Typen vorziehen; Windows/Linux- und Negativnachweise; parallel zu SPEC-B / Issue #9 |
-| CONTRACT-1 | Codex / Claude | src/Goblin.Contracts/**, docs/contracts.md; ggf. explizit benannte Build-Hotspots | BOOT-0 und freigegebener Soll-Kern aus SPEC; Baselinecommit/-version und Testfälle freigegeben |
+| CONTRACT-1 | Codex / Claude oder Copilot | docs/contracts.md und contract-baseline.md samt in [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17) benanntem Einstieg/Register; src/Goblin.Contracts/** nach fachlicher Ableitung | Ausarbeitung jetzt beauftragt (B-16); Code-/Baseline-Freeze benötigt geprüfte SPEC-C-/UNT-/WPN-/Profilgrundlage, fachliche Auswahl, unabhängiges Review und benannten Umfang/Commit |
 | TEST-1 | Claude / Codex | src/Goblin.Testing/**, tests/Goblin.Testing.Tests/**; Integrationsdateien nur einzeln zugewiesen | freigegebene Baseline CONTRACT-1; skriptgesteuerte Fakes + abstrakte Tests, keine zweite Regellogik |
 | RULES-1 | Codex / Claude | src/Goblin.Rules/**, tests/Goblin.Rules.Tests/** | dieselbe Baseline und freigegebene Kernregeln; echte Regel-/RNG-/Projektions-/Simulationstests; mit TEST-1 integrieren |
 | CONTENT-1 | Claude / Codex | src/Goblin.Content/**, tests/Goblin.Content.Tests/**, content/schemas/**, konkret benannte Level-/Regeldaten | erforderliche Testbaseline; Validierung von IDs/Versionen/Limits und Startsnapshot |
@@ -42,7 +42,8 @@ Dateien. Solution/Paketversionen/Contracts integriert Codex. `tools/**` ist ohne
 
 1. **PLAN-C2 + SPEC-A:** Dokumentenkonsolidierung versus TRN/OBJ-Extraktion. Keine gemeinsame Datei.
 2. **BOOT-0 + SPEC-B:** nach gesonderter BOOT-Freigabe; Infrastruktur versus weitere Fachentwürfe.
-3. **CONTRACT-1:** gemeinsamer Synchronisationspunkt; Codex schreibt, Claude reviewt. Keine parallelen Fachtyp-Forks.
+3. **CONTRACT-1:** Codex konkretisiert Entwurf/Entscheidungsvorlage parallel zu Claudes disjunkten SPEC-Dateien;
+   fachlicher Synchronisationspunkt vor produktiver API-Baseline. Claude/Copilot reviewt. Keine parallelen Fachtyp-Forks.
 4. **TEST-1 + RULES-1:** nach Baselinefreigabe; Fakes/abstrakte Vertragstests versus echter Kern mit eigenen Tests.
    Gemeinsame Testintegration danach; weitere Konsumenten erst mit ihrer benötigten Testbaseline.
 5. **CONTENT-1 + RUNTIME-1:** nach Konsolidierung der vorigen Welle; konkrete Daten-/Codegrenzen wie oben.
