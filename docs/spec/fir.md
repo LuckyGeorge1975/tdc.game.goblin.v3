@@ -1,6 +1,6 @@
 # SPEC-C · Feuer (direkter Grundschuss) — Ist-Kandidaten (FIR)
 
-Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“ und kein Eintrag ist eine Soll-Regel.
+Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“. Seit SPEC-C2 (Issue #21) tragen Kandidaten zusätzlich die vom Auftraggeber in #20 am 08.12.2026 bestätigten **Soll-Aussagen** (FIR-D1…D5) mit O.G.R.E.-Vorbild und Abweichung zum Ist; sie sind keine freigegebenen Regeln. Nicht bestätigte Punkte bleiben „Offen“.
 
 - **Gepinnte Quelle:** `LuckyGeorge1975/tdc.game.goblin` @ `ce3f599fe294bd865315a2cfc7d3529e8e597b8c` (read-only). Auftrag: Issue #15. Basis dieses Branches: `main` @ `48432c0`.
 - **Umfang:** nur der **direkte Grundschuss** (Befehl `Fire`, klassisch `attack`/`enemyFire`). Trefferauflösung, Kampftabelle, Würfel und Schadensfolgen stehen in [`dmg.md`](dmg.md). Sichtlinie: [`los.md`](los.md); Deckung: [`ter.md`](ter.md) (R-TER-003); Phasen/Erholung: [`trn.md`](trn.md); Sieg nach dem Schuss: [`obj.md`](obj.md).
@@ -25,43 +25,58 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 ### R-FIR-001 · Befehl `Fire`: Prüfreihenfolge und Ablehnungsgründe (CORE)
 - **Profil:** CORE (Profile v1–v4).
 - **Beschreibung:** `Fire` mit Schütze und Ziel wird in dieser Reihenfolge geprüft; der erste Fehler lehnt ab: (1) Profilvertrag/Regelschnappschuss; (2) Befehlsart je Profil (`UNSUPPORTED_COMMAND`); (3) Spielende (`GAME_ENDED`); (4) aktives Team (`NOT_ACTIVE_TEAM`); (5) Schütze existiert (`UNIT_NOT_FOUND`), gehört zum Team (`UNIT_NOT_OWNED`), lebt (`UNIT_DESTROYED`), ist nicht deaktiviert (`UNIT_DISABLED`), nicht eingeschifft (`UNIT_EMBARKED`); (6) Phase ist `fire` (`WRONG_PHASE`); (7) Schütze hat nicht bereits gefeuert (`ACTION_SPENT`); (8) Ziel existiert, lebt und gehört zum anderen Team (`INVALID_TARGET`); (9) Ziel in Reichweite und Sicht (`TARGET_NOT_ATTACKABLE`).
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `src/core/game-core.mjs:113-157` (`preflight`, `validateActor` 95-103) und `:236-241` (Fire-Prüfung), @ `ce3f599`.
 - **Beleg:** T-CORE `core-phase.test.mjs:140-143` (nicht angreifbares Ziel → `TARGET_NOT_ATTACKABLE`, RNG unverändert); `core-actions.test.mjs:12-34` (`queryCommand` und `dispatch` stimmen bei einzelnen `Fire`-Fällen überein, darunter Schuss auf die eigene Einheit und Schütze ohne Ziel; der exakte Fehlercode je Fall wurde nicht ausgelesen) und `:48,59` (`WRONG_PHASE`, `ACTION_SPENT` in der **Abfrage** `queryActions`). Direkte `Fire`-Dispatch-Tests für `ACTION_SPENT`, `UNIT_DISABLED`, `UNIT_DESTROYED` und `NOT_ACTIVE_TEAM` wurden **nicht** gefunden: `core-game.test.mjs:24` und `core-phase.test.mjs:146-` prüfen diese Gründe nur für `Move` (`core-game.test.mjs:33-39` für `Move`/`Load`). Alle übrigen Gründe nur Codebeleg.
 - **Abweichung:** Die Reihenfolge ist Implementierungsdetail; sie bestimmt, welcher Grund bei mehreren Fehlern gemeldet wird.
-- **Offen (Soll):** Ist die Fehlerreihenfolge Teil des Vertrags oder genügt ein Fehlercode-Satz? Welche Codes sind stabile Vertragsnamen? — FIR-D1.
+- **Soll (bestätigt, #20, 08.12.2026):** Fehlercodes sind stabil und maschinenlesbar. Die Prüf- und Rückgabereihenfolge ist **kein** Vertrag. Eine Zulässigkeitsabfrage ist ein eigener Query-Vertrag, getrennt vom Fire-Auftrag. `Fire` prüft bei der Ausführung erneut anhand des aktuellen Zustands (FIR-D1).
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): kein Beleg (Softwarevertrag, keine Spielregel).
+- **Abweichung Ist ↔ Soll:** Die Ist-Reihenfolge (s. o.) ist damit nur Implementierungsdetail; Tests dürfen sie nicht als Vertrag fixieren. Einzelne Ist-Fehlercodes sind weiterhin belegt.
+- **Offen (Soll):** Bei mehreren zutreffenden Gründen: ein Code mit Priorität, eine Liste oder beliebig? (`contracts.md` §3 kennt genau einen Code je `Rejection`.) Gehören abgelehnte Befehle ins Replay? Welche Codes sind die stabilen Vertragsnamen? — FIR-D1 (Rest, K7).
 
 ### R-FIR-002 · Reichweite und Sicht als Voraussetzung (CORE)
 - **Profil:** CORE.
 - **Beschreibung:** Ein Ziel ist angreifbar, wenn die Hexdistanz Schütze→Ziel höchstens gleich der Reichweite des Schützen ist **und** Sichtlinie besteht (Modell je Profil, siehe `los.md`). Es gibt keine Mindestreichweite; Reichweite 0 erlaubt kein Ziel. Die Prüfung ist für beide Teams gleich.
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `game-core.mjs:240` (`hexDistance(unit,target) > unit.range || !hasLineOfSight(...)`).
 - **Beleg:** T-CORE `core-phase.test.mjs:133-145` (Reichweite, Sicht und legales Feuer sind getrennte Mengen); `core-actions.test.mjs:76-89` (Query und Dispatch stimmen bei blockierter Sicht überein). Das Fehlen einer Mindestreichweite ist nur Codebeleg (kein Test dazu gelesen).
-- **Offen (Soll):** Mindestreichweite ja/nein, Distanzmaß. — FIR-D2.
+- **Soll (bestätigt, #20, 08.12.2026):** Reichweite wird in Hexschritten gemessen; keine zusätzliche Mindestreichweite. Bei Reichweite 0 gibt es unter den derzeitigen Belegungs- und Zielregeln kein gegnerisches Ziel im selben Feld; das ist keine zusätzliche Feuerregel. Bei späterer Zulassung gemischten Stackings ist diese Annahme neu zu prüfen (FIR-D2).
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §7.02 (Reichweite = maximale Hexzahl); eine Mindestreichweite ist in der PDF nicht gefunden. Einschränkung der Annahme: Gegner im selben Feld entstehen bei O.G.R.E. auch durch Ramm, Überrennen und Absitzen (§6.01.2, §6.08.1, §5.02.1), nicht nur durch Stacking. **Sichtlinie:** §7.02 nennt für Angriffe keine Sichtbeschränkung (Ausnahme Laser, §12.02).
+- **Abweichung Ist ↔ Soll:** Die Ist-Prüfung verlangt Sichtlinie (s. o.). Die bestätigte Aussage trennt LoS nur vom effektiven D-Wert (DMG-D2) und entscheidet nicht, ob LoS Feuervoraussetzung bleibt.
+- **Offen (Soll):** Bleibt Sichtlinie Voraussetzung für Feuer (GOBLIN-Erweiterung gegenüber O.G.R.E.)? — LOS-D1 (K5). Gilt die Annahme zu Reichweite 0 auch bei Ramm/Überrennen/Absitzen? — K9.
 
 ### R-FIR-003 · Ein Schuss je Einheit und Feuerphase; Phasenbindung (CORE)
 - **Profil:** CORE.
 - **Beschreibung:** Feuer ist nur in der Phase `fire` des aktiven Teams möglich. Nach einem Schuss ist das Feuer der Einheit verbraucht (`fired = true`) bis zum Rücksetzen beim Wechsel zum nächsten Zug des Teams (TRN). Es gibt keine Bedingung an Bewegung oder Reihenfolge innerhalb der Feuerphase; eine Einheit, die sich bewegt hat, darf feuern (nur Codebeleg: kein `moved`-Test in der Fire-Prüfung).
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `game-core.mjs:236-237,398-401` (`attacker.fired = true`).
 - **Beleg:** T-CORE `core-phase.test.mjs:82-101` (Rücksetzen von `fired` beim Spielerstart des nächsten Zuges, Zeilen 92-93) und `core-actions.test.mjs:59` (Abfrage meldet nach dem Schuss `ACTION_SPENT`). Der Verbrauch im Dispatch ist nur Codebeleg.
-- **Offen (Soll):** Ein Schuss je Einheit und Runde als Basisregel? Feuern nach Bewegung? — FIR-D3.
+- **Soll (bestätigt, #20, 08.12.2026):** Eine Einheit darf nach ihrer Bewegung in der Feuerphase angreifen, sofern Status und die für sie geltenden Regeln es erlauben. Mehrere Feuerbefehle je Phase sind zulässig. Eine Einheit mit mehreren Waffen darf alle regelkonform einsetzbaren Waffen nutzen; waffen- und einheitsspezifische Grenzen gelten weiter. Status-, Gelände-, Transport- und Munitionsregeln können Feuer verhindern oder einschränken. KI-Zielauswahl gehört nicht zu den Feuerregeln (FIR-D3). Kombinierter Angriff: R-FIR-010.
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §4.01/§4.02 (Feuerphase nach Bewegung, jede Einheit feuert höchstens einmal je Zug), §7.05 (jede Einheit bzw. Waffe wendet ihre Stärke einmal je Zug an), §7.01 (kein Feuer nach der GEV-Zweitbewegung).
+- **Abweichung Ist ↔ Soll:** Das Ist-`Fire` kennt genau einen Schützen mit genau einem Ziel und höchstens einen Schuss je Einheit und Phase (`fired`). „Mehrere Feuerbefehle je Phase“ ist mit dem Ist vereinbar, solange sie von verschiedenen Einheiten bzw. Waffen stammen; mehrere Waffen einer Einheit setzen eine andere Befehlsform voraus (Probe-Profile v6/v7 sind nicht erfasst).
+- **Offen (Soll):** Darf dieselbe Einheit/Waffe mehrmals je Phase feuern? (O.G.R.E. nein; die bestätigte Aussage nennt es nicht ausdrücklich.) Befehlsform für mehrere Waffen. — K6; Folgeauftrag #23.
 
 ### R-FIR-004 · Zielwahl: nur Feindeinheiten, deaktivierte Ziele zulässig (CORE)
 - **Profil:** CORE.
 - **Beschreibung:** Ziel muss existieren, `hp > 0` haben und zum **anderen** Team gehören. Das Feuer auf eigene Einheiten ist im Grundschuss ausgeschlossen. Ein deaktiviertes Ziel bleibt zulässig (die Prüfung enthält keinen Deaktivierungstest). Eingeschiffte Ziele werden von der Fire-Prüfung nicht ausgeschlossen; weil `Load`/`Unload` im CORE ohnehin `UNSUPPORTED_COMMAND` sind (`game-core.mjs:151`), ist dieser Fall im CORE nicht erreichbar (Lücke nur für Szenarien mit vorbelegtem `embarkedOn`, nicht geprüft).
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `game-core.mjs:238-239`, `:151`.
 - **Beleg:** T-CORE `core-phase.test.mjs:120-131` (ein bereits deaktiviertes Fahrzeug wird erneut getroffen und zerstört; das setzt ein zulässiges Ziel voraus, siehe R-DMG-006). Rest nur Codebeleg.
-- **Offen (Soll):** Dürfen deaktivierte Ziele beschossen werden? Eingeschiffte Ziele? — FIR-D4.
+- **Soll (bestätigt, #20, 08.12.2026):** Deaktivierte gegnerische Einheiten bleiben direkt beschießbare Ziele. Eigene Einheiten sind keine zulässigen direkten Ziele; mögliche Kollateraltreffer durch Spillover oder andere Flächenwirkungen richten sich nach den jeweiligen Wirkungsregeln. Transportierte Einheiten sind nicht pauschal immun; für Angriffe auf Transporter und Passagiere gilt grundsätzlich das O.G.R.E.-Muster (Fahrzeug-Passagier-Kombination, Schaden nach Transportregeln). Transportdetails gehören in den Transportkatalog und werden nicht ohne Beleg verallgemeinert (FIR-D4).
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §7.03 (deaktivierte Einheiten verteidigen weiter), §7.11 (zweites D zerstört), §7.12/§7.12.2 (Spillover trifft auch eigene Einheiten, nur bei Stacking), §5.11.2 (Fahrzeug und Passagiere: ein Wurf, getrennte Quoten).
+- **Abweichung Ist ↔ Soll:** Der Ist-CORE schließt eingeschiffte Ziele im generischen `Fire` nicht aus (im CORE nicht erreichbar, siehe oben); das bestätigte Soll („nicht pauschal immun“) ist damit offen gegenüber dem Ist.
+- **Offen (Soll):** Transportdetails (Kapazität, Ein-/Aussteigen, Passagierfeuer, Zielbarkeit, Schadensfolgen) — Issue #24; Kollateral/Flächenwirkung — abhängig von Stacking- und Waffenentscheidung.
 
 ### R-FIR-005 · Abfrage und Ausführung stimmen überein (CORE)
 - **Profil:** CORE.
 - **Beschreibung:** Die Menge der in der Abfrage gebotenen Ziele (`fire.targetIds`) ist identisch mit `attackableTargets` aus `queryAreas`. Gibt es keines, nennt die Abfrage `NO_ATTACKABLE_TARGET`; außerhalb der Feuerphase `WRONG_PHASE`; nach dem Schuss `ACTION_SPENT`. Bei erfolgreicher Vorprüfung wird jedes angebotene Ziel von `dispatch` akzeptiert (nur Codebeleg, s. u.).
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `game-core.mjs` `queryActions`/`queryAreas` (Zeilen ca. 250-330, nicht vollständig gelesen).
 - **Beleg:** T-CORE `core-actions.test.mjs:37-62` (`WRONG_PHASE`, `NO_ATTACKABLE_TARGET`, `targetIds == attackableTargets`, `ACTION_SPENT`) und `:12-34` (einzelne Abfrage-/Dispatch-Vergleiche). Eine Prüfung, dass **jedes** angebotene Feuerziel akzeptiert wird, wurde nicht gefunden (`core-phase.test.mjs:146-` tut das nur für Bewegungsziele). **Einschränkung:** Die Gleichheit gilt nur bei erfolgreicher Vorprüfung. Nach Spielende leert `queryActions` die `targetIds` (`GAME_ENDED`, `game-core.mjs:330-331`), `queryAreas.attackableTargets` berücksichtigt den Spielendestatus nicht; andere eigene Schützen können nach einem siegbringenden Schuss also noch `attackableTargets` haben, obwohl kein Befehl mehr zulässig ist.
-- **Offen (Soll):** Gehört die Abfrage (`QueryAsync`, `contracts.md` §5) mit exakt dieser Gründe-Struktur in den Vertrag? — FIR-D1.
+- **Soll (bestätigt, #20, 08.12.2026):** Die Zulässigkeitsabfrage ist ein eigener Query-Vertrag, getrennt vom Fire-Auftrag. `Fire` prüft die Zulässigkeit bei der Ausführung erneut; eine vorherige Abfrage garantiert nicht, dass die Aktion später noch zulässig ist (FIR-D1).
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): kein Beleg (Softwarevertrag).
+- **Abweichung Ist ↔ Soll:** Der Ist-Befund (`queryAreas` und `queryActions` unterscheiden sich nach Spielende) ist mit dem Soll vereinbar, weil keine Gleichheit zugesichert wird.
+- **Offen (Soll):** Struktur der Abfrageergebnisse und Fehlergründe im Vertrag (`contracts.md` §5, `QueryAsync`). — FIR-D1 (Rest).
 
 ### R-FIR-006 · Eigener Grundschuss löst Sieg-/Niederlagenprüfung aus (CORE)
 - **Profil:** CORE.
@@ -74,19 +89,22 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 ### R-FIR-007 · Klassischer Grundschuss des Spielers (`attack`)
 - **Profil:** LEGACY `FIELD_TEST_LEGACY_v1` (Wrapper-Kette beachten, siehe §3).
 - **Beschreibung:** In der klassischen Variante prüft der zuletzt auf `attack` gesetzte Grundwrapper in dieser Reihenfolge: (1) Schütze deaktiviert → Meldung „IST DEAKTIVIERT“, kein Schuss; (2) Ziel im Team `enemy` und keine Sichtlinie → „SICHTLINIE BLOCKIERT“; (3) Spielerschütze: nicht in Phase `fire` oder bereits `fired` → Meldung. Dann: `acted = true`, bei Spielerschütze `fired = true`, Auflösung über `combatOutcome` (DMG), Protokolleintrag mit Ergebnis und Verhältnis, anschließend Siegprüfung und gegebenenfalls Phasenautomatik. Eine Reichweiten- oder Teamprüfung des Ziels erfolgt **in dieser Funktion nicht**; sie liegt in der Zielauswahl der Bedienung (dort nicht gelesen) — **unbelegt**.
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `combat-feedback.js:56-75` (`attack`), @ `ce3f599`; überlagert `game.js:284/540`.
 - **Beleg:** nur Codebeleg. Kein Alttest für diesen Pfad gelesen.
 - **Abweichung:** Anders als CORE existiert hier kein Fehlercode, nur Meldungen; Reihenfolge und Umfang der Prüfungen weichen ab (Teamprüfung und Reichweite fehlen in der Funktion, Sichtprüfung nur für Zielteam `enemy`).
-- **Offen (Soll):** Gehört die klassische Ablehnungsreihenfolge zum Soll, oder gilt die CORE-Reihenfolge? — FIR-D1.
+- **Soll (bestätigt, #20, 08.12.2026):** Die Prüfreihenfolge ist kein Vertrag (FIR-D1); damit ist die klassische Ablehnungsreihenfolge kein Soll.
+- **Offen (Soll):** Welche Ablehnungsgründe des klassischen Pfades im Soll bestehen bleiben, entscheidet der Auftraggeber mit dem Fehlercode-Satz. — FIR-D1 (Rest).
 
 ### R-FIR-008 · Klassisches Gegnerfeuer (`enemyFire`): Zielwahl nächstes Ziel
 - **Profil:** LEGACY `FIELD_TEST_LEGACY_v1`.
 - **Beschreibung:** Ein Gegner feuert nur, wenn er lebt und nicht deaktiviert ist. Kandidaten sind lebende Spielereinheiten, die nicht eingeschifft sind und in Reichweite (`dist ≤ range`) **und** Sicht stehen. Ohne Wahlfunktion (`choose`) wird das **nächste** Ziel (kleinste Distanz) beschossen; bei Gleichstand gilt die Reihenfolge der Einheitenliste nach stabiler Sortierung (Annahme, nicht geprüft). Mit Wahlfunktion kann die KI unter den erreichbaren Zielen wählen (`LegacyEnemyFire`-Befehl); bei nicht erreichbarem Ziel `ENEMY_FIRE_CHOICE_UNAVAILABLE`. Der Gegner setzt kein `fired`. Der Ogre-Systemzweig (Systemtreffer) ist **nicht erfasst**.
-- **Status:** Ist-Kandidat.
+- **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `combat-feedback.js:77-110` (`resolveEnemyFire`, `enemyFire`).
 - **Beleg:** nur Codebeleg.
-- **Offen (Soll):** Zielwahl des Gegners (nächstes Ziel / Bewertung) gehört zur KI-Spezifikation (AI), nicht zu FIR; Soll in KI-Auftrag klären. — FIR-D5.
+- **Soll (bestätigt, #20, 08.12.2026):** Die Feuerregeln bestimmen nur zulässige Ziele. Die Zielauswahl der KI gehört in einen separaten KI-Auftrag. Es gibt keine feste Grundregel „immer das nächste Ziel“ (FIR-D5).
+- **Abweichung Ist ↔ Soll:** Die Ist-Zielwahl „nächstes Ziel“ ist damit Altverhalten der KI, keine Feuerregel.
+- **Offen (Soll):** KI-Zielwahl — künftiger KI-Auftrag.
 
 ### R-FIR-009 · Nicht erfasste Feuerarten und ihre Ablehnung im CORE
 - **Profil:** CORE-Probeprofile v5/v6/v7 und Einheiten mit Waffenliste.
@@ -95,6 +113,15 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Herkunft:** `game-core.mjs:140-149`.
 - **Beleg:** nur Codebeleg. Ob und welche Probe-Tests (`tests/core-iron-dust-*`) die Ablehnung prüfen, wurde nicht gelesen.
 - **Offen (Soll):** Welche Feuerarten gehören in die erste spielbare Fassung? — Folgeauftrag WPN.
+
+### R-FIR-010 · Kombinierter Angriff (Soll-Aussage, ohne Ist)
+- **Profil:** noch keinem Profil zugeordnet (Soll).
+- **Beschreibung:** Angriffe dürfen, soweit die Regeln es zulassen, mehrere Waffen (bzw. Einheiten) zu **einem** Angriff zusammenfassen. Ein zusammengefasster Angriff wird als ein Angriff aufgelöst (ein Kampfverhältnis aus der Summe der Angriffsstärken, DMG-D1). Waffen- und einheitsspezifische Grenzen sowie Status-, Gelände-, Transport- und Munitionsregeln gelten weiter.
+- **Status:** Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); kein Ist-Kandidat, nicht freigegeben.
+- **Herkunft:** Auftraggeber (#20, FIR-D3). O.G.R.E.-Vorbild (Rules 6.2, nur Vorbild): §7.06 (beliebig viele Einheiten/Waffen zusammenfassen, außer gegen Ogre-Treads), §7.07 (ein Ziel je Angriff), §7.08 (Ansage vor dem Wurf), §7.10 (Stärken addiert, ein Wurf).
+- **Beleg:** keiner im Ist. CORE-`Fire` kennt nur den Angriffswert `damage` einer Einheit (`game-core.mjs:406-410`).
+- **Abweichung:** Das Ist besitzt keinen kombinierten Angriff (siehe R-FIR-003).
+- **Offen (Soll):** Befehlsform (Angreiferliste), Ausnahmen (Treads, teilbare Angriffe von Infanterie/Sternchen-Einheiten nach O.G.R.E. §7.07.1/§7.02 sind **nicht** als G.O.B.L.I.N.-Regel bestätigt), Reihenfolge der Auflösung — K6; Folgeaufträge #23 (WPN/UNT) und CONTRACT-1.
 
 ## 3. Vorbehalt Wrapper-Kette (LEGACY)
 
@@ -115,13 +142,15 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 | Abgelehnter Befehl | Zustand und RNG unverändert | T-CORE `core-phase.test.mjs:140-143` (`Fire`), `:146-` (nur `Move`) |
 | Klassisch: Ziel eigenes Team | nicht in `attack` geprüft | unbelegt |
 
-## 5. Vertragsblockierende Entscheidungen (Auftraggeber)
+## 5. Stand der Entscheidungen (Auftraggeber, #20, 08.12.2026)
 
-- **FIR-D1:** Befehls- und Fehlervertrag für `Fire` (Codes, Reihenfolge, Abfragestruktur). Blockiert CONTRACT (`docs/contracts.md` §3, §5).
-- **FIR-D2:** Reichweite: Distanzmaß, Mindestreichweite.
-- **FIR-D3:** Ein Schuss je Einheit und Phase; Feuern nach Bewegung.
-- **FIR-D4:** Zulässige Ziele (deaktiviert, eingeschifft, Verbündete).
-- **FIR-D5:** Zielwahl des Gegners (an AI-Auftrag).
+| ID | Stand | Rest offen |
+|---|---|---|
+| FIR-D1 | stabile Codes, Reihenfolge kein Vertrag, Query getrennt, Re-Check bei `Fire` bestätigt | **Priorität bei mehreren Gründen, Codenamen, Replay abgelehnter Befehle (vertragsblockierend, K7)** |
+| FIR-D2 | Hexschritte, keine Mindestreichweite, Annahme Reichweite 0 bestätigt | Sichtlinie als Feuerpflicht (K5), Gegner im selben Feld durch Ramm/Absitzen (K9) |
+| FIR-D3 | Feuer nach Bewegung, mehrere Befehle/Waffen, Zusammenfassen bestätigt | Befehlsform, Einmal-Grenze je Einheit/Waffe (K6, #23) |
+| FIR-D4 | deaktivierte Ziele, keine eigenen Ziele, Transport nach O.G.R.E.-Muster bestätigt | Kollateral/Fläche, Transportdetails (#24) |
+| FIR-D5 | KI-Zielwahl nicht Teil der Feuerregeln bestätigt | KI-Auftrag |
 
 ## 6. Bewusst nicht erfasst
 
