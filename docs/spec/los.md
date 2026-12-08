@@ -29,12 +29,13 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 
 ### R-LOS-002 · Modell „Pixel-Abtastung“
 - **Profil:** CORE-Standard, LEGACY (Profile in §1).
-- **Beschreibung:** Auf der geraden Linie zwischen den Feldmittelpunkten (in Bildschirmkoordinaten des Altspiels) werden Punkte in gleichen Abständen entnommen (Anzahl = `max(2, 8 × max(|Δx|, |Δy|, |Δx+Δy|))` mit Offsetkoordinaten); jeder Punkt wird dem nächstgelegenen Hexfeld zugeordnet. Blockiert ein so getroffenes Zwischenfeld, ist die Sicht versperrt. Liegt die Linie exakt auf einer Hexgrenze, entscheidet die Nächstes-Feld-Zuordnung einseitig, nicht symmetrisch.
+- **Beschreibung:** Auf der geraden Linie zwischen den Feldmittelpunkten (in Bildschirmkoordinaten des Altspiels) werden Punkte in gleichen Abständen entnommen (Anzahl = `max(2, 8 × max(|Δx|, |Δy|, |Δx+Δy|))` mit Offsetkoordinaten); jeder Punkt wird dem nächstgelegenen Hexfeld zugeordnet. Blockiert ein so getroffenes Zwischenfeld, ist die Sicht versperrt. Liegt die Linie exakt auf einer Hexgrenze, entscheidet die Nächstes-Feld-Zuordnung zugunsten eines der beiden Nachbarn („einseitige Nachbarwahl“). Davon zu unterscheiden ist die **Richtungsabhängigkeit** (A→B ≠ B→A), die auch bei nicht auf der Grenze liegenden Linien auftreten kann.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `hex.mjs:33-52` (`pixelCenter`, `nearestHexPixel`, `legacyPixelLos`, Pixelparameter `S=34`), `game.js:135-160` (`nearestHex`, `legacyLosSampleCount`, `lineOfSight`).
 - **Beleg:** T-VM/T-PROBE `core-iron-dust-legacy-los-probe.test.mjs:64-86` (sieben feste Vektoren, jeweils beide Richtungen, gleiches Ergebnis in `game.js` und dem separaten Modul `iron-dust-legacy-los-probe.mjs`; Randfall „Grenzlinie: Pixel erlaubt, Supercover blockt“ `A(2,0)→A(6,1)`); T-VM `legacy-supercover-profile.test.mjs:97-110` („one-sided“: ein Blocker links vs. rechts der Grenze liefert unterschiedliche Sicht). Diese Tests vergleichen nicht das allgemeine CORE-Pixelmodell aus `hex.mjs` mit `game.js`; dessen Parität bleibt auch für die sieben Vektoren unbelegt.
-- **Abweichung:** Das Ergebnis hängt von Bildschirmgeometrie ab, nicht nur von Hexkoordinaten; richtungsabhängig bei Grenzlinien.
-- **Offen (Soll):** Soll ein symmetrisches, geometriefreies Modell gelten? — LOS-D2.
+- **Eigene Quellprobe zur Richtungsabhängigkeit** (einmalig ausgeführt gegen `ce3f599`, nicht Teil der Alttestsuite): Karte 6×6, sonst offen, Wald auf `(0,1)`; Sicht `(0,0)→(3,2)` = **true**, Rückrichtung `(3,2)→(0,0)` = **false**. Gleiches Ergebnis im Kern (`hex.mjs` `hasLineOfSight`, `rulesVersion 'core-v2'`) und in den unverändert extrahierten `game.js`-Funktionen (`terrainTypeAt`, `hexCenter`, `nearestHex`, `legacyLosSampleCount`, `lineOfSight`, eingefrorener `FIELD_TEST_LEGACY_v1`-Stub). Der Test `legacy-supercover-profile.test.mjs:97-110` belegt dagegen nur die einseitige Nachbarwahl am senkrechten Grenzfall `(2,2)↔(2,0)`, keine Richtungsumkehr.
+- **Abweichung:** Das Ergebnis hängt von Bildschirm-/Renderingkoordinaten ab, nicht nur von Hexkoordinaten; richtungsabhängig (Probe oben), bei Grenzlinien einseitig.
+- **Offen (Soll):** Soll ein symmetrisches, von Bildschirm-/Renderingkoordinaten unabhängiges Modell gelten (auch Supercover ist ein geometrisches Modell)? — LOS-D2.
 
 ### R-LOS-003 · Modell „strenge Supercover-Abdeckung“
 - **Profil:** CORE (`core-v4-supercover-v1`) und LEGACY-/FULL-Profile in §1.
@@ -69,10 +70,11 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 
 ### R-LOS-007 · Sicht, Reichweite und legales Ziel
 - **Profil:** CORE.
-- **Beschreibung:** `queryAreas` liefert getrennt Feuerreichweite (Hexdistanz ≤ Reichweite), Sichtfelder und angreifbare Ziele. Ein Ziel ist angreifbar, wenn es in Reichweite liegt, sichtbar ist, im Feuer-Schritt der aktiven Seite, die Einheit nicht verbraucht/deaktiviert ist. `Fire` ohne Sicht → `TARGET_NOT_ATTACKABLE`.
+- **Beschreibung (generischer Fire-Pfad):** `queryAreas` liefert getrennt Feuerreichweite (Hexdistanz ≤ Reichweite), Sichtfelder und angreifbare Ziele. Im generischen Pfad (v1–v4) ist ein Ziel angreifbar, wenn es in Reichweite liegt, sichtbar ist, die aktive Seite in der Feuerphase ist und die Einheit nicht verbraucht/deaktiviert ist. Ein im jeweiligen Profil zulässiger `Fire`-Befehl ohne Sicht wird mit `TARGET_NOT_ATTACKABLE` abgelehnt.
+- **Profilausnahmen:** Für die Probeprofile v5 (GEV-Probe), v6 (Siege-Tank-Probe) und v7 (Artillery-Spotter-Probe) unterdrückt `queryAreas` `attackableTargets` ausdrücklich (`hex.mjs:102-106`); generisches `Fire` wird dort teils schon vor der Sichtprüfung mit `UNSUPPORTED_COMMAND` abgewiesen (`game-core.mjs:140-148`). Diese Profile unterstützen andere Feuerbefehle; das ist hier **nicht** erfasst (FIR/WPN).
 - **Status:** Ist-Kandidat.
-- **Herkunft:** `hex.mjs:81-109`, `game-core.mjs:240`.
-- **Beleg:** T-CORE `core-game.test.mjs:53-67`, `core-phase.test.mjs:133-145`.
+- **Herkunft:** `hex.mjs:81-109` (Ausnahmen `:102-106`), `game-core.mjs:140-148`, `:240`.
+- **Beleg:** T-CORE `core-game.test.mjs:53-67`, `core-phase.test.mjs:133-145` (generischer Pfad). Eigene Quellprobe (einmalig gegen `ce3f599`; Helfernachweis, kein Dispatcher-/Startzustandstest): sichtbarer, benachbarter lebender Gegner in der aktiven Feuerphase liefert in v2/v4 ein Ziel, in v5/v6/v7 `[]` (von Codex im Review zu #9 gemeldet und von mir unabhängig mit `queryAreas` und den `rulesVersion`-Werten aus `profile-contract.mjs` reproduziert).
 - **Offen (Soll):** Reichweitenform mit mehreren Waffen/Beobachter (FIR).
 
 ## 3. Randfälle
