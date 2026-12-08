@@ -2,13 +2,73 @@ name: Verify
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: Determine checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      verify: ${{ steps.scope.outputs.verify }}
+      probes: ${{ steps.scope.outputs.probes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine relevant changes
+        id: scope
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $verify = $env:EVENT_NAME -eq 'workflow_dispatch'
+          $probes = $verify
+          if (!$verify) {
+            if ($env:HEAD_SHA -notmatch '^[0-9a-f]{40}$') { throw 'Invalid head commit' }
+            if ($env:BASE_SHA -eq ('0' * 40)) {
+              $files = @(git ls-files)
+            } else {
+              if ($env:BASE_SHA -notmatch '^[0-9a-f]{40}$') { throw 'Invalid base commit' }
+              $range = if ($env:EVENT_NAME -eq 'pull_request') {
+                "$($env:BASE_SHA)...$($env:HEAD_SHA)"
+              } else {
+                "$($env:BASE_SHA)..$($env:HEAD_SHA)"
+              }
+              # Include deleted paths and both sides of renames; no API file-count limit.
+              $files = @(git -c core.quotepath=false diff --name-only --no-renames $range --)
+            }
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot determine changed files' }
+            foreach ($path in $files) {
+              # Only known Markdown documentation is exempt; new/unknown paths run tests.
+              $documentation = $path -cmatch '^(docs|planning)/.*\.md$' -or
+                $path -cin @('AGENTS.md', 'CLAUDE.md', 'README.md')
+              if (!$documentation -or $path -ceq 'docs/contracts.md') { $verify = $true }
+              if ($path -match '^(\.github/|tests/Goblin\.Architecture\.Tests/|tools/|build/|eng/|docs/contracts\.md$|global\.json$|NuGet\.Config$|\.config/dotnet-tools\.json$)' -or
+                  $path -match '\.(csproj|fsproj|vbproj|sln|slnx|slnf|props|targets|rsp)$' -or
+                  $path -match '(^|/)packages\.lock\.json$' -or
+                  $path -match '^[^/]+\.(ps1|sh|cmd|bat)$') { $probes = $true }
+            }
+          }
+          "verify=$($verify.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "probes=$($probes.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "Windows/Linux verification: $verify; infrastructure negative probes: $probes" >> $env:GITHUB_STEP_SUMMARY
   verify:
+    needs: changes
+    if: needs.changes.outputs.verify == 'true'
     name: Verify (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -53,6 +113,7 @@ jobs:
             throw 'Test suite must execute tests and pass'
           }
       - name: Negative probes in an isolated checkout
+        if: needs.changes.outputs.probes == 'true'
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $false
@@ -104,3 +165,25 @@ jobs:
           } finally {
             Pop-Location
           }
+
+  gate:
+    name: Verify
+    if: always()
+    needs: [changes, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all selected checks
+        shell: pwsh
+        env:
+          SCOPE_RESULT: ${{ needs.changes.result }}
+          VERIFY_REQUIRED: ${{ needs.changes.outputs.verify }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: |
+          if ($env:SCOPE_RESULT -ne 'success') { throw 'Check selection did not succeed' }
+          if ($env:VERIFY_REQUIRED -eq 'true') {
+            if ($env:VERIFY_RESULT -ne 'success') { throw 'Windows/Linux verification did not succeed' }
+          } elseif ($env:VERIFY_REQUIRED -ne 'false' -or $env:VERIFY_RESULT -ne 'skipped') {
+            throw 'Unexpected check selection or result'
+          }
+          'All selected checks passed; documentation-only changes need no .NET run.' >> $env:GITHUB_STEP_SUMMARY

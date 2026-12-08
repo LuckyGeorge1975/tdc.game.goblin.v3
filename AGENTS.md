@@ -70,6 +70,11 @@ Schritt festhalten. Aktiven Agenten mit Zeitstempel nennen, zur Übergabe freige
 keine stille Doppelübernahme. Bei fehlendem Schreibzugriff vollständigen Ergebnistext im Issue oder zur Übertragung liefern.
 Ein frischer Clone plus Issue/PR muss zur Fortsetzung reichen; lokales Setup oder alter Chat sind keine alleinigen Quellen.
 
+Copilot-Reviews ausschließlich manuell anfordern (B-21 / Issue #26), gezielt für einen prüfbereiten Stand; keine automatische
+Anforderung beim Öffnen, bei neuen Pushes oder für Drafts. Korrekturen bündeln und Wiederholungsreviews nach Risiko wählen.
+Unabhängiges Review bleibt erforderlich; ein zusätzliches Copilot-Review ist kein Pflichtschritt. Persönliche
+Copilot-Automatiken dürfen die Repository-Vorgabe nicht umgehen.
+
 ## Befehle und PRs
 
 Im Repo-Root mit dem SDK aus `global.json`:
@@ -81,7 +86,10 @@ dotnet test Goblin.slnx --no-build --no-restore --configuration Release
 ```
 
 Voraussetzungen und Grenzen: [README.md](README.md). Änderungen an Paketen benötigen bewusst aktualisierte Lockdateien.
-Der Verify-Workflow prüft Windows/Linux einschließlich Negativproben; tatsächliche Resultate ins Issue/PR.
+Verify startet für Pull Requests, Pushes auf `main` und manuell; Aufgabenbranch-Pushes starten keinen zweiten Lauf.
+Das abschließende Gate läuft immer; Windows/Linux nur bei prüfrelevanten Änderungen, Negativproben bei Infrastrukturänderungen
+oder manuellem Start. `docs/contracts.md` bleibt als Testeingabe relevant; reine bekannte Markdown-Dokumentation benötigt
+keinen .NET-Lauf. Details: README. Tatsächliche Resultate ins Issue/PR.
 Das sind Infrastruktur-/Architekturtests, keine Spieltests. Kein eigenes `doctor`/`verify`-Werkzeug voraussetzen.
 
 PRs nennen Issue, Basis, Umfang, Prüfresultate, offene Entscheidungen und Doku-Auswirkung. Planungshistorie erreichbar

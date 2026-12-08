@@ -54,9 +54,22 @@ Die Solution enthält genau zwei Projekte: eine noch typfreie `Goblin.Contracts`
 von MSBuild ausgewerteten direkten Projektreferenzen für Debug/Release und lehnen unbekannte Projekte ab. Erlaubte und
 verbotene XML-Fixtures prüfen dieselbe Policy. Das prüft keine Spielregeln, Paketgrenzen, äußeren Effekte oder Laufzeit-APIs.
 
-[Verify](.github/workflows/verify.yml) läuft bei jedem Push/PR auf Windows und Linux ohne wiederverwendeten Paketcache.
-Zusätzlich zum normalen Testlauf verlangt CI ausgeführte Tests und prüft in einer isolierten Kopie absichtlich verbotene
-Projektreferenzen sowie manipulierte Lockdaten. Nach Entfernen der Manipulationen müssen Restore und Tests wieder grün sein.
+[Verify](.github/workflows/verify.yml) startet für Pull Requests, Pushes auf `main` und manuell. Pushes auf Aufgabenbranches
+starten keinen zusätzlichen Lauf; neue PR-Stände ersetzen noch laufende ältere PR-Prüfungen. Ein günstiger Job ermittelt
+den Prüfumfang aus dem Git-Diff; das abschließende Gate `Verify` bestätigt alle ausgewählten Prüfungen.
+
+- Nur Markdown unter `docs/` und `planning/` sowie `AGENTS.md`, `CLAUDE.md` und `README.md`: kein .NET-Lauf.
+  **Ausnahme:** `docs/contracts.md` bleibt als Quelle der Architekturtests prüfrelevant.
+- Alle übrigen, auch neue/unbekannte Pfade: Locked-Restore, Build und Tests auf Windows und Linux ohne wiederverwendeten
+  Paketcache. CI verlangt tatsächlich ausgeführte Tests. Gelöschte Dateien und beide Seiten einer Umbenennung zählen mit.
+- Infrastrukturänderungen (CI, Architekturtests, SDK/NuGet-Konfiguration, Projekt-/Solution-/MSBuild-/Lockdateien,
+  Buildskripte/-verzeichnisse und `docs/contracts.md`) sowie jeder manuelle Start: zusätzlich isolierte Negativproben
+  gegen verbotene Projektreferenzen und manipulierte Lockdaten. Danach müssen Restore und Tests wieder grün sein.
+
+Copilot-Reviews werden ausschließlich manuell für einen prüfbereiten Stand angefordert; Korrekturen bündeln und erneute
+Reviews nach Risiko wählen. Unabhängiges Review bleibt erforderlich, Copilot ist ein optionaler zusätzlicher Reviewer.
+Automatische Copilot-Anforderungen in Rulesets und persönlichen Copilot-Einstellungen bleiben ausgeschaltet.
+Auftrag und Einstellungsnachweis: [CI-1 / Issue #26](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/26).
 Ergebnisse/Nachweise und unabhängiges Review stehen in [Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10)
 und dessen PR; die Existenz der Workflowdatei allein ist kein bestandener Nachweis.
 
