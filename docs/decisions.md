@@ -37,6 +37,7 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-18 | Erstes ausführbares Vertrags-/Regelprofil ist offen: beide Seiten kennen Karte und Einheiten vollständig; Sicht/Tarnung folgen als eigenes Profil | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-VIS. Keine Veröffentlichung der echten RNG-Zukunft oder interner Diagnosen. |
 | B-19 | Erstes Missionsziel: Kern zerstören bei eigenem Überleben | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-OBJ-Zielauswahl. Kein pauschales Mitbestätigen von Mehrkern-/Gleichzeitigkeits-/Rollenregeln. |
 | B-20 | Beide Seiten durchlaufen Bewegung → Feuer → GEV; eine Phase darf trotz verbliebener Aktionen beendet werden | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-TRN/C1-END. Konkrete Budgets und Einheitenzulassung sind getrennt. |
+| B-21 | Copilot-Reviews nur manuell; doppelte CI-Läufe entfernen und Checks auf relevante Änderungen begrenzen; nötige Projektvorgaben anpassen | Nutzerfreigabe vom 08.12.2026, [CI-1 / Issue #26](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/26). PRs, Push nur auf main, manueller Start; internes Gate, Windows/Linux nach Diff, Infrastruktur-Negativproben bedingt. Unabhängiges Review bleibt erhalten; keine Produkt-/Vertragsfreigabe. |
 
 ### 1a. Überlieferte Aussagen mit noch offenem Bestätigungsstatus
 
@@ -68,7 +69,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-9 | Rollen bei Bedarf, zunächst höchstens zwei schreibende Aufgaben | ersetzt frühe Schätzung von 2–4 Schreibern; konkrete Dateien je Auftrag |
 | V-10 | Entwickler und unabhängiger Reviewer verschiedener Anbieter | Prozessnachweis; keine Identitätsgarantie bei gleichem Konto |
 | V-11 | Freigabe mit Person/Datum/Umfang/Stand; später CI-Diffprüfung und Owner-Review | manuell, solange technische Durchsetzung nicht nachgewiesen; Label allein reicht nicht |
-| V-12 | Immer laufendes CI-Gate mit intern passenden Modulchecks | Verify durch BOOT-0 eingerichtet und auf Windows/Linux positiv/negativ geprüft; vertrauenswürdige Scope-/Ownershipsperre damit nicht nachgewiesen |
+| V-12 | Abschließendes CI-Gate mit intern nach Änderungsumfang ausgewählten Checks | BOOT-0 Windows/Linux positiv/negativ geprüft; B-21 / CI-1 begrenzt Auslöser und Prüfungen, Copilot nur manuell. Tatsächliche Nachweise in #26; vertrauenswürdige Scope-/Ownershipsperre damit nicht nachgewiesen |
 | V-13 | AGENTS als gemeinsame Regeln, CLAUDE importiert; weitere Adapter nur nach Bedarf/Nachweis | Loader-/Wechseltest O-7 offen; keine projektspezifische lokale Sondervoraussetzung |
 | V-14 | Zunächst Standard-dotnet-Befehle, kein eigenes doctor/verify-Buildwerkzeug | Solution und Restore-/Build-/Testbefehle durch BOOT-0 vorhanden, README; keine Spiel-/Vertragstests daraus ableiten |
 | V-15 | SDK/Roll-forward, Paketauflösung/Lockdateien und passende Windows/Linux-Prüfungen versionieren | BOOT-0-Nachweis in #10/#14; WASM/Stack und tatsächlicher Agentenwechsel weiterhin offen; Devcontainer optional |
@@ -129,7 +130,7 @@ Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumen
 | U-2 | Kooperative KI-/Simulator-/Inferenzschritte im Browser ausreichend kurz? |
 | U-3 | Praktische Kapazität für parallele Arbeit; keine festen Kontingente angenommen |
 | U-4 | Tatsächlicher Instruktionsstand je Oberfläche und Wechseltest |
-| U-5 | Wirksamkeit von Freigabe-/Branch-/CI-Regeln und vertrauenswürdige Scopequelle; Einstellungen unverändert |
+| U-5 | Vertrauenswürdige Freigabe-/Scopequelle weiterhin nicht technisch durchgesetzt. CI-1 / #26 entfernt ausdrücklich autorisiert nur die automatische Copilot-Regel; vorhandene PR-Pflicht und Force-Push-Schutz bleiben erhalten. Persönliche Copilot-Automatiken separat prüfen. |
 | U-6 | Aufwand/Umfang des fachlichen Spezifikationskerns und Buchprüfung |
 | U-7 | Übernahmefreigaben für Namen/Assets vor Veröffentlichung/Verwendung; keine Rechtsbewertung durch PLAN-C2 |
 | U-8 | Replayformat/-größe, Kanonisierung und dauerhafte Interpretierbarkeit |
