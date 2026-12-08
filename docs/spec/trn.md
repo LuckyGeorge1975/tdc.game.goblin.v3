@@ -101,7 +101,7 @@ Belegarten — Testbelege werden **nicht** vermischt:
 
 ### R-TRN-009 · FULL: gemeinsame Phasen für beide Seiten
 - **Profil:** FULL (nativ, aktive Sitzung).
-- **Beschreibung:** Bei aktiver FULL-Sitzung durchlaufen **beide** Seiten Bewegung → Feuer → GEV (`advancePhase`). Nach GEV: Siegprüfung (Spieler: `checkVictory()`, Feind: `enemyEnd()`), Beschuss-Fenster schließen, Seite wechseln, bei Rückkehr zum Spieler `turn++`, Erholung, Aktionszurücksetzen, `beginTurn`.
+- **Beschreibung:** Bei aktiver FULL-Sitzung durchlaufen **beide** Seiten Bewegung → Feuer → GEV (`advancePhase`). Beim Wechsel Feuer → GEV schließt der `setTurnPhase`-Wrapper das Beschussfenster (`catalog-full-runtime.js:933`). Nach GEV: Siegprüfung (Spieler: `checkVictory()`, Feind: `enemyEnd()`), Seite wechseln, bei Rückkehr zum Spieler `turn++`, Erholung, Aktionszurücksetzen, `beginTurn`.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game.js:388-389`; `catalog-full-runtime.js:334-353`.
 - **Beleg:** T-FULL `full-shared-phases.test.mjs:29-55` (je Seite movement/fire/gev, danach Zug 2, Seite player).
