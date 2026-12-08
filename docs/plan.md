@@ -15,6 +15,8 @@ durch den Tracker ersetzt (keine zweite Wahrheit). Unsicherheiten ⚠U-n: `decis
 | P5 Parität in Wellen | Vollkatalog, Kampagnen, Editor, Lokalisierung, trainierte KI, Browser-Deployment | Featureliste aus der freigegebenen Spezifikation | P4 |
 | P6 Server (optional) | `Host.Server`, `Transport`, `RemoteSession`, Uhr | Zwei Clients spielen live | P5, B-3 |
 
+Einzeln vergebbare Arbeitspakete mit Schnittstellen: `work-packages.md` (Vorschlag); wiederverwendbare KI-/Trainingsschicht: `ai-platform.md` (Vorschlag).
+
 Parallelität: Nach P2 können Rules, Runtime, Content, KI und Client gleichzeitig gegen die Verträge und Fakes arbeiten (V-9, ⚠U-3).
 
 ## Erster Arbeitsauftrag: WO-0 Projektstruktur
