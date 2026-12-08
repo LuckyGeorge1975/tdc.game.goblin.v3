@@ -58,7 +58,7 @@ Zwei Profile, **getrennt** beschrieben:
   Andere Ziele oder `objectiveVersion !== 1` werden abgelehnt.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game.js:84-95`, `:96-111`.
-- **Beleg:** `eliminate-opponent`: T-FULL `full-elimination-goal.test.mjs:27-98` (symmetrisches Streitkräfteziel für beide Seiten, Kerne ordinär, deaktivierte lebende Einheiten zählen, Endzustandswachen), `:142` (Ablehnung asymmetrischer Limits/Wellen: `Unsupported elimination objective combination`); `draw`: T-FULL `full-shared-phases.test.mjs:157-176`. `core-and-escort`: kein Test gelesen → **unbelegt**.
+- **Beleg:** `eliminate-opponent`: T-FULL `full-elimination-goal.test.mjs:27-98` (symmetrisches Streitkräfteziel für beide Seiten, Kerne ordinär, deaktivierte lebende Einheiten zählen, Endzustandswachen), `:142` (Ablehnung asymmetrischer Limits/Wellen: `Unsupported elimination objective combination`); `draw`: T-FULL `full-shared-phases.test.mjs:157-176`. `core-and-escort`: T-FULL `full-draft-core-deadline.test.mjs:64-144` mit Fixture `tests/fixtures/full-draft-core-deadline.v3.json` (Kernzerstörung bei verbleibender Eskorte beendet das Spiel nicht; finaler Sieg ohne verbleibende Eskorte). Kombination mit ausstehenden Wellen: kein Testbeleg gelesen.
 - **Offen (Soll):** Welche Zielarten gehören ins Basisregelwerk, welche sind Szenarioziele? Das Unentschieden ist die einzige belegte Ergebnisform neben Sieg/Niederlage.
 
 ### R-OBJ-006 · Rangfolge der Ergebnisse (LEGACY/FULL)
