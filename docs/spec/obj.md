@@ -91,10 +91,10 @@ Zwei Profile, **getrennt** beschrieben:
 
 ### R-OBJ-010 · FULL: Zeitpunkt der Siegprüfung
 - **Profil:** FULL (nativ).
-- **Beschreibung:** Siegprüfung nach Spielerschüssen über `checkVictory` (inkl. `applyDeadlineEvent`) und am Ende der GEV-Phase jeder Seite (`advancePhase`: Spieler → `checkVictory()`, Feind → `enemyEnd()`, dort danach Limitprüfung). Prüfung nach einzelnen Feindschüssen: **unbelegt**.
+- **Beschreibung:** Siegprüfung nach nativen `CatalogFire`-Schüssen beider Seiten über `checkVictory` (inkl. `applyDeadlineEvent`) und zusätzlich am Ende der GEV-Phase jeder Seite (`advancePhase`: Spieler → `checkVictory()`, Feind → `enemyEnd()`, dort anschließend nur bei ausbleibendem Endergebnis die Limitprüfung).
 - **Status:** Ist-Kandidat.
-- **Herkunft:** `catalog-full-runtime.js:334-353,889,927-932`; `combat-feedback.js:60-75`.
-- **Beleg:** T-FULL `full-draft-core-deadline.test.mjs:121-163` (Ende nach finalem Schuss, `finish` mit Limit/Log). Phasenende-Prüfung: nur Code.
+- **Herkunft:** `catalog-specialists-runtime.js:81-87`; `catalog-full-runtime.js:334-353,889,927-932`.
+- **Beleg:** T-FULL `full-elimination-goal.test.mjs:73-98` (unmittelbares Spielende nach finalem `CatalogFire` für beide Seiten); `full-draft-core-deadline.test.mjs:121-163` (Deadline-Entfernung vor finalem Sieg und Limit-Niederlage). Phasenende-Prüfung: nur Code.
 - **Offen (Soll):** OBJ-D2.
 
 ## 2. Randfälle
