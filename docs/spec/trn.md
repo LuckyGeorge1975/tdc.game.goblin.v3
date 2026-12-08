@@ -26,7 +26,7 @@ Belegarten — Testbelege werden **nicht** vermischt:
 | **T-FULL** | Test gegen `catalog-full-runtime.js`/Editor-Draft | FULL |
 | **Code** | nur Quelltext gelesen, kein passender Test gefunden/gelesen | „nur Codebeleg“ |
 
-**Nicht erfasst (bewusst ausgelassen):** `TRAINING_FIELD_TEST_v1`, `CATALOG_*_PILOT`-Profile, `catalog-specialists-runtime.js`/`catalog-base-runtime.js`, `artillery-pilot-runtime.js`, `siege-pilot-runtime.js`, `siegebreaker-weapons.js`, `strategic-missile.js`, Supercover-Proben, `full-phase-lifecycle.mjs` (UI-/KI-Sitzungslebenszyklus, keine Regel). Profile wurden nicht zu einer Regel geglättet.
+**Nicht vollständig erfasst:** `TRAINING_FIELD_TEST_v1`, `CATALOG_*_PILOT`-Profile, Spezialisten/Transport sowie `artillery-pilot-runtime.js`, `siege-pilot-runtime.js`, `siegebreaker-weapons.js`, `strategic-missile.js`, Supercover-Proben und `full-phase-lifecycle.mjs` (Sitzungssteuerung). Aus `catalog-specialists-runtime.js` ist für OBJ nur der native `CatalogFire`-Siegprüfpfad gelesen (R-OBJ-010); das ist keine vollständige Prüfung des Moduls oder seiner `enemyFire`-Wrapper. `catalog-base-runtime.js` bleibt ausgelassen. Profile wurden nicht zu einer Regel geglättet.
 
 ## 2. Kandidaten
 

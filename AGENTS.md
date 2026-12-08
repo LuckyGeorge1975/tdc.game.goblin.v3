@@ -2,7 +2,7 @@
 
 Gemeinsame Projektregeln für Claude, Codex, Copilot und Menschen.
 Stand: 2026-12-08. **Planung und Regelspezifikation laufen; Verträge sind Entwurf, kein Produktcode vorhanden.**
-Dieser Dokumentationsstand wird in PLAN-C2 zur Prüfung vorgelegt. Er gibt keine Implementierung frei.
+PLAN-C2 und SPEC-A sind als Dokumentationsstände integriert. Das gibt keine fachliche Vertragsbaseline oder Implementierung frei.
 
 ## Einstieg und Quellen
 
@@ -24,8 +24,12 @@ Quellbelege an einen Commit binden. Altcode, Tests und Regelmatrix beschreiben I
 
 Codex koordiniert Architektur, Verträge und Integration. Claude erhält einzelne, abgegrenzte Aufträge.
 Aktuelle Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
-Claude bearbeitet [SPEC-A / Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5): ausschließlich
-`docs/spec/trn.md` und `docs/spec/obj.md`. PLAN-C2 verändert diese Dateien nicht.
+Konkrete Schreibbereiche und aktive Bearbeiter stehen im jeweiligen Issue; keine veraltete Zuweisung aus diesem Einstieg ableiten.
+[SPEC-A / Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5) enthält TRN/OBJ-Ist-Kandidaten.
+[SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) gehört Claude: ausschließlich
+`docs/spec/mov.md`, `docs/spec/ter.md`, `docs/spec/los.md`.
+Codex bereitet [BOOT-0 / Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10) vor;
+der konkrete Umsetzungsumfang benötigt die dort dokumentierte Nutzerfreigabe. Kein zweiter SPEC-B-Schreiber.
 Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung (V-24).
 
 ## Arbeitsregeln
@@ -40,7 +44,7 @@ Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung
    Bereits erteilte Nutzerautorisierung gilt; fehlende Labels lösen keine erneute Freigabeschleife aus.
 4. Pro Auftrag ein Aufgabenbranch, konkrete Schreibpfade und ein verantwortlicher Schreiber. Keine Änderungen außerhalb
    dieses Umfangs; erforderliche Anpassungen als Einwand melden. Gemeinsame Schnittstellen integriert Codex.
-   PLAN-C2 ist zur Konsolidierung dieser Projektregeln und Planungsdokumente beauftragt, ohne Änderung an `main`.
+   Dokumentationsintegration durch Codex umfasst keine direkte Änderung an `main`.
 5. Zunächst höchstens zwei schreibende Aufgaben, je eine pro Agent. Nicht gleichzeitig dieselben Dateien ändern.
    Ein Fake ersetzt keine Vertragsfreigabe. Vor Konsumentenarbeit gilt das Baseline-Verfahren in `docs/contracts.md`.
 6. Keine Regeln erfinden oder Buchwissen als geprüft ausgeben. Fachliche Soll-Freigabe durch den Auftraggeber;
@@ -68,4 +72,5 @@ keine Build- oder Spieltests behaupten. BOOT-0 soll später SDK und Paketauflös
 `dotnet restore --locked-mode`, `dotnet build`, `dotnet test` nachweislich ermöglichen. Kein fiktives `doctor`/`verify` voraussetzen.
 
 PRs nennen Issue, Basis, Umfang, Prüfresultate, offene Entscheidungen und Doku-Auswirkung. Planungshistorie erreichbar
-erhalten; keine Branches oder `planning/` im Zuge von PLAN-C2 löschen. Kein direkter Push oder Merge nach `main`.
+erhalten. Erledigte Aufgabenbranches erst nach Prüfung auf vollständige Integration und laufende Aufträge bereinigen;
+bei zwischenzeitlich veränderter Spitze erneut prüfen. `planning/` bleibt erhalten. Kein direkter Push oder Merge nach `main`.

@@ -115,7 +115,7 @@ Zwei Profile, **getrennt** beschrieben:
 Belegte Altunterschiede (CORE vs. LEGACY, klassisch vs. FULL) sind Migrationseinordnung. Offene Soll-Fragen:
 
 1. **OBJ-D1:** Zielarten im Basisregelwerk (nur Kern; Eskorte; Vernichtung mit `draw`)?
-2. **OBJ-D2** (= TRN-D6): Zeitpunkt der Siegprüfung: nach jedem Ereignis (CORE), nach GEV/Zugende (klassisch/FULL)?
+2. **OBJ-D2** (= TRN-D6): Welche regelwirksamen Aktionen und Übergänge lösen im Soll eine Siegprüfung aus? Ist: CORE nach aufgelösten Schüssen; klassisches LEGACY nach Spielerschüssen und am Feindzugende; natives FULL nach `CatalogFire` beider Seiten und zusätzlich nach GEV. Andere Schadenswege sind nicht vollständig geprüft. Keine pauschale Ist-Aussage „nach jedem Ereignis“ oder „FULL nur am Zugende“ (R-OBJ-002/004/010).
 3. **OBJ-D3:** Mehrere Kerne: alle (CORE) oder erster (LEGACY)? *(ersetzt die frühere Frage nach „Niederlage vs. Feind siegt“, die im Zweiteam-Kernspiel dasselbe Ergebnis meint.)*
 4. **OBJ-D4:** Gilt „nicht handlungsfähig, aber nicht zerstört“ als verloren?
 5. **OBJ-D5:** Zählen ausstehende Wellen/Verstärkung als lebende Feinde?
