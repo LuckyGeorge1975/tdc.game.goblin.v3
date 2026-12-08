@@ -44,7 +44,8 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §7.02 (Reichweite = maximale Hexzahl); eine Mindestreichweite ist in der PDF nicht gefunden. Einschränkung der Annahme: Gegner im selben Feld entstehen bei O.G.R.E. auch durch Ramm, Überrennen und Absitzen (§6.01.2, §6.08.1, §5.02.1), nicht nur durch Stacking. **Sichtlinie:** §7.02 nennt für Angriffe keine Sichtbeschränkung (Ausnahme Laser, §12.02).
 - **Abweichung Ist ↔ Soll (Reichweite 0, eigene Quellcode-Probe, Codex-Befund A3):** Die Soll-Annahme „bei Reichweite 0 gibt es kein Ziel im selben Feld“ ist im Ist **nicht** durchgesetzt: `createGame` lehnt gleiche Koordinaten verschiedener Einheiten nicht ab; `Fire` akzeptiert Distanz 0 (der Dispatcher prüft nur `dist > range`); `queryAreas` schließt Distanz 0 aus der Zielmenge aus, `queryActions` meldet dann `NO_ATTACKABLE_TARGET`, `queryCommand(Fire)` meldet dennoch `available: true`. Das ist eine Ist-Abweichung (Query ≠ Dispatch), getrennt von der Frage K9 (Ramm/Überrennen/Absitzen); sie ist **kein** Soll.
 - **Abweichung Ist ↔ Soll (Sicht):** Die Ist-Prüfung verlangt Sichtlinie (s. o.). Die bestätigte Aussage trennt LoS nur vom effektiven D-Wert (DMG-D2) und entscheidet nicht, ob LoS Feuervoraussetzung bleibt.
-- **Offen (Soll):** Bleibt Sichtlinie Voraussetzung für Feuer (GOBLIN-Erweiterung gegenüber O.G.R.E.)? — LOS-D1 (K5). Gilt die Annahme zu Reichweite 0 auch bei Ramm/Überrennen/Absitzen? — K9.
+- **Soll (bestätigt, Auftraggeber, in [#17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603) von Codex wiedergegeben, 08.12.2026):** Direktes Feuer braucht weiterhin freie Sichtlinie, auch im offenen Informationsprofil (bewusste GOBLIN-Erweiterung gegenüber O.G.R.E.). K5 ist damit entschieden; Ist und Soll stimmen hier überein. Der konkrete LoS-Algorithmus ist nicht entschieden (LOS-D1, Rest).
+- **Offen (Soll):** Gilt die Annahme zu Reichweite 0 auch bei Ramm/Überrennen/Absitzen? — K9.
 
 ### R-FIR-003 · Ein Schuss je Einheit und Feuerphase; Phasenbindung (CORE)
 - **Profil:** CORE.
@@ -182,7 +183,7 @@ Ergebnis für den LEGACY-Grundfall (Einheit ohne Ogre-System, Raketenträger, Pi
 | ID | Stand | Rest offen |
 |---|---|---|
 | FIR-D1 | stabile Codes, Reihenfolge kein Vertrag, Query getrennt, Re-Check bei `Fire` bestätigt | **Priorität bei mehreren Gründen, Codenamen, Replay abgelehnter Befehle (vertragsblockierend, K7)** |
-| FIR-D2 | Hexschritte, keine Mindestreichweite, Annahme Reichweite 0 bestätigt | Sichtlinie als Feuerpflicht (K5), Gegner im selben Feld durch Ramm/Absitzen (K9) |
+| FIR-D2 | Hexschritte, keine Mindestreichweite, Annahme Reichweite 0 bestätigt | Sichtlinie als Feuerpflicht: **entschieden, #17**; konkreter LoS-Algorithmus offen. Gegner im selben Feld durch Ramm/Absitzen (K9) |
 | FIR-D3 | Feuer nach Bewegung, mehrere Befehle/Waffen, Zusammenfassen bestätigt | Befehlsform, Einmal-Grenze je Einheit/Waffe (K6, #23) |
 | FIR-D4 | deaktivierte Ziele, keine eigenen Ziele, Transport nach O.G.R.E.-Muster bestätigt | Kollateral/Fläche, Transportdetails (#24) |
 | FIR-D5 | KI-Zielwahl nicht Teil der Feuerregeln bestätigt | KI-Auftrag |
