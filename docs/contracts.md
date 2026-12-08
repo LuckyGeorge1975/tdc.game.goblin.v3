@@ -86,6 +86,7 @@ Rejection = stabiler Code + RuleRef? + öffentliche, zulässige Details
 Derselbe Eingang erzeugt denselben Folgezustand. Eine Ablehnung ändert weder Zustand noch RNG.
 Intern veränderliche Optimierung darf einen bereits ausgegebenen Vorzustand nicht nachträglich verändern; das ist auch
 Voraussetzung für die Vorher/Nachher-Projektion. Reihenfolge von Ereignissen und Sichtwechseln muss eindeutig sein.
+`QueryAreas` und `LegalActions` sind host-intern; der Client erreicht sie nur über `IGameSession.QueryAsync` (§5).
 Legale und hypothetische UI-Abfragen nicht vermischen. Fachliche Ablehnungen sind Daten, technische Fehler keine
 verdeckten alternativen Spielregeln. Rejection-Details werden vor Ausgabe ebenso auf Informationslecks geprüft.
 
@@ -127,6 +128,9 @@ IGameSession.SubscribeAsync(afterCursor?, ct) -> Subscription
 Subscription = optionaler InitialSnapshot + geordneter Update-Strom
 Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr
 CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
+IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected
+QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas(unit) | LegalActions(unit?))
+QueryResult = StateVersion + ViewHash + sitzgefilterte Projektion (Bewegungs-/Feuer-/LOS-/Zielbereiche bzw. LegalAction[])
 ```
 
 **Präzisierung zur Prüfung in CONTRACT-1:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
@@ -142,6 +146,23 @@ Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen kei
   verdeckter Information zulässig ist, vor VIS-Freigabe prüfen (O-2/O-3).
 - Uhranzeige ist eine Hostschätzung mit Bezugsstand. Eine frische Anzeige braucht keine zusätzliche Regelversion.
   Cursor-/Replay-Verhalten für reine Uhrenmeldungen wird vor Baseline explizit festgelegt.
+- **Abfragepfad (Weg 1, Entscheidung zu Copilot-Review PR #6):** UI-Reichweiten- und Zielabfragen laufen ausschließlich über
+  `IGameSession.QueryAsync`. Der Host ruft intern `IRulesEngine.QueryAreas`/`LegalActions` auf dem `MatchState` auf und
+  filtert das Ergebnis über den `IViewProjector` für den Sitz; `MatchState` bleibt host-intern, der Client baut keine Regeln nach.
+  Eine Abfrage ist lesend: sie ändert weder Zustand, RNG, Cursor noch StateVersion und ist nicht idempotenzpflichtig.
+  - Sie ist an eine `StateVersion` gebunden. Weicht diese vom Hoststand ab, antwortet der Host `StaleQuery` mit aktuellem
+    Stand; die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
+  - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
+    die der Sitz sehen darf; Ablehnungsdetails werden wie `Rejection` auf Informationslecks geprüft.
+  - Nur der Sitz, der gerade handeln darf, erhält Aktionsabfragen (`LegalActions`); reine Bereichsvorschau (Bewegungs-/Feuer-/
+    LOS-Bereich einer sichtbaren eigenen Einheit) ist für den Sitz zulässig, ob auch außerhalb des eigenen Zugs, ist
+    Regelentscheidung (offen, SPEC-A).
+  - `LegalAction` und die Bereichsformen sind Vertragstypen (CONTRACT-1) und enthalten keine verborgenen Daten; ob sie
+    Kosten/Treffer-Vorschauen tragen, wird mit der Projektion geklärt.
+  - Lokaler Standalone-Host beantwortet direkt im Prozess; Server-Betrieb überträgt dieselbe Form über Transport. Hover-
+    Abfragen dürfen vom Client gedrosselt/gecacht werden (nur im Rahmen der StateVersion); Round-Trip-Kosten im Servermodus
+    sind ein bekannter Nachteil gegenüber Vorberechnung in `PlayerView` (verworfene Alternative) und werden vor Client/Server-
+    Baseline gemessen.
 - Idempotenzschlüssel: MatchId, SeatId, ClientSeq. Derselbe Schlüssel und derselbe kanonische Request (einschließlich
   ExpectedStateVersion und Befehlsinhalt) liefert das ursprüngliche Ergebnis; vor erneuter Versionsprüfung nachschlagen.
   Anderer Request beim selben Schlüssel -> Conflict. Retry verändert den ursprünglichen Request nicht.
@@ -212,7 +233,7 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 | Fachlicher Umfang | Kernregeln, Profile, Befehle, Definitionen, Ereignisse; Ergebnisse von SPEC-A/B und Nutzerprüfung |
 | Sicht / Simulator | O-2/O-3, erlaubtes Erinnerungswissen, Annahmen/Informationsfluss und Simulatorgranularität |
 | MatchState | konkrete Abstraktion, Ownership/Fakebarkeit, unveränderte Vorzustände |
-| Session | Cursor, Fortschritt ohne sichtbare Events, Retention, ClientSeq nach Reconnect, Resync und Wire-Kodierung |
+| Session | Cursor, Fortschritt ohne sichtbare Events, Retention, ClientSeq nach Reconnect, Resync und Wire-Kodierung; `QueryAsync`: Query-/Ergebnistypen, Ratenbegrenzung, Abfrage außerhalb des eigenen Zugs |
 | Policies | O-4 sowie Agenten-Fallback; keine Regelentscheidung durch Framework-Default |
 | Replay | Format-/RulesVersion, vollständiger Snapshot, Kanonisierung, RNG und Checkpointabdeckung |
 
@@ -226,7 +247,7 @@ Abstrakte Tests laufen später gegen Fake und echte Implementierung. Ihre bloße
 Korrektheit des Fakes; Erwartungswerte stammen aus der freigegebenen Baseline.
 
 Pflichtfälle: Schritt zwischen Snapshot und Anmeldung; Cursor außerhalb des Fensters; Update ohne sichtbare Events;
-Uhranzeige ohne falsches Stale; verlorene Antwort/identischer Retry/anderer Request mit gleicher Seq; Reconnect und
+Uhranzeige ohne falsches Stale; Abfrage mit veralteter StateVersion (`StaleQuery`), Abfrage verändert weder Zustand/RNG/Cursor noch StateVersion, Abfrageergebnis ohne verborgene Informationen, Abfrage mit fremdem Sitz; verlorene Antwort/identischer Retry/anderer Request mit gleicher Seq; Reconnect und
 Sequenzfortsetzung; Pufferüberlauf mit Resync; Serialisierungs-Loopback; Editor-Replay ohne aktuelle Quelldaten;
 Abbruch/Budget/kein oder ungültiger KI-Plan; gleiche erlaubte Sicht ohne Einfluss verborgener Realzustände auf Simulation;
 unveränderter Vorzustand; Projektion bei Sichtwechseln. Keine Implementierung dieser Tests in PLAN-C2.
