@@ -1,0 +1,96 @@
+# SPEC-B · Sichtlinie — Ist-Kandidaten (LOS)
+
+Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“ und kein Eintrag ist eine Soll-Regel.
+
+- **Gepinnte Quelle:** `LuckyGeorge1975/tdc.game.goblin` @ `ce3f599fe294bd865315a2cfc7d3529e8e597b8c` (read-only). Auftrag: Issue #9.
+- **Profile und Belegarten:** wie `docs/spec/mov.md` (CORE, LEGACY klassisch, FULL; T-CORE, T-PROBE, T-VM, T-FULL, T-MOD, nur Codebeleg).
+- Gelände (Sichtblocker): `docs/spec/ter.md`. Sichtbarkeit/Tarnung/Sensoren (VIS), Feuer und Treffer (FIR/DMG), Artillerie mit Beobachter und Wracks (WRK) sind **Folgeaufträge**.
+- Es wurden **keine Tests ausgeführt**; „Beleg“ heißt: Testdatei und Zeilen gelesen, nicht gelaufen.
+- **Wichtig:** Es gibt im Altbestand **zwei** Sichtlinienmodelle (`legacy-pixel-los-v1` und `strict-supercover`), die je nach Profil gelten. Sie werden nicht zu einer Regel geglättet.
+
+## 1. Profilzuordnung der Sichtlinienmodelle
+
+| Modell | Profile / Stellen (Ist) | Fundstelle |
+|---|---|---|
+| **Pixel-Abtastung** (`legacy-pixel-los-v1`) | CORE standardmäßig (jede `rulesVersion` außer v4); LEGACY: `FIELD_TEST_LEGACY_v1`, `FIELD_TEST_LEGACY_v2` (Iron Dust, bestimmte Zielpolitik), `TRAINING_FIELD_TEST_v1` mit `losMode:'legacy-pixel-los-v1'`, `CATALOG_SIEGE_PILOT_v1`, `CATALOG_SKIMMER_PILOT_v1` | `hex.mjs:54-60`, `game.js:138-165` |
+| **Strenge Supercover-Abdeckung** (`strict-supercover`) | CORE: `core-v4-supercover-v1` (`CORE_SUPERCOVER_PROBE_v1`); LEGACY: `LEGACY_SUPERCOVER_PROBE_v1`, `FIELD_TEST_SUPERCOVER_v1`, `CATALOG_ARTILLERY_PILOT_v1`, `CATALOG_BASE_TRANSPORT_v1`, `CATALOG_SPECIALISTS_v1`, `FULL_CATALOG_v1` (mit Zusatzbedingungen, R-LOS-004) | `hex.mjs:54-60`, `game.js:138-152`, `profile-contract.mjs:17-27` |
+
+Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständigen Profilliste nicht geprüft), Sicht für Artillerie/Beobachter, Katalogwaffen.
+
+## 2. Kandidaten
+
+### R-LOS-001 · Grundsatz: nur Zwischenfelder blockieren
+- **Profil:** CORE, LEGACY, FULL.
+- **Beschreibung:** Eine Sichtlinie von Feld A nach Feld B ist frei, wenn kein **Zwischenfeld** (weder Start noch Ziel) ein sichtblockierendes Gelände hat. Eine Einheit im Start- oder Zielfeld darf also sehen bzw. gesehen werden, auch wenn dieses Feld blockierendes Gelände ist. Sichtlinie wird für beide Teams gleich berechnet.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `hex.mjs:54-60` (`hasLineOfSight`), `game.js:138-165`; `docs/RULE_MATRIX.md` §4: „Nur Zwischenfelder blockieren eine Sichtlinie“.
+- **Beleg:** T-CORE `core-game.test.mjs:53-67` (Berg blockiert Felder dahinter; das Berg-Feld selbst bleibt sichtbar); `core-phase.test.mjs:133-145` (Reichweite, Sichtlinie und legales Feuer sind getrennte Mengen; `TARGET_NOT_ATTACKABLE`); `core-actions.test.mjs:76-89` (blockiert → Ablehnung in Query und Dispatch identisch); T-VM `core-iron-dust-legacy-los-probe.test.mjs:64-86` (Vektoren: Endpunkt/Start auf Hindernis → sichtbar).
+- **Offen (Soll):** Gilt dies als Basisregel (OGRE) oder nur Playtestregel? — LOS-D1.
+
+### R-LOS-002 · Modell „Pixel-Abtastung“
+- **Profil:** CORE-Standard, LEGACY (Profile in §1).
+- **Beschreibung:** Auf der geraden Linie zwischen den Feldmittelpunkten (in Bildschirmkoordinaten des Altspiels) werden Punkte in gleichen Abständen entnommen (Anzahl = `max(2, 8 × max(|Δx|, |Δy|, |Δx+Δy|))` mit Offsetkoordinaten); jeder Punkt wird dem nächstgelegenen Hexfeld zugeordnet. Blockiert ein so getroffenes Zwischenfeld, ist die Sicht versperrt. Liegt die Linie exakt auf einer Hexgrenze, entscheidet die Nächstes-Feld-Zuordnung einseitig, nicht symmetrisch.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `hex.mjs:33-52` (`pixelCenter`, `nearestHexPixel`, `legacyPixelLos`, Pixelparameter `S=34`), `game.js:135-165` (`nearestHex`, `legacyLosSampleCount`, `lineOfSight`).
+- **Beleg:** T-VM/T-PROBE `core-iron-dust-legacy-los-probe.test.mjs:64-86` (sieben feste Vektoren, jeweils beide Richtungen, gleiches Ergebnis in `game.js` und dem separaten Modul `iron-dust-legacy-los-probe.mjs`; Randfall „Grenzlinie: Pixel erlaubt, Supercover blockt“ `A(2,0)→A(6,1)`); T-VM `legacy-supercover-profile.test.mjs:97-110` („one-sided“: ein Blocker links vs. rechts der Grenze liefert unterschiedliche Sicht). Diese Tests vergleichen nicht das allgemeine CORE-Pixelmodell aus `hex.mjs` mit `game.js`; dessen Parität bleibt auch für die sieben Vektoren unbelegt.
+- **Abweichung:** Das Ergebnis hängt von Bildschirmgeometrie ab, nicht nur von Hexkoordinaten; richtungsabhängig bei Grenzlinien.
+- **Offen (Soll):** Soll ein symmetrisches, geometriefreies Modell gelten? — LOS-D2.
+
+### R-LOS-003 · Modell „strenge Supercover-Abdeckung“
+- **Profil:** CORE (`core-v4-supercover-v1`) und LEGACY-/FULL-Profile in §1.
+- **Beschreibung:** Zwischenfelder sind alle Felder, die die gerade Mittelpunktlinie berührt, **einschließlich** beider Nachbarn, wenn die Linie exakt auf einer Hexgrenze verläuft. Ein einziger sichtblockierender Treffer sperrt. Das Verfahren rechnet exakt in Ganzzahlen (kein Epsilon, keine Rundung), ist richtungssymmetrisch und schließt Start- und Zielfeld aus.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `src/core/supercover-line.mjs:1-49` (`supercoverIntermediateHexes`); LEGACY-Spiegel `legacy-supercover.js:1-38` (Parität verlangt per Kommentar); `docs/RULE_MATRIX.md` §4 (Showcase).
+- **Beleg:** T-MOD `supercover-line.test.mjs:11-34,35-49` (Grenzlinie `A↔B` liefert beide Nachbarn in beiden Richtungen; Mittellinie; symmetrisch und eindeutig für 5×5 Felder); T-CORE `core-supercover-profile.test.mjs:56-84` (jeder Randblocker sperrt in beide Richtungen in Query und `Fire`; beide Teams); T-VM `legacy-supercover-profile.test.mjs:71-96` (`lineOfSight` für ausgewählte Blocker-/Mittellinien-/Endpunktfälle; der vollständige 4×4-Vergleich prüft ausschließlich die Geometrie-Helfer `GoblinHexSupercover.intermediateHexes` und `supercoverIntermediateHexes`, nicht `lineOfSight`).
+- **Offen (Soll):** Ist das Supercover-Modell das gewünschte Soll (strenger als Pixel)? — LOS-D2.
+
+### R-LOS-004 · Profilbindung und Schließen bei Unklarheit (fail-closed)
+- **Profil:** LEGACY, FULL; CORE.
+- **Beschreibung:** Die Sichtlinie ist an den Regelschnappschuss der Sitzung gebunden. In LEGACY liefert `lineOfSight` für Supercover-Profile nur dann ein Ergebnis, wenn Sitzung und Regeln eingefroren, die Szenario-/Profilkombination zugelassen, die Szenarioversion 1 und `losMode === 'strict-supercover'` sind; sonst `false` (nie sichtbar). Unbekannte Profile oder Modi liefern `false`. CORE lehnt veränderte Regelparameter mit `RULE_SNAPSHOT_MISMATCH` ab, bevor `Fire` Zustand oder RNG ändert.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `game.js:138-165` (Profil-/Registrierungsprüfung), `game-core.mjs` (Snapshot-Validierung).
+- **Beleg:** T-FULL `full-migrated-los.test.mjs:95-` (unregistrierte Sitzungen, nicht unterstützte Profile/Versionen/Modi, ungeprüfte Daten → `lineOfSight` `false`); T-CORE `core-supercover-profile.test.mjs:95-106` (`RULE_SNAPSHOT_MISMATCH`, Zustand unverändert).
+- **Offen (Soll):** Gehört die Modus-Wahl in den Startsnapshot (RuleProfile)? Vertrag CONTRACT/Content (`profiles.md`) — LOS-D3.
+
+### R-LOS-005 · FULL: gleiche Sicht für beide Seiten, Editor und registrierte Missionen
+- **Profil:** FULL (`FULL_CATALOG_v1`).
+- **Beschreibung:** Mit validierter Missionsmigration nutzt FULL dieselbe Supercover-Sichtprüfung für beide Seiten; Angebote für Feuer und beobachtete Zellen sind für registrierte und im Editor erstellte Missionen identisch.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `game.js:138-152` (FULL-Profil in der Supercover-Liste), `catalog-full-runtime.js` (Beobachtung; nicht im Detail gelesen).
+- **Beleg:** T-FULL `full-migrated-los.test.mjs:40-62` (frühe Feuerzustände: gleiche Angebote registriert/Editor, städtische Blockade erhalten, `DIRECT_LOS_REQUIRED`), `:63-94` (vier neue Missionen plus eine migrierte, beide Seiten).
+- **Offen (Soll):** Verhältnis zu VIS (beobachtete Zellen, Nebel) ist **nicht** Gegenstand dieses Dokuments.
+
+### R-LOS-006 · Einheiten als Sichthindernis
+- **Profil:** CORE, LEGACY.
+- **Beschreibung:** Im gelesenen Code blockiert nur Gelände die Sicht; Einheiten (lebend, zerstört/Wrack, eingeschifft) beeinflussen die Sichtlinie nicht. Das ist als Ist-Beobachtung festgehalten; ein Test, der „Einheit blockiert Sicht nicht“ ausdrücklich prüft, wurde nicht gefunden.
+- **Status:** Ist-Kandidat, **unbelegt** (kein Test).
+- **Herkunft:** `hex.mjs:54-60`, `game.js:138-165` (Prüfung nur `TerrainRules.blocksLos`).
+- **Offen (Soll):** Blockieren Wracks Sicht? (GOBLIN-Erweiterung WRK, Folgeauftrag.) — LOS-D4.
+
+### R-LOS-007 · Sicht, Reichweite und legales Ziel
+- **Profil:** CORE.
+- **Beschreibung:** `queryAreas` liefert getrennt Feuerreichweite (Hexdistanz ≤ Reichweite), Sichtfelder und angreifbare Ziele. Ein Ziel ist angreifbar, wenn es in Reichweite liegt, sichtbar ist, im Feuer-Schritt der aktiven Seite, die Einheit nicht verbraucht/deaktiviert ist. `Fire` ohne Sicht → `TARGET_NOT_ATTACKABLE`.
+- **Status:** Ist-Kandidat.
+- **Herkunft:** `hex.mjs:81-109`, `game-core.mjs:240`.
+- **Beleg:** T-CORE `core-game.test.mjs:53-67`, `core-phase.test.mjs:133-145`.
+- **Offen (Soll):** Reichweitenform mit mehreren Waffen/Beobachter (FIR).
+
+## 3. Randfälle
+
+| Randfall | Stand |
+|---|---|
+| Hindernis auf Start- oder Zielfeld | T-CORE/T-VM belegt (sichtbar) |
+| Linie exakt auf Hexgrenze | Pixel: einseitig (T-VM); Supercover: beide Nachbarn (T-MOD/T-CORE/T-VM) |
+| Richtungssymmetrie | Supercover belegt (5×5/4×4); Pixel nur für sieben feste Vektoren belegt |
+| Wechsel des Modus mitten in der Sitzung | LEGACY: Sitzungsmodus eingefroren, äußere Änderung wirkungslos (T-VM `legacy-supercover-profile.test.mjs:97-110`) |
+| Einheiten/Wracks als Hindernis | unbelegt |
+| Sicht auf eingeschiffte Einheiten | unbelegt |
+| Mehrere Blocker in der Linie | durch `some`-Logik abgedeckt; ein eigener Test nicht ausgewiesen |
+
+## 4. Entscheidungen, die Verträge blockieren
+
+1. **LOS-D1:** Sichtlinie als Basisregel (OGRE) prüfen; Playtestherkunft klären.
+2. **LOS-D2:** Welches Modell gilt im Soll: Pixel (historisch, einseitig, geometrieabhängig) oder Supercover (exakt, symmetrisch)? Beeinflusst Replays und KI-Berechnung.
+3. **LOS-D3:** Wird das Sichtmodell Teil des RuleProfile/Startsnapshots, und wie wird es versioniert?
+4. **LOS-D4:** Einheiten und Wracks als Sichthindernis (mit WRK).
+5. **LOS-D5:** Verhältnis zu VIS (beobachtete Zellen, Tarnung) und zur Session-Abfrage (`QueryAsync`, `docs/contracts.md` §5): Welche Sichtgeometrie darf der Client sehen?
