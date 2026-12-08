@@ -69,8 +69,9 @@ Gemeinsame Hotspots (Contracts, Solution, Paketversionen, Entscheidungsregister)
 ins Issue/Review, keine ungeplanten Änderungen. `tools/**` und `content/rules/**` sind keine pauschalen Mehrfach-Schreibbereiche.
 Konkrete Paketfolge: [work-packages.md](work-packages.md).
 
-**Aktuell disjunkt:** PLAN-C2 bearbeitet Projektdokumentation; SPEC-A / Issue #5 ausschließlich
-`docs/spec/trn.md` und `docs/spec/obj.md`. PLAN-C2 verändert die SPEC-A-Dateien nicht.
+**Nächste disjunkte Aufteilung:** Claude bearbeitet in SPEC-B / Issue #9 ausschließlich MOV/TER/LOS.
+Codex übernimmt BOOT-0 gemäß Issue #10 nach dessen konkreter Freigabe. Die Root-/Build-/CI-Dateien dieses Auftrags
+überschneiden sich nicht mit den drei Bereichsdateien. Laufenden Status ausschließlich in den Issues nachschlagen.
 
 ## Contracts, Fakes und Konsumenten
 
@@ -120,5 +121,7 @@ Bis zur Durchführung kein Nachweis; Build-, API-, Leistungs- und Wechseltests n
 ## Integration
 
 Aufgabenbranches ab vereinbartem Basiscommit, kleine PRs mit Issue, Umfang, Prüfresultaten und offenen Fragen.
-Keine Branchlöschung oder Historienumschreibung in PLAN-C2. Ein späterer Planungsmerge muss relevante Historie erhalten.
+Ein Planungsmerge muss relevante Historie erhalten. Nach Abschluss dürfen Aufgabenbranches bereinigt werden, wenn
+ihre geprüften Spitzen vollständig im Integrationsbranch enthalten sind und kein aktiver Auftrag sie braucht.
+Spitzen vor der Löschung erneut abgleichen; bei einer Änderung stoppen. Aktive Aufgabenbranches und `planning/` erhalten.
 Kein direkter Push oder Merge nach `main` ohne beauftragten Integrationsschritt.

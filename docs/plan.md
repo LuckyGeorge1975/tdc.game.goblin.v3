@@ -33,6 +33,11 @@ Ein für den ersten Kern vereinfachtes Profil braucht fachliche Freigabe; keine 
 
 ## BOOT-0: begrenzter zukünftiger Umsetzungsauftrag
 
+Konkreter Umfang, Toolchain-Vorschlag, Prüfungen und Freigabe:
+[Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10).
+Claude bearbeitet parallel [SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9).
+Der Dokumentationsmerge von SPEC-A/PLAN-C2 ist kein Ersatz für die konkrete BOOT-0-Umsetzungsfreigabe.
+
 Ziel: kleines baubares Gerüst, kein Produktspiel. Wurzelkonfiguration (Solution, SDK-Pin/Roll-forward, Build-/Paketdateien,
 Editor-/Zeilenenden-/Ignore-Regeln), minimale Contracts-Projektdatei, Architekturprüfungen und CI. Keine vorgezogenen
 Command/Event-/Definitionsmodelle, kein Avalonia-Projekt, kein Tdc.Ai.*, kein Server und kein eigenes Build-Framework.

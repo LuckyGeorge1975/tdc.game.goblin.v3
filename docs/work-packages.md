@@ -11,7 +11,7 @@ Codex führt Architektur, Contracts und Integration. Claude bearbeitet direkt ü
 Zunächst höchstens zwei schreibende Aufgaben, je eine pro Agent; disjunkte Dateien, kein automatisches Besetzen aller Rollen.
 Andere-Anbieter-Review ist der Regelfall. Rollen dürfen später mit dokumentierter Übergabe getauscht werden.
 
-PLAN-C2 und SPEC-A sind jetzt unabhängig bearbeitbar: Projektdokumente versus genau zwei Spezifikationsdateien.
+Die jeweilige Parallelwelle wird in den Issues beauftragt; die abgeschlossene PLAN-C2-/SPEC-A-Aufteilung erteilt keine neuen Schreibrechte.
 Ein Fake allein erteilt keine Startberechtigung. Entwurf -> freigegebene Baseline -> Testimplementierung/Konsumenten
 gemäß [contracts.md](contracts.md), Abschnitt 0. Vorab-Typen ohne geklärte Fachabhängigkeiten nicht produktiv einfrieren.
 
@@ -22,7 +22,7 @@ gemäß [contracts.md](contracts.md), Abschnitt 0. Vorab-Typen ohne geklärte Fa
 | PLAN-C2 | Codex / Claude | AGENTS.md, README.md, docs/architecture.md, contracts.md, working-model.md, decisions.md, plan.md, work-packages.md; Statushinweis in ai-platform.md und historischem planning/README.md | aktueller Dokumentationsauftrag; konsistenter PR, Links/Diff geprüft, keine Produkt-/SPEC-A-Änderung |
 | SPEC-A | Claude / Codex | **nur docs/spec/trn.md und docs/spec/obj.md**: belegte Ist-Kandidaten, Profile, offene Sollfragen | [Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5); keine Buch-/Sollfreigabe behaupten |
 | SPEC-B | Claude / Codex | zunächst docs/spec/mov.md, ter.md, los.md; weitere FIR/DMG/UNT/WPN/Profile in getrennten Folgeaufträgen | Review von SPEC-A; pro Folgeauftrag genaue Dateien und eigener ID-Bereich; Auftraggeber prüft/freigibt Soll |
-| BOOT-0 | Codex / Claude | konkret benannte Root-/Build-/CI-Dateien, src/Goblin.Contracts/Goblin.Contracts.csproj, tests/Goblin.Architecture.Tests/** | eigener freigegebener Umsetzungsauftrag; keine fachlichen Typen vorziehen; plan.md; Windows/Linux-Nachweis |
+| BOOT-0 | Codex / Claude oder Copilot (Abweichung vom Regelfall im Review ausweisen) | Root-/Build-/CI-Dateien und genau zwei Projekte gemäß [Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10) | konkrete Nutzerfreigabe; keine fachlichen Typen vorziehen; Windows/Linux-Nachweis; parallel zu SPEC-B / Issue #9 |
 | CONTRACT-1 | Codex / Claude | src/Goblin.Contracts/**, docs/contracts.md; ggf. explizit benannte Build-Hotspots | BOOT-0 und freigegebener Soll-Kern aus SPEC; Baselinecommit/-version und Testfälle freigegeben |
 | TEST-1 | Claude / Codex | src/Goblin.Testing/**, tests/Goblin.Testing.Tests/**; Integrationsdateien nur einzeln zugewiesen | freigegebene Baseline CONTRACT-1; skriptgesteuerte Fakes + abstrakte Tests, keine zweite Regellogik |
 | RULES-1 | Codex / Claude | src/Goblin.Rules/**, tests/Goblin.Rules.Tests/** | dieselbe Baseline und freigegebene Kernregeln; echte Regel-/RNG-/Projektions-/Simulationstests; mit TEST-1 integrieren |

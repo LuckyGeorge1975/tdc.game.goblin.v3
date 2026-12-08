@@ -1,7 +1,9 @@
 # Regelspezifikation: Aufbau und Prüfablauf
 
-Stand: 2026-12-07. Status: **Verfahren zur Freigabe**, noch keine Regel erfasst (B-5: Spezifikation kommt vor der
-Vertragsfinalisierung).
+Stand: 2026-12-08. Status: **Verfahren zur Freigabe**. [TRN](trn.md) und [OBJ](obj.md) enthalten belegte
+Ist-Kandidaten aus SPEC-A / Issue #5, noch keine fachlich freigegebenen Soll-Regeln. Weitere Bereiche folgen gemäß
+dem jeweiligen Auftrag; SPEC-B / Issue #9 umfasst MOV/TER/LOS.
+Reihenfolge und Bestätigungsstatus von B-5: [Plan](../plan.md), [Entscheidungen](../decisions.md).
 
 ## Zweck
 
