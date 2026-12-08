@@ -74,8 +74,8 @@ diese Tabelle. Paket-/I/O-Grenzen, künftige fehlende Module und konkrete Regel-
   ihre Zulässigkeit, Wiederverbindung und Gleichbehandlung der KI sind gemeinsam zu klären. Keine implizite Regel
   „Mensch erinnert, KI nicht“. `ViewState` (Kamera, Hover, Animation) ist reine Präsentation.
 
-Empfehlung C1-VIS: erste ausführbare Teilbaseline mit ausdrücklich offenem Informationsprofil. Das ist eine erhebliche,
-noch zu bestätigende Umfangsentscheidung; keine automatische Entfernung späterer Sicht-/Tarnungsregeln. Unbekannte
+Bestätigte Wahl C1-VIS/B-18: erste ausführbare Teilbaseline mit ausdrücklich offenem Informationsprofil. Das ist eine
+auf den Anfangsumfang begrenzte Entscheidung; keine Entfernung späterer Sicht-/Tarnungsregeln. Unbekannte
 Informationsfelder sind weder 0 noch automatisch öffentlich. Host-Replayexport und PlayerView sind verschiedene Rechte.
 
 ## 3. Regelkern und Projektion
@@ -140,11 +140,11 @@ Modelle haben Version, Eingabeschema und Digest; Bibliothek/Modellformat sind se
 ## 5. Session, Wiederaufnahme und Idempotenz
 
 ```text
-IGameSession.JoinAsync(request, ct) -> JoinResult (ContractVersion-Prüfung)
+IGameSession.JoinAsync(request, ct) -> JoinResult (ContractVersion, Sitz-/Writerbindung, NextClientSeq, letzter Receipt)
 IGameSession.SubmitAsync(CommandEnvelope, ct) -> Accepted | Rejected | Stale | Conflict
 IGameSession.SubscribeAsync(afterCursor?, ct) -> Subscription
 Subscription = optionaler InitialSnapshot + geordneter Update-Strom
-Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr
+Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr + WriterResumeInfo (nur berechtigt)
 CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
 IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected
 QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas(unit) | LegalActions(unit?))
@@ -191,6 +191,11 @@ Sequenz-/Receipt-/Abbruchdetails: [Baseline-Kandidat, Abschnitt 5](contract-base
   Verhalten nach Ablauf sind im Kandidaten konkretisiert: Receipts für die gespeicherte Partie behalten/auslagern;
   keine erneute Wirkung alter Seq. Nicht mehr vorhandenes Match -> MatchUnavailable. Lokale Prozesspersistenz wird
   dadurch nicht bereits implementiert oder als bestanden behauptet.
+- Clientzustandsverlust: Writer-Join liefert explizit NextClientSeq und letzten Receipt am seriellen Annahmeschnitt und
+  sperrt vorherige Writerbindungen gegen neue Commits. Auch wartende Requests prüfen diese Bindung erneut. Ein
+  ReadOnly-Join verdrängt keinen Writer. Gespeicherte unklare Requests unverändert wiederholen; verlorene Absichten
+  nicht automatisch unter neuer Seq senden. Gewöhnlicher Resync liefert aktuellen Kontrollstand ohne neue Writerbindung.
+  Details/CT-13 im Baseline-Kandidaten; StateVersion/Cursor sind kein Ersatz für diesen Sequenzstand.
 - Session bindet Requests an den berechtigten Sitz, vertraut nicht allein einer vom Client mitgeschickten SeatId.
   Authentifizierung/Netzwerkimplementierung folgen später; die Grenze gilt auch für das lokale API.
 - Session-Wire-Daten sind verlustfrei serialisierbar mit eindeutigen Diskriminatoren. Ein Snapshot enthält einen
@@ -246,6 +251,8 @@ und Inhaltsgrenzen folgen der Regel-/Definitionsabnahme.
 Checkpoints müssen reproduziert werden; ein leeres Checkpoint-Array beweist allein keine Konformität.
 Editor-Mission aufnehmen, lokale Quellen ändern/löschen und auf frischem Rechner wiedergeben ist ein Pflichtfall.
 Hostzeit beeinflusst die Wiedergabe nicht.
+Der Start-Digest bindet den kanonischen Snapshot-Body ohne sein oberstes Wire-Feld `digest`; nicht durch null/Leerstring
+ersetzen. Berechneten Wert erst anschließend eintragen und beim Lesen vergleichen. Andere Schemafelder bleiben im Body.
 Der [Baseline-Kandidat](contract-baseline.md#replay-kanonisierung-und-zufall) legt kanonische Byte-/Sortierregeln,
 getrennte SHA-256-Domänen, Checkpointabdeckung und mathematische RNG-Prüfvektoren vor. Algorithmus-/Regelwahl und
 Ziehverbrauch werden dadurch nicht ohne SPEC-C bestätigt. Keine Hash-/Seedparität als fachliche Altspielparität ausgeben.

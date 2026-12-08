@@ -34,6 +34,9 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-15 | GitHub-Aufgaben ausschließlich über API, CLI oder MCP; Browserintegration nur für App-Tests | ausdrückliche Nutzeranweisung während PLAN-C2 am 08.12.2026; gilt ab dieser Anweisung |
 | B-16 | CONTRACT-1 jetzt ausarbeiten | Nutzer am 08.12.2026: „setze CONTRACT-1 um.“; Auftrag/Abhängigkeiten in Issue #17. Keine zusätzliche Erlaubnis für den beauftragten Entwurf nötig; offene Fachfragen und finaler Baseline-Freeze separat ausweisen. |
 | B-17 | Codex darf Copilot-Kommentare in PRs selbst resolven, wenn keine kritischen Anmerkungen vorliegen | Nutzeranweisung am 08.12.2026 während CONTRACT-1. Fachlich prüfen; erledigte/gegenstandslose Threads schließen, ungeklärte oder kritische Befunde offen lassen. Threadstatus ist keine fachliche Baseline-Freigabe. |
+| B-18 | Erstes ausführbares Vertrags-/Regelprofil ist offen: beide Seiten kennen Karte und Einheiten vollständig; Sicht/Tarnung folgen als eigenes Profil | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-VIS. Keine Veröffentlichung der echten RNG-Zukunft oder interner Diagnosen. |
+| B-19 | Erstes Missionsziel: Kern zerstören bei eigenem Überleben | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-OBJ-Zielauswahl. Kein pauschales Mitbestätigen von Mehrkern-/Gleichzeitigkeits-/Rollenregeln. |
+| B-20 | Beide Seiten durchlaufen Bewegung → Feuer → GEV; eine Phase darf trotz verbliebener Aktionen beendet werden | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-TRN/C1-END. Konkrete Budgets und Einheitenzulassung sind getrennt. |
 
 ### 1a. Überlieferte Aussagen mit noch offenem Bestätigungsstatus
 
@@ -83,7 +86,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
-| V-30 | CONTRACT-1 als C1-DRAFT-1 konkretisieren: fachliche Auswahl, technische Semantik, Prüffälle, Abhängigkeiten | Issue #17; [contract-baseline.md](contract-baseline.md). Ausarbeitung beauftragt, C1-Auswahlzeilen noch nicht fachlich freigegeben, keine produktive API-Baseline. |
+| V-30 | CONTRACT-1 als C1-DRAFT-1 konkretisieren: fachliche Auswahl, technische Semantik, Prüffälle, Abhängigkeiten | Issue #17; [contract-baseline.md](contract-baseline.md). Teilwahl B-18 bis B-20 bestätigt; übrige Details offen, keine produktive API-Baseline. |
 
 ## 3. Offene Entscheidungen
 
@@ -142,7 +145,7 @@ Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumen
 | U-18 | BOOT-0 pinnt SDK 10.0.404 ohne Roll-forward; spätere Updates bewusst prüfen, keine Herabstufung aus einem lokalen Installationsstand ableiten |
 | U-19 | Optionale Modellinferenz im Browser, Laufzeit/Format/Größe; nicht nachgewiesen |
 | U-20 | Quellzugriff/Commitbindung je Extraktionsauftrag; #5 verlangt den konkreten Originalcommit |
-| U-21 | CONTRACT-1: fehlende SPEC-C-/UNT-/WPN-/Profilgrundlage und Auswahl C1-TRN bis C1-RNG verhindern den produktiven Freeze; technische CT-/fachliche FT-Fälle sind spezifiziert, nicht bereits bestanden |
+| U-21 | CONTRACT-1: offene SPEC-C-Abnahme, minimale UNT/WPN und restliche Profil-/Regeldetails verhindern den produktiven Freeze; Teilwahl B-18 bis B-20 bestätigt. CT-/FT-Fälle sind spezifiziert, nicht bereits bestanden |
 
 ## 6. Reviewnachverfolgung
 
