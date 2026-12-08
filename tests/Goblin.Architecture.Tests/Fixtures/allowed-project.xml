@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <AssemblyName>Goblin.Ai</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Goblin.Contracts/Goblin.Contracts.csproj" />
+  </ItemGroup>
+</Project>

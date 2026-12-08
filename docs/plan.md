@@ -31,18 +31,19 @@ VIS/Erinnerung und Simulationsannahmen müssen soweit geklärt sein, wie sie Com
 Erweiterte Sichtregeln dürfen später folgen, aber eine versteckte Informationsannahme darf keine Vertragsbaseline tragen.
 Ein für den ersten Kern vereinfachtes Profil braucht fachliche Freigabe; keine stillschweigende Kürzung des Altregelwerks.
 
-## BOOT-0: begrenzter zukünftiger Umsetzungsauftrag
+## BOOT-0: begrenztes Build-/Testgerüst
 
 Konkreter Umfang, Toolchain-Vorschlag, Prüfungen und Freigabe:
 [Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10).
 Claude bearbeitet parallel [SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9).
-Der Dokumentationsmerge von SPEC-A/PLAN-C2 ist kein Ersatz für die konkrete BOOT-0-Umsetzungsfreigabe.
+Die konkrete BOOT-0-Freigabe vom 08.12.2026 ist dort protokolliert. Standardbefehle und Voraussetzungen stehen
+in der [README](../README.md#build-und-tests); Prüfresultate und Review bleiben im Issue/PR.
 
 Ziel: kleines baubares Gerüst, kein Produktspiel. Wurzelkonfiguration (Solution, SDK-Pin/Roll-forward, Build-/Paketdateien,
 Editor-/Zeilenenden-/Ignore-Regeln), minimale Contracts-Projektdatei, Architekturprüfungen und CI. Keine vorgezogenen
 Command/Event-/Definitionsmodelle, kein Avalonia-Projekt, kein Tdc.Ai.*, kein Server und kein eigenes Build-Framework.
 
-Vor Beginn im Issue festlegen:
+Abnahmekriterien (Details im Issue):
 
 - Nutzerfreigabe von Umfang/Schreibpfaden, unabhängiger Reviewer und vertrauenswürdige Quelle der CI-Umfangsprüfung.
 - Reproduzierbares SDK-/Paketsetup; Lockdateien erzeugen und versionieren, anschließend Locked Mode prüfen.

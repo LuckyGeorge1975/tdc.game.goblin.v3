@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Gemeinsame Projektregeln für Claude, Codex, Copilot und Menschen.
-Stand: 2026-12-08. **Planung und Regelspezifikation laufen; Verträge sind Entwurf, kein Produktcode vorhanden.**
+Stand: 2026-12-08. **Regelspezifikation läuft; BOOT-0-Baugerüst vorhanden, fachliche Verträge sind Entwurf.**
 PLAN-C2 und SPEC-A sind als Dokumentationsstände integriert. Das gibt keine fachliche Vertragsbaseline oder Implementierung frei.
 
 ## Einstieg und Quellen
@@ -28,8 +28,9 @@ Konkrete Schreibbereiche und aktive Bearbeiter stehen im jeweiligen Issue; keine
 [SPEC-A / Issue #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5) enthält TRN/OBJ-Ist-Kandidaten.
 [SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) gehört Claude: ausschließlich
 `docs/spec/mov.md`, `docs/spec/ter.md`, `docs/spec/los.md`.
-Codex bereitet [BOOT-0 / Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10) vor;
-der konkrete Umsetzungsumfang benötigt die dort dokumentierte Nutzerfreigabe. Kein zweiter SPEC-B-Schreiber.
+Codex implementiert [BOOT-0 / Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10) gemäß der
+dort dokumentierten Nutzerfreigabe vom 08.12.2026. Nur Build-/Test-/CI-Gerüst, keine fachliche Vertragsbaseline.
+Kein zweiter SPEC-B-Schreiber; laufender Status und Prüfresultate stehen im Issue.
 Dokumentation Deutsch, Quelltext-Bezeichner Englisch bleibt eine Stil-Empfehlung (V-24).
 
 ## Arbeitsregeln
@@ -67,9 +68,17 @@ Ein frischer Clone plus Issue/PR muss zur Fortsetzung reichen; lokales Setup ode
 
 ## Befehle und PRs
 
-Noch keine Solution oder Build-Konfiguration vorhanden. Für diesen Stand: Dokumente, Links und Diff prüfen;
-keine Build- oder Spieltests behaupten. BOOT-0 soll später SDK und Paketauflösung versionieren und
-`dotnet restore --locked-mode`, `dotnet build`, `dotnet test` nachweislich ermöglichen. Kein fiktives `doctor`/`verify` voraussetzen.
+Im Repo-Root mit dem SDK aus `global.json`:
+
+```sh
+dotnet restore Goblin.slnx --locked-mode
+dotnet build Goblin.slnx --no-restore --configuration Release
+dotnet test Goblin.slnx --no-build --no-restore --configuration Release
+```
+
+Voraussetzungen und Grenzen: [README.md](README.md). Änderungen an Paketen benötigen bewusst aktualisierte Lockdateien.
+Der Verify-Workflow prüft Windows/Linux einschließlich Negativproben; tatsächliche Resultate ins Issue/PR.
+Das sind Infrastruktur-/Architekturtests, keine Spieltests. Kein eigenes `doctor`/`verify`-Werkzeug voraussetzen.
 
 PRs nennen Issue, Basis, Umfang, Prüfresultate, offene Entscheidungen und Doku-Auswirkung. Planungshistorie erreichbar
 erhalten. Erledigte Aufgabenbranches erst nach Prüfung auf vollständige Integration und laufende Aufträge bereinigen;

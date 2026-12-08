@@ -70,7 +70,7 @@ ins Issue/Review, keine ungeplanten Änderungen. `tools/**` und `content/rules/*
 Konkrete Paketfolge: [work-packages.md](work-packages.md).
 
 **Nächste disjunkte Aufteilung:** Claude bearbeitet in SPEC-B / Issue #9 ausschließlich MOV/TER/LOS.
-Codex übernimmt BOOT-0 gemäß Issue #10 nach dessen konkreter Freigabe. Die Root-/Build-/CI-Dateien dieses Auftrags
+Codex setzt BOOT-0 gemäß der in Issue #10 dokumentierten Freigabe um. Die Root-/Build-/CI-Dateien dieses Auftrags
 überschneiden sich nicht mit den drei Bereichsdateien. Laufenden Status ausschließlich in den Issues nachschlagen.
 
 ## Contracts, Fakes und Konsumenten
@@ -105,13 +105,15 @@ Reviewprozess, nicht als technisch garantierte Sperre. Geplant ist ein immer lau
 
 ## Reproduzierbarkeit und Wechseltest
 
-BOOT-0 soll SDK/Roll-forward, Paketauflösung und Standardbefehle versionieren; Locked-Mode-Restore und Windows/Linux-
-Verifikation nachweisen. WASM-Workload/Browsernachweise ab STACK-1. Keine projektrelevanten absoluten Entwicklerpfade,
+BOOT-0 versioniert SDK/Roll-forward, Paketauflösung und Standardbefehle; Locked-Mode-Restore und Windows/Linux-
+Verifikation sind seine Abnahmekriterien (Resultate im Issue/PR). WASM-Workload/Browsernachweise ab STACK-1. Keine projektrelevanten absoluten Entwicklerpfade,
 UTF-8 und LF als Ziel. Devcontainer ist optionale Hilfe, kein alleiniger Nachweis für nativen Desktopbetrieb.
-Keine Installation und kein neues Build-Werkzeug als Nebenwirkung von PLAN-C2.
+SDK-Bereitstellung erfolgt gemäß BOOT-0; keine zusätzliche Toolchaininstallation als Nebenwirkung anderer Aufträge.
 
-Heute existieren weder Solution noch `doctor`/`verify`-Werkzeug. Für Dokumentation gelten Quellen-/Link-/Diffprüfung.
-Später nur tatsächlich vorhandene Befehle verlangen. Ein CI-Gate darf `verify` heißen, ohne ein lokales Tool zu erfinden.
+Die Solution und die drei Standard-dotnet-Befehle stehen in der [README](../README.md#build-und-tests).
+Für reine Dokumentationsänderungen bleiben Quellen-/Link-/Diffprüfung angemessen; keine Spieltests erfinden.
+Ein CI-Gate darf `verify` heißen, ohne ein lokales Tool zu erfinden. CI erzwingt derzeit keine vertrauenswürdige
+Ownership-/Scopefreigabe; diese bleibt ein manueller Review gegen den genehmigten Issue-Umfang.
 
 Wechseltest: angefangene Aufgabe von frischem Clone auf einem zweiten Rechner mit anderem Agenten fortsetzen,
 nur mit Repository plus verlinkten Issues/PRs. Freigabe, gepushter Stand, Prüfungen und nächster Schritt müssen
