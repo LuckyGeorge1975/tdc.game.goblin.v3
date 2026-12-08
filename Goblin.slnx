@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Goblin.Contracts/Goblin.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Goblin.Architecture.Tests/Goblin.Architecture.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,106 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: 'true'
+      DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated tool directories
+        run: |
+          "DOTNET_CLI_HOME=$(Join-Path $env:RUNNER_TEMP 'dotnet-home')" >> $env:GITHUB_ENV
+          "NUGET_PACKAGES=$(Join-Path $env:RUNNER_TEMP 'nuget-packages')" >> $env:GITHUB_ENV
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: false
+      - name: Confirm pinned SDK
+        run: |
+          if ((dotnet --version) -ne '10.0.404') { throw 'Unexpected SDK' }
+          dotnet --info
+      - name: Locked restore (fresh package directory)
+        run: dotnet restore Goblin.slnx --locked-mode
+      - name: Build
+        run: dotnet build Goblin.slnx --no-restore --configuration Release
+      - name: Test
+        run: dotnet test Goblin.slnx --no-build --no-restore --configuration Release --logger 'trx;LogFileName=architecture.trx' --results-directory artifacts/test-results
+      - name: Require executed tests
+        run: |
+          [xml]$result = Get-Content -LiteralPath artifacts/test-results/architecture.trx -Raw
+          $counts = $result.SelectSingleNode("//*[local-name()='Counters']")
+          if (!$counts -or [int]$counts.executed -lt 1 -or [int]$counts.failed -ne 0) {
+            throw 'Test suite must execute tests and pass'
+          }
+      - name: Negative probes in an isolated checkout
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          $probe = Join-Path $env:RUNNER_TEMP 'boot-negative-probes'
+          $archive = Join-Path $env:RUNNER_TEMP 'boot-negative-probes.zip'
+          git archive --format=zip --output=$archive HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot prepare probe checkout' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $probe
+          Push-Location $probe
+          try {
+            dotnet restore Goblin.slnx --locked-mode
+            if ($LASTEXITCODE -ne 0) { throw 'Probe baseline restore failed' }
+            dotnet build Goblin.slnx --no-restore --configuration Release
+            if ($LASTEXITCODE -ne 0) { throw 'Probe baseline build failed' }
+
+            $project = Join-Path $probe 'src/Goblin.Contracts/Goblin.Contracts.csproj'
+            $originalProject = [IO.File]::ReadAllBytes($project)
+            try {
+              [IO.File]::WriteAllText($project, '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="Goblin.Contracts.csproj" /></ItemGroup></Project>')
+              $output = dotnet test Goblin.slnx --no-build --no-restore --configuration Release 2>&1 | Out-String
+              if ($LASTEXITCODE -eq 0 -or $output -notmatch 'Goblin.Contracts -> Goblin.Contracts is forbidden') {
+                throw ('Architecture violation did not produce the expected failing test: ' + $output)
+              }
+              Write-Output 'Confirmed: architecture test rejects an actual forbidden project reference.'
+            } finally {
+              [IO.File]::WriteAllBytes($project, $originalProject)
+            }
+
+            $lock = Join-Path $probe 'tests/Goblin.Architecture.Tests/packages.lock.json'
+            $originalLock = [IO.File]::ReadAllBytes($lock)
+            try {
+              $data = Get-Content -LiteralPath $lock -Raw | ConvertFrom-Json
+              $data.dependencies.'net10.0'.'xunit.v3.mtp-off'.requested = '[0.0.0]'
+              [IO.File]::WriteAllText($lock, ($data | ConvertTo-Json -Depth 30))
+              # Force validation instead of trusting an incremental no-op restore cache.
+              $output = dotnet restore Goblin.slnx --locked-mode --force 2>&1 | Out-String
+              if ($LASTEXITCODE -eq 0 -or $output -notmatch 'NU1004') {
+                throw ('Tampered lock did not produce the expected locked-mode error: ' + $output)
+              }
+              Write-Output 'Confirmed: locked restore rejects a tampered dependency lock.'
+            } finally {
+              [IO.File]::WriteAllBytes($lock, $originalLock)
+            }
+
+            dotnet restore Goblin.slnx --locked-mode
+            if ($LASTEXITCODE -ne 0) { throw 'Restore after removing probes failed' }
+            dotnet test Goblin.slnx --no-build --no-restore --configuration Release
+            if ($LASTEXITCODE -ne 0) { throw 'Tests after removing probes failed' }
+          } finally {
+            Pop-Location
+          }
