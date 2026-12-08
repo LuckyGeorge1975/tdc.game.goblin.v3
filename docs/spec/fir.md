@@ -36,13 +36,14 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-FIR-002 · Reichweite und Sicht als Voraussetzung (CORE)
 - **Profil:** CORE.
-- **Beschreibung:** Ein Ziel ist angreifbar, wenn die Hexdistanz Schütze→Ziel höchstens gleich der Reichweite des Schützen ist **und** Sichtlinie besteht (Modell je Profil, siehe `los.md`). Es gibt keine Mindestreichweite; Reichweite 0 erlaubt kein Ziel. Die Prüfung ist für beide Teams gleich.
+- **Beschreibung:** Ein Ziel ist angreifbar, wenn die Hexdistanz Schütze→Ziel höchstens gleich der Reichweite des Schützen ist **und** Sichtlinie besteht (Modell je Profil, siehe `los.md`). Es gibt keine Mindestreichweite. Die Prüfung ist für beide Teams gleich. Reichweite 0 wird **nicht** gesondert behandelt: Der Dispatcher prüft nur `Distanz > Reichweite`; ein Ziel im selben Feld (Distanz 0) wird daher von `Fire` akzeptiert (siehe Abweichung).
 - **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `game-core.mjs:240` (`hexDistance(unit,target) > unit.range || !hasLineOfSight(...)`).
 - **Beleg:** T-CORE `core-phase.test.mjs:133-145` (Reichweite, Sicht und legales Feuer sind getrennte Mengen); `core-actions.test.mjs:76-89` (Query und Dispatch stimmen bei blockierter Sicht überein). Das Fehlen einer Mindestreichweite ist nur Codebeleg (kein Test dazu gelesen).
 - **Soll (bestätigt, #20, 08.12.2026):** Reichweite wird in Hexschritten gemessen; keine zusätzliche Mindestreichweite. Bei Reichweite 0 gibt es unter den derzeitigen Belegungs- und Zielregeln kein gegnerisches Ziel im selben Feld; das ist keine zusätzliche Feuerregel. Bei späterer Zulassung gemischten Stackings ist diese Annahme neu zu prüfen (FIR-D2).
 - **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §7.02 (Reichweite = maximale Hexzahl); eine Mindestreichweite ist in der PDF nicht gefunden. Einschränkung der Annahme: Gegner im selben Feld entstehen bei O.G.R.E. auch durch Ramm, Überrennen und Absitzen (§6.01.2, §6.08.1, §5.02.1), nicht nur durch Stacking. **Sichtlinie:** §7.02 nennt für Angriffe keine Sichtbeschränkung (Ausnahme Laser, §12.02).
-- **Abweichung Ist ↔ Soll:** Die Ist-Prüfung verlangt Sichtlinie (s. o.). Die bestätigte Aussage trennt LoS nur vom effektiven D-Wert (DMG-D2) und entscheidet nicht, ob LoS Feuervoraussetzung bleibt.
+- **Abweichung Ist ↔ Soll (Reichweite 0, eigene Quellcode-Probe, Codex-Befund A3):** Die Soll-Annahme „bei Reichweite 0 gibt es kein Ziel im selben Feld“ ist im Ist **nicht** durchgesetzt: `createGame` lehnt gleiche Koordinaten verschiedener Einheiten nicht ab; `Fire` akzeptiert Distanz 0 (der Dispatcher prüft nur `dist > range`); `queryAreas` schließt Distanz 0 aus der Zielmenge aus, `queryActions` meldet dann `NO_ATTACKABLE_TARGET`, `queryCommand(Fire)` meldet dennoch `available: true`. Das ist eine Ist-Abweichung (Query ≠ Dispatch), getrennt von der Frage K9 (Ramm/Überrennen/Absitzen); sie ist **kein** Soll.
+- **Abweichung Ist ↔ Soll (Sicht):** Die Ist-Prüfung verlangt Sichtlinie (s. o.). Die bestätigte Aussage trennt LoS nur vom effektiven D-Wert (DMG-D2) und entscheidet nicht, ob LoS Feuervoraussetzung bleibt.
 - **Offen (Soll):** Bleibt Sichtlinie Voraussetzung für Feuer (GOBLIN-Erweiterung gegenüber O.G.R.E.)? — LOS-D1 (K5). Gilt die Annahme zu Reichweite 0 auch bei Ramm/Überrennen/Absitzen? — K9.
 
 ### R-FIR-003 · Ein Schuss je Einheit und Feuerphase; Phasenbindung (CORE)
@@ -58,24 +59,24 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-FIR-004 · Zielwahl: nur Feindeinheiten, deaktivierte Ziele zulässig (CORE)
 - **Profil:** CORE.
-- **Beschreibung:** Ziel muss existieren, `hp > 0` haben und zum **anderen** Team gehören. Das Feuer auf eigene Einheiten ist im Grundschuss ausgeschlossen. Ein deaktiviertes Ziel bleibt zulässig (die Prüfung enthält keinen Deaktivierungstest). Eingeschiffte Ziele werden von der Fire-Prüfung nicht ausgeschlossen; weil `Load`/`Unload` im CORE ohnehin `UNSUPPORTED_COMMAND` sind (`game-core.mjs:151`), ist dieser Fall im CORE nicht erreichbar (Lücke nur für Szenarien mit vorbelegtem `embarkedOn`, nicht geprüft).
+- **Beschreibung:** Ziel muss existieren, `hp > 0` haben und zum **anderen** Team gehören. Das Feuer auf eigene Einheiten ist im Grundschuss ausgeschlossen. Ein deaktiviertes Ziel bleibt zulässig (die Prüfung enthält keinen Deaktivierungstest). Eingeschiffte Ziele: `Load`/`Unload` sind im CORE `UNSUPPORTED_COMMAND` (`game-core.mjs:151`), aber `createGame` akzeptiert vorbelegtes `embarkedOn`. Der Fall ist damit **erreichbar**: `queryAreas`/`queryActions` filtern Passagiere aus den angebotenen Zielen, `queryCommand(Fire)` und `dispatch` akzeptieren sie dagegen (Query ≠ Dispatch). Codex-Probe (Seed 1): Schütze (0,0) Reichweite 2, Passagier und Träger bei (1,0) → angeboten nur der Träger, direktes `Fire` auf den Passagier ergibt `ShotResolved` NE, Wurf 0.
 - **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
-- **Herkunft:** `game-core.mjs:238-239`, `:151`.
+- **Herkunft:** `game-core.mjs:238-239`, `:151`; Abfragefilter in `queryAreas`/`queryActions`; eigene Quellcode-Probe und Codex-Probe (Seed 1), nicht Teil der Testsuite.
 - **Beleg:** T-CORE `core-phase.test.mjs:120-131` (ein bereits deaktiviertes Fahrzeug wird erneut getroffen und zerstört; das setzt ein zulässiges Ziel voraus, siehe R-DMG-006). Rest nur Codebeleg.
 - **Soll (bestätigt, #20, 08.12.2026):** Deaktivierte gegnerische Einheiten bleiben direkt beschießbare Ziele. Eigene Einheiten sind keine zulässigen direkten Ziele; mögliche Kollateraltreffer durch Spillover oder andere Flächenwirkungen richten sich nach den jeweiligen Wirkungsregeln. Transportierte Einheiten sind nicht pauschal immun; für Angriffe auf Transporter und Passagiere gilt grundsätzlich das O.G.R.E.-Muster (Fahrzeug-Passagier-Kombination, Schaden nach Transportregeln). Transportdetails gehören in den Transportkatalog und werden nicht ohne Beleg verallgemeinert (FIR-D4).
 - **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §7.03 (deaktivierte Einheiten verteidigen weiter), §7.11 (zweites D zerstört), §7.12/§7.12.2 (Spillover trifft auch eigene Einheiten, nur bei Stacking), §5.11.2 (Fahrzeug und Passagiere: ein Wurf, getrennte Quoten).
-- **Abweichung Ist ↔ Soll:** Der Ist-CORE schließt eingeschiffte Ziele im generischen `Fire` nicht aus (im CORE nicht erreichbar, siehe oben); das bestätigte Soll („nicht pauschal immun“) ist damit offen gegenüber dem Ist.
+- **Abweichung Ist ↔ Soll:** Der Ist-CORE schließt eingeschiffte Ziele im Dispatch nicht aus, die Abfrage filtert sie aber (Ist-Abweichung Query ↔ Dispatch, Codex-Befund A2). Das bestätigte Soll („nicht pauschal immun“) ist damit offen; welche Seite gilt, ist Teil des Transportkatalogs (#24).
 - **Offen (Soll):** Transportdetails (Kapazität, Ein-/Aussteigen, Passagierfeuer, Zielbarkeit, Schadensfolgen) — Issue #24; Kollateral/Flächenwirkung — abhängig von Stacking- und Waffenentscheidung.
 
 ### R-FIR-005 · Abfrage und Ausführung stimmen überein (CORE)
 - **Profil:** CORE.
-- **Beschreibung:** Die Menge der in der Abfrage gebotenen Ziele (`fire.targetIds`) ist identisch mit `attackableTargets` aus `queryAreas`. Gibt es keines, nennt die Abfrage `NO_ATTACKABLE_TARGET`; außerhalb der Feuerphase `WRONG_PHASE`; nach dem Schuss `ACTION_SPENT`. Bei erfolgreicher Vorprüfung wird jedes angebotene Ziel von `dispatch` akzeptiert (nur Codebeleg, s. u.).
+- **Beschreibung:** Es sind drei Ebenen zu trennen: (a) die geometrische Vorschau (`queryAreas.attackableTargets`: Reichweite/Sicht, ohne Spielende-/Phasenstatus), (b) die angebotenen legalen Ziele (`queryActions` `fire.targetIds`) und (c) die konkrete Befehlsprüfung (`queryCommand`/`dispatch`). Im Normalfall ist (b) gleich (a); die Abfrage ist aber **keine** vollständige Vorhersage von (c) (Abweichungen: Spielende, Reichweite 0, eingeschiffte Ziele; s. R-FIR-002/004). Gibt es keines, nennt die Abfrage `NO_ATTACKABLE_TARGET`; außerhalb der Feuerphase `WRONG_PHASE`; nach dem Schuss `ACTION_SPENT`. Ob jedes angebotene Ziel von `dispatch` akzeptiert wird, ist nicht durch Tests belegt (nur Codebeleg).
 - **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `game-core.mjs` `queryActions`/`queryAreas` (Zeilen ca. 250-330, nicht vollständig gelesen).
 - **Beleg:** T-CORE `core-actions.test.mjs:37-62` (`WRONG_PHASE`, `NO_ATTACKABLE_TARGET`, `targetIds == attackableTargets`, `ACTION_SPENT`) und `:12-34` (einzelne Abfrage-/Dispatch-Vergleiche). Eine Prüfung, dass **jedes** angebotene Feuerziel akzeptiert wird, wurde nicht gefunden (`core-phase.test.mjs:146-` tut das nur für Bewegungsziele). **Einschränkung:** Die Gleichheit gilt nur bei erfolgreicher Vorprüfung. Nach Spielende leert `queryActions` die `targetIds` (`GAME_ENDED`, `game-core.mjs:330-331`), `queryAreas.attackableTargets` berücksichtigt den Spielendestatus nicht; andere eigene Schützen können nach einem siegbringenden Schuss also noch `attackableTargets` haben, obwohl kein Befehl mehr zulässig ist.
 - **Soll (bestätigt, #20, 08.12.2026):** Die Zulässigkeitsabfrage ist ein eigener Query-Vertrag, getrennt vom Fire-Auftrag. `Fire` prüft die Zulässigkeit bei der Ausführung erneut; eine vorherige Abfrage garantiert nicht, dass die Aktion später noch zulässig ist (FIR-D1).
 - **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): kein Beleg (Softwarevertrag).
-- **Abweichung Ist ↔ Soll:** Der Ist-Befund (`queryAreas` und `queryActions` unterscheiden sich nach Spielende) ist mit dem Soll vereinbar, weil keine Gleichheit zugesichert wird.
+- **Abweichung Ist ↔ Soll:** Das Soll sichert keine Gleichheit zwischen Abfrage und Ausführung zu. Die Ist-Unterschiede (Spielende; Reichweite 0: Query bietet kein Ziel, `Fire` akzeptiert es; eingeschiffte Ziele: Query filtert, `Fire` akzeptiert) sind **Ist-Abweichungen**, nicht vom Soll gedeckte Ausnahmen; ob sie behoben oder als Soll festgeschrieben werden, ist offen.
 - **Offen (Soll):** Struktur der Abfrageergebnisse und Fehlergründe im Vertrag (`contracts.md` §5, `QueryAsync`). — FIR-D1 (Rest).
 
 ### R-FIR-006 · Eigener Grundschuss löst Sieg-/Niederlagenprüfung aus (CORE)
@@ -88,7 +89,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ### R-FIR-007 · Klassischer Grundschuss des Spielers (`attack`)
 - **Profil:** LEGACY `FIELD_TEST_LEGACY_v1` (Wrapper-Kette beachten, siehe §3).
-- **Beschreibung:** In der klassischen Variante prüft der zuletzt auf `attack` gesetzte Grundwrapper in dieser Reihenfolge: (1) Schütze deaktiviert → Meldung „IST DEAKTIVIERT“, kein Schuss; (2) Ziel im Team `enemy` und keine Sichtlinie → „SICHTLINIE BLOCKIERT“; (3) Spielerschütze: nicht in Phase `fire` oder bereits `fired` → Meldung. Dann: `acted = true`, bei Spielerschütze `fired = true`, Auflösung über `combatOutcome` (DMG), Protokolleintrag mit Ergebnis und Verhältnis, anschließend Siegprüfung und gegebenenfalls Phasenautomatik. Eine Reichweiten- oder Teamprüfung des Ziels erfolgt **in dieser Funktion nicht**; sie liegt in der Zielauswahl der Bedienung (dort nicht gelesen) — **unbelegt**.
+- **Beschreibung:** In der klassischen Variante prüft der zuletzt auf `attack` gesetzte Grundwrapper in dieser Reihenfolge: (1) Schütze deaktiviert → Meldung „IST DEAKTIVIERT“, kein Schuss; (2) Ziel im Team `enemy` und keine Sichtlinie → „SICHTLINIE BLOCKIERT“; (3) Spielerschütze: nicht in Phase `fire` oder bereits `fired` → Meldung. Dann: `acted = true`, bei Spielerschütze `fired = true`, Auflösung über `combatOutcome` (DMG), Protokolleintrag mit Ergebnis und Verhältnis, anschließend Siegprüfung und gegebenenfalls Phasenautomatik. Eine Reichweiten- oder Teamprüfung des Ziels erfolgt **in dieser Funktion nicht**. Sie liegt in der Zielauswahl der Bedienung: `weaponTargetAllowed` (`game.js:249`) ruft `canSelectedWeaponTarget`, das von `siegebreaker-weapons.js:29`, `catalog-base-runtime.js:99`, `siege-pilot-runtime.js:51`, `artillery-pilot-runtime.js:61` überschrieben wird, und wird in `handleUnitClick` (`game.js:277`, `ui-v2.js:284`) vor dem Aufruf von `attack` genutzt. Die vollständige Zielfreigabe im klassischen Pfad ist **nicht** durchgängig belegt (Akzeptanzlücke; offen).
 - **Status:** Ist-Kandidat. Soll-Aussage bestätigt (Auftraggeber, #20, 08.12.2026); die Regel ist nicht freigegeben.
 - **Herkunft:** `combat-feedback.js:56-75` (`attack`), @ `ce3f599`; überlagert `game.js:284/540`.
 - **Beleg:** nur Codebeleg. Kein Alttest für diesen Pfad gelesen.
@@ -125,7 +126,27 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ## 3. Vorbehalt Wrapper-Kette (LEGACY)
 
-`attack` und `enemyFire` werden im Altspiel von mehreren später geladenen Skripten umhüllt. Im Quellcode gefundene Überschreibungen: `combat-feedback.js:56,95` (Grundwrapper), `ogre-runtime.js:58` (`enemyFire`), `siegebreaker-weapons.js:41` (greift nur, wenn die Einheit einen Waffenzustand hat, sonst Weitergabe), `strategic-missile.js:31` (nur Träger), `legacy-presentation.js:86-101` (Darstellung; ruft die Basis genau einmal), `catalog-base-runtime.js:100,102,103,109`, `catalog-specialists-runtime.js:64,81,217`, `catalog-full-runtime.js:928`, `artillery-pilot-runtime.js:76`, `siege-pilot-runtime.js:73`, `training-runtime.js:117`. Zusätzlich speichert `command-history.js:109-122` (geladen über `index.html:295`) im geladenen LEGACY-Pfad die Spielerwürfe: Nach Rückgängig und erneutem Schuss wird derselbe Wurf aus dem Cache wiederverwendet (kein neuer Zufallsaufruf; nur bei Spielerphase und ohne Missionsquelle des Vollkatalogs), mit Cursor-Rücksetzung; Einzelheiten zum Phasenabschluss nicht gelesen. Die Wiederholbarkeit ergibt sich dort also nicht allein aus `Math.random` (siehe `dmg.md` R-DMG-003). Welche davon im Profil `FIELD_TEST_LEGACY_v1` tatsächlich greifen (`active()`-Bedingungen), wurde **nicht** je Wrapper bestätigt; die Beschreibungen R-FIR-007/008 gelten für den Grundwrapper, wenn kein Spezialwrapper greift.
+`attack` und `enemyFire` werden im Altspiel von mehreren später geladenen Skripten umhüllt (Ladereihenfolge `index.html:265-297`: `game.js`, `ogre-runtime`, `combat-feedback`, `siegebreaker-weapons`, `strategic-missile`, `siege-pilot-runtime`, `artillery-pilot-runtime`, `catalog-base-runtime`, `catalog-specialists-runtime`, `catalog-full-runtime`, später `command-history.js:295`-Bereich, `legacy-presentation.js:294`). Je Profil `FIELD_TEST_LEGACY_v1` (eigene Quellcodelesung, `active()`-Gates):
+
+| Wrapper | Zeile | Greift im LEGACY-Profil? |
+|---|---|---|
+| `combat-feedback.js` (`attack`, `enemyFire`) | 56, 95 | ja (Grundwrapper) |
+| `ogre-runtime.js` (`enemyFire`) | 58 | nur für Einheit mit Id `ogre` (`ensureState`) |
+| `siegebreaker-weapons.js` (`attack`) | 41 | Weitergabe, wenn `unit.ogreSystems` fehlt |
+| `strategic-missile.js` (`attack`) | 31 | nur Träger mit `strategicMissile === true` |
+| `siege-pilot-/artillery-pilot-runtime.js` | 73 / 76 | nur ihre Szenarien/Einheiten |
+| `catalog-base-runtime.js` | 100-109 | `active()` ist für dieses Profil falsch |
+| `catalog-specialists-runtime.js` | 64, 81, 217 | `active()` verlangt `CATALOG_SPECIALISTS_v1`/Vollprofil |
+| `catalog-full-runtime.js` | 928 | nur Vollprofil |
+| `training-runtime.js` | 90, 117 | nur Trainingsmodus |
+| `legacy-presentation.js` | 86-101 | immer; erfasst Ergebnis, ruft Basis genau einmal |
+| `command-history.js` (`combatOutcome`) | 109-122 | immer (siehe Cache) |
+
+Damit gilt für `FIELD_TEST_LEGACY_v1` in der Regel der Grundwrapper; Sonderfälle (Ogre-Einheit, Träger, Piloten) sind **nicht** erfasst. Die Spalte „Greift“ beruht auf Quellcodelesung der Gates, nicht auf Tests.
+
+**Würfel-Cache (`command-history.js`):** `combatOutcome` ersetzt `Math.random` im Spielerzug (nicht bei Vollprofil-Missionszufall, `:109-113`) durch einen Cache `phaseRolls` mit Cursor `phaseRollCursor` (`:6`, `:114-115`). Der Befehlssnapshot speichert `rollCursor` (`:30`), Rückgängig stellt den Cursor wieder her (`:94`); der erneute Schuss nutzt daher denselben Wurf. `clearPhaseCommands` leert Cache und Cursor (`:16-23`) und wird über `commitPhaseBefore` (`:157-166`) vor `setTurnPhase`, `enemyTurn` und `finish` aufgerufen. Die Wiederholbarkeit beruht dort also nicht allein auf `Math.random` (siehe `dmg.md` R-DMG-003, R-DMG-011).
+
+**Zielauswahl (Bedienung):** siehe R-FIR-007; Akzeptanz des klassischen Zielpfads bleibt als Lücke offen.
 
 ## 4. Randfälle
 
