@@ -8,17 +8,19 @@ Auftrag: [CONTRACT-1 / Issue #17](https://github.com/LuckyGeorge1975/tdc.game.go
 Abhängigkeiten und CT-/FT-Prüffälle. Dieser Text beschreibt die Vertragsfamilien; der Kandidat konkretisiert ihre
 Semantik, ohne fehlende Spielentscheidungen als bestätigt auszugeben.
 
-C1-DRAFT-2 führt die bestätigten FIR-/DMG-Aussagen aus [Issue #20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20)
+C1-DRAFT-3 führt die bestätigten FIR-/DMG-Aussagen aus [Issue #20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20)
 und die [Nutzerwahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603) fort: PCG32 mit festgelegtem Seed-/Stream-Verfahren,
 keine Zufallsziehung bei den benannten automatischen Kampfergebnissen und freie Sichtlinie für direktes Feuer.
 Die technischen Daten-/Ereignisformen bleiben Vorschläge; kein Name oder Feld wird durch diesen Text produktiv eingefroren.
-Das Entscheidungsregister wird in diesem Teil-PR wegen des parallelen CI-PRs #27 nicht gleichzeitig bearbeitet.
+PR #28 ist integriert und der gezielte P2-Nachtrag auf Head `349a7d5` nachgeprüft; Quellen und Prüfgrenze stehen
+im Baseline-Kandidaten. Bestätigte Beschlüsse sind in [decisions.md](decisions.md) nachgeführt (B-22…B-25);
+verbleibende Auswahl und technisches Review sind dort und in Issue #17 getrennt benannt.
 
 ## 0. Baseline und Reihenfolge
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (jetzt C1-DRAFT-2) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
+| Entwurf (jetzt C1-DRAFT-3) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsprüfung und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und konkret freigegebene Implementierungspakete gegen genau diese Baseline |
 | Konformität nachgewiesen | Fakes und echte Implementierungen erfüllen die vereinbarten Vertragstests | Freigabe weiterer Konsumenten-/Integrationspakete nach ihren Kriterien |
 
@@ -31,9 +33,10 @@ Gemeinsame Schnittstellen ändert/integriert Codex. Vorschläge anderer Bearbeit
 Eine freigegebene Baseline wird nicht beiläufig erweitert: Änderung mit Folgenabschätzung, betroffenen Konsumenten,
 neuer Version und Freigabe; Migration als zusammenhängender PR. Gleichzeitige Pakete bleiben an ihre Baseline gebunden.
 Ein neuerer Entwurf überschreibt sie nicht. Die Beauftragung von CONTRACT-1 ist keine Antwort auf alle offenen Spielregeln.
-FIR/DMG liegen nach SPEC-C2 integriert vor; Claudes gezielte Nacharbeit zu #21/PR #28 und die klassische
-Zielfreigabe bleiben getrennt nachzuprüfen. Bestätigte Soll-Aussagen aus #20 und die neue Auswahl in #17 werden unten
-übernommen. Minimale UNT/WPN, konkrete Profilzusammensetzung und weitere benannte Fachdetails fehlen für den Freeze;
+FIR/DMG liegen einschließlich SPEC-C2-Nacharbeit #28 integriert vor. Die gezielte Nachprüfung hat den P2-Befund
+zur dokumentierten UI-v2-Zielfreigabe erledigt; Vollkatalog-/Spezialwaffenpfade wurden damit nicht insgesamt geprüft.
+Bestätigte Soll-Aussagen aus #20 und die Auswahl in #17 sind übernommen. Minimale UNT/WPN, konkrete Profilzusammensetzung
+und weitere benannte Fachdetails fehlen für den Freeze;
 die konkrete C#-Vertragsbaseline folgt deren Ableitung. Bereits erteilte Autorisierung bleibt gültig, ohne erneute Grundsatzfreigabe.
 
 ## 1. Assemblies und erlaubte direkte Projektreferenzen
