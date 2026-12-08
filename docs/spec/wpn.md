@@ -41,7 +41,8 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Soll (bestätigt, #20, 08.12.2026):** `D` wirkt nicht auf den Goblin; `X` gegen eine Waffe zerstört sie; Tread-Angriffe erfolgen nach der **bestätigten Sonderregel**; kein generischer Deaktivierungsstatus; X zerstört das angegriffene Ziel (Einheit oder Komponente) (DMG-D4).
 - ****O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel):** §7.13.1–§7.13.3 (Ogre-Waffen und Treads), Ogre-Tread-Ziel (Zahlen nicht übernommen).
 - **Abweichung Ist ↔ Soll:** keine belegt. **Hinweis:** Das Issue-Material (K10) nennt die Sonderregel „im Projekt nicht dokumentiert“. Der Altbestand dokumentiert sie als Ist (Datensatz `treadHit`: 1:1, Erfolg 5–6, Verlust Angriff bis zu den vorhandenen Treads); ob das die gemeinte „bestätigte Sonderregel“ ist, muss der Auftraggeber bestätigen.
-- **Offen (Soll):** Wortlaut/Herkunft der Sonderregel; Tread-Zahl und Werte je Systemeinheit (K10); RNG-Verbrauch bei Komponentenangriffen (nicht entschieden, `contract-baseline.md` C1-RNG gilt für die benannten automatischen Ergebnisse); Ereignisse für Waffen-/Tread-Verlust (DMG-D5, offen).
+- **Abweichung Ist ↔ bestätigtes Soll (RNG):** Für die ausdrücklich benannten automatischen CRT-Fälle gilt die Auftraggeberwahl aus [#17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603): keine Ziehung bei ≥5:1 → X (ebenso unter 1:2 → kein Effekt, positives A gegen D0 → X). Das Alt-Ist zieht dagegen den Wurf **vor** der automatischen Ergebniswahl (LEGACY `ogre-runtime.js:22-35`, Probe `iron-dust-system-probe.mjs:109-112`, FULL `catalog-specialists-runtime.js:64-69`). Das gilt auch für Komponentenangriffe mit CRT; der automatische Fall wird dort nicht erneut zur Wahl gestellt.
+- **Offen (Soll):** Wortlaut/Herkunft der Sonderregel und Auflösung/Reihenfolge des **Tread-Wurfs** (1:1, eigene Würfelabbildung; nicht von den automatischen CRT-Fällen abgedeckt); Tread-Zahl und Werte je Systemeinheit (K10); Ereignisse für Waffen-/Tread-Verlust (DMG-D5, technischer Entwurf).
 
 ### R-WPN-004 · Zielkomponente: Wahl und Priorität
 - **Profil:** LEGACY (Gegnerfeuer), CORE-Probe, FULL.
@@ -63,16 +64,17 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Abweichung Ist ↔ Soll:** keine belegt; der Siege Tank ist das einzige Ist-Beispiel für ein Zusammenfassen (`main-both`).
 - **Offen (Soll):** Übernahme in das erste Profil; Befehlsform (K6).
 
-### R-WPN-006 · Strategic Missile Carrier: freie Hexrakete (`hex-missile-v1`)
-- **Profil:** LEGACY (`strategic-missile.js`), FULL (`hex-missile-v1`).
-- **Beschreibung:** Eine Rakete je Szenario, Reichweite 8, Angriff 6 gegen das Zielfeld, 3 gegen Einheiten auf Nachbarfeldern (Radius 1); Eigenbeschuss ist möglich; Träger und Passagiere teilen den Wurf; im Datensatz zusätzlich: eigene Sichtlinie nötig (strenger Supercover), Reihenfolge Zentrum, Nachbarn (y, x), Einheitenkennung; die Opfermenge wird vor den Wirkungen festgelegt; jedes Opfer erhält einen Wurf, ein leeres Zielfeld verbraucht die Munition ohne Wurf; keine Geländeveränderung. Im Altcode (`attack`) wird je betroffener Einheit `combatOutcome` mit dem jeweiligen Angriffswert aufgerufen.
+### R-WPN-006 · Strategic Missile Carrier: klassischer Raketenwrapper und FULL-Hexfeuer
+- **Profil:** LEGACY klassisch (`strategic-missile.js`) und FULL (`catalog-full-runtime.js`) verhalten sich **verschieden**; der Datensatz `hex-missile-v1` beschreibt die FULL-Absicht.
+- **Beschreibung (LEGACY):** Der Träger (`strategicMissile === true`, Munition `missilesRemaining`) feuert in der Feuerphase auf eine **lebende gegnerische Einheit** in Reichweite und Sicht; ein leeres Feld kann den Befehl nicht auslösen. Betroffen sind alle lebenden, nicht eingeschifften Einheiten innerhalb Distanz 1 vom Einschlagfeld (Eigenbeschuss möglich); das Primärziel wird vorsortiert, es erhält Angriff 6, jede andere betroffene Einheit Angriff 3; je Einheit ein `combatOutcome` (`strategic-missile.js:31-45`). Eine Rakete je Szenario.
+- **Beschreibung (FULL):** `CatalogHexFire` (`catalog-full-runtime.js:728-765`): jedes gültige Feld im Spielfeld ist zulässig, **auch ohne Zielobjekt** (Reichweite 8, Sichtlinie, Träger `U13`, Munition 1, nicht eingeschifft, Phase `fire`). Die Fußspur ist das Zielfeld plus Nachbarfelder (nach y, dann x geordnet). Vor jeder Wirkung werden die Opfer und bei Systemeinheiten die automatische Komponente eingefroren; Reihenfolge: Zentrum, Nachbarn, Einheitenkennung; Angriff 6 im Zentrum, 3 auf Nachbarfeldern. Danach folgt die Wirkung je Opfer (`areaOutcome`) und erst dann die Siegprüfung. Die Munition wird auch bei leerem Einschlag verbraucht. Die Datensatzfelder `zeroVictimsRngRolls 0`, `rollsPerAboveGroundVictim 1`, `terrainDamage false` entsprechen dieser Absicht; ob die Laufzeit sie vollständig einhält, wurde nicht geprüft.
 - **Status:** Ist-Kandidat.
-- **Herkunft:** `strategic-missile.js:1-63`, Datensatz `definitions.missile.hex-missile-v1`, `units.U13`.
+- **Herkunft:** `strategic-missile.js:1-63`; `catalog-full-runtime.js:728-765`; Datensatz `definitions.missile.hex-missile-v1`, `units["strategic-missile-carrier"]` (U13).
 - **Beleg:** nur Code und Datensatz gelesen; Tests nicht gelesen.
 - **Soll (bestätigt, #20, 08.12.2026):** Kollateraltreffer durch Spillover oder andere Flächenwirkungen richten sich nach den jeweiligen Wirkungsregeln (FIR-D4).
-- ****O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel):** §7.12 (Spillover trifft auch eigene Einheiten); die Flächenrakete selbst ist eine G.O.B.L.I.N.-Erweiterung des Altbestands, **kein** Buchbeleg im gelesenen Umfang.
-- **Abweichung:** Der Datensatz beschreibt eine Würfelreihenfolge pro Opfer; der Altcode wirft über `combatOutcome` je Opfer (ob dieselbe Reihenfolge gilt, nicht verglichen).
-- **Offen (Soll):** Aufnahme in das erste Profil; Eigenbeschuss; Wurfreihenfolge und Zählung (C1-RNG), Ereignisse je Opfer (DMG-D5).
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §7.12 (Spillover trifft auch eigene Einheiten); die Flächenrakete ist eine G.O.B.L.I.N.-Erweiterung des Altbestands, kein Buchbeleg im gelesenen Umfang.
+- **Abweichung (Ist):** LEGACY (nur lebende Zielobjekte, Primärziel zuerst) und FULL (freies Hexfeld, geordnete eingefrorene Opferliste) weichen voneinander ab.
+- **Offen (Soll):** Aufnahme und Profil der Rakete im ersten Profil; Eigenbeschuss; Wurfreihenfolge und Zählung (C1-RNG), Ereignisse je Opfer (DMG-D5).
 
 ## 2. Randfälle
 
