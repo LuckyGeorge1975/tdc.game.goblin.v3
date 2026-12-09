@@ -1,4 +1,4 @@
-# Verträge (CONTRACT-1 · Entwurf v4)
+# Verträge (CONTRACT-1 · Entwurf v5)
 
 Stand: 2026-12-09. **Ausgearbeiteter Baseline-Kandidat zur Prüfung; kein produktiver Freeze und keine fachliche API-Implementierung.**
 Befehle, Events, Definitionen und Sichtbarkeit werden aus dem fachlich freigegebenen Spezifikationskern abgeleitet.
@@ -8,23 +8,27 @@ Auftrag: [CONTRACT-1 / Issue #17](https://github.com/LuckyGeorge1975/tdc.game.go
 Abhängigkeiten und CT-/FT-Prüffälle. Dieser Text beschreibt die Vertragsfamilien; der Kandidat konkretisiert ihre
 Semantik, ohne fehlende Spielentscheidungen als bestätigt auszugeben.
 
-C1-DRAFT-4 führt die bestätigten FIR-/DMG-Aussagen aus [Issue #20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20)
+C1-DRAFT-5 führt die bestätigten FIR-/DMG-Aussagen aus [Issue #20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20)
 und die [Nutzerwahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603) fort: PCG32 mit festgelegtem Seed-/Stream-Verfahren,
 keine Zufallsziehung bei den benannten automatischen Kampfergebnissen und freie Sichtlinie für direktes Feuer.
 Die technischen Daten-/Ereignisformen bleiben Vorschläge; kein Name oder Feld wird durch diesen Text produktiv eingefroren.
 PR #28 ist integriert und der gezielte P2-Nachtrag auf Head `349a7d5` nachgeprüft; Quellen und Prüfgrenze stehen
 im Baseline-Kandidaten. Bestätigte Beschlüsse sind in [decisions.md](decisions.md) nachgeführt (B-22…B-25);
 verbleibende Auswahl und technisches Review sind dort und in Issue #17 getrennt benannt.
-C1-DRAFT-4 konkretisiert [Erstprofil A](contract-baseline.md#konkrete-auswahlvorlage-erstprofil-a):
+C1-DRAFT-5 konkretisiert [Erstprofil A](contract-baseline.md#konkrete-auswahlvorlage-erstprofil-a):
 fünf belegte Einheitentypen, Waffen-/Bewegungsrechte, Terrain-/Erholungs-/Zielvorschläge, Beispielmission und
 acht erwartete Abnahmefälle. PA-01…PA-07 sind eine Auswahlvorlage, keine bereits bestätigte Regelmenge.
 SPEC-F #32 ist als Ist-Quelle integriert; Transport ist dadurch nicht automatisch Teil dieses Erstprofils.
+Die Profil-A-Auswahl ist zurückgestellt; sie ist keine Voraussetzung für die vollständige Vertragsausarbeitung.
+C1-DRAFT-5 ergänzt den [vollständigen Abdeckungsplan](contract-baseline.md#vollständigkeitsziel-und-verhältnis-zum-ersten-spielprofil)
+einschließlich IF-11 sowie geschlossene Ergebnis-/Fehlerformen. Vollständiger Entwurf, freigegebene Baseline und
+ausführbares Spielprofil sind verschiedene Ergebnisse; die erste kleine Typmenge begrenzt das Vertragsmodell nicht.
 
 ## 0. Baseline und Reihenfolge
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (jetzt C1-DRAFT-4) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
+| Entwurf (jetzt C1-DRAFT-5) | konkrete Empfehlungen und technische Semantik, fachliche Abhängigkeiten benannt | beauftragte Ausarbeitung/Review; noch kein Konsumentenstart und kein Ersatz fehlender Regeln durch generische Payloads |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsprüfung und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und konkret freigegebene Implementierungspakete gegen genau diese Baseline |
 | Konformität nachgewiesen | Fakes und echte Implementierungen erfüllen die vereinbarten Vertragstests | Freigabe weiterer Konsumenten-/Integrationspakete nach ihren Kriterien |
 
@@ -98,7 +102,7 @@ Informationsfelder sind weder 0 noch automatisch öffentlich. Host-Replayexport 
 
 ```text
 IRulesEngine:
-  CreateMatch(StartSnapshot, RngStart) -> MatchState
+  CreateMatch(StartSnapshot, RngStart) -> Created(MatchState) | StartRejected
   Apply(MatchState, actor, Command) -> Step | Rejection
   ApplySystem(MatchState, SystemCommand) -> Step | Rejection
   QueryAreas(MatchState, unit) -> getrennte Bewegungs-/Feuer-/LOS-/Zielabfragen
@@ -141,6 +145,9 @@ Wurfgruppen und Ergebnisse je betroffenem Empfänger. Ein globales Quotenband re
 eigenem effektivem D nicht. Ein geteilter Wurf ist eine gemeinsame Wurfgruppe; kein zusätzlicher Wurf je Empfänger.
 Automatik enthält einen benannten Grund und keinen erfundenen Würfelwert. Transporter-/Passagier- und Komponentenziele
 sind identifizierbar, ohne ihre noch fehlenden Regeln oder Werte festzulegen. Genaue Formen: Baseline-Kandidat §4.
+Dessen vollständiger Feldzuschnitt unterscheidet Unit-/Component-/TreadsTarget, CRT-/Tread-Auswertung und
+MapCell-/CarriedBy-Position sowie Waffen-/Werkzeug-/Buchtslots. Transportabsichten und Verlustfakten sind konkret
+benannt; Zahlen, Zulassung und Wirkungen bleiben fachlich auszuwählen. Kein universeller HP-/CRT-Vertrag für Treads.
 
 Vorgeschlagene geordnete Änderungsfakten sind UnitDisabled, InfantryReduced, WeaponDestroyed, TreadsLost und UnitDestroyed.
 AttackResolved beschreibt die Auflösung, die Folgeereignisse die tatsächlichen Änderungen. Ein Verbrauch/Schaden wird
@@ -188,13 +195,14 @@ Modelle haben Version, Eingabeschema und Digest; Bibliothek/Modellformat sind se
 ## 5. Session, Wiederaufnahme und Idempotenz
 
 ```text
-IGameSession.JoinAsync(request, ct) -> JoinResult (ContractVersion, Sitz-/Writerbindung, NextClientSeq, letzter Receipt)
-IGameSession.SubmitAsync(CommandEnvelope, ct) -> Accepted | Rejected | Stale | Conflict
-IGameSession.SubscribeAsync(afterCursor?, ct) -> Subscription
+IGameSession.JoinAsync(request, ct) -> Joined | RequestRefused | MatchUnavailable
+Joined = ContractVersion + erlaubte Sicht-/Writerinformation (Sitz-/Writerbindung, NextClientSeq, letzter Receipt)
+IGameSession.SubmitAsync(CommandEnvelope, ct) -> Accepted | Rejected | Stale | Conflict | OutOfOrder | RequestRefused | MatchUnavailable
+IGameSession.SubscribeAsync(afterCursor?, ct) -> Subscribed(Subscription) | RequestRefused | MatchUnavailable
 Subscription = optionaler InitialSnapshot + geordneter Update-Strom
 Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr + WriterResumeInfo (nur berechtigt)
 CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
-IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected
+IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected | RequestRefused | MatchUnavailable
 QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas(unit) | LegalActions(unit?) | ValidateAttack(contributions, target))
 QueryResult = StateVersion + ViewHash + sitzgefilterte Variante (AreasResult | LegalActionsResult | AttackLegality)
 ```
@@ -205,6 +213,11 @@ Regelschritte versioniert. Cursor = sitzgebundene StreamEpoch plus Position; Zä
 uint64-Dezimalstrings. Flüchtige Uhranzeigen dürfen die
 Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen keinen dauerhaften Spielzustand.
 Sequenz-/Receipt-/Abbruchdetails: [Baseline-Kandidat, Abschnitt 5](contract-baseline.md#session-wiederaufnahme-und-idempotenz).
+[Geschlossene Ergebnisse und Fehlerkatalog](contract-baseline.md#geschlossene-ergebnisse-und-fehlerkatalog-zur-prüfung)
+konkretisieren die technische Ausarbeitung. OutOfOrder, RequestRefused und MatchUnavailable waren semantisch bereits
+benannt und werden in der Signaturskizze nicht mehr unterschlagen. Accepted/Rejected/Stale sind gespeicherte Receipts;
+die übrigen Submit-Antworten verbrauchen keine neue autorisierte ClientSeq. Technische Ausnahmen/Transportabbruch sind
+keine fachlichen Rejected-Ergebnisse.
 
 - Atomarer Start ohne Cursor: Snapshot mit Cursor C plus anschließend lückenlose Updates nach C. Mit gültigem Cursor:
   Wiederholung danach; außerhalb des Fensters: neuer Snapshot plus anschließender Strom. Snapshot, Anmeldung und
@@ -346,7 +359,7 @@ produktive Teilbaselines benötigen benannten Umfang und dürfen keine offene Ab
 Abstrakte Tests laufen später gegen Fake und echte Implementierung. Ihre bloße Existenz beweist nicht die fachliche
 Korrektheit des Fakes; Erwartungswerte stammen aus der freigegebenen Baseline.
 
-Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-34 mit Vorbedingungen und erwarteten
+Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-35 mit Vorbedingungen und erwarteten
 Ergebnissen formuliert; fachliche Fälle FT-01 bis FT-13 bleiben bis zur jeweiligen Sollauswahl bedingt.
 Das ist kein behaupteter Testlauf und noch keine Fake-/Rules-Implementierung. BOOT-0s fünf Architekturtests prüfen
 andere Eigenschaften. Beide Nachweisarten bleiben in der Übergabe getrennt.

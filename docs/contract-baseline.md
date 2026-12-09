@@ -1,7 +1,7 @@
 # CONTRACT-1 · Baseline-Kandidat und fachliche Entscheidungen
 
 Stand: 2026-12-09. Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
-**Ausarbeitungsstand C1-DRAFT-4; keine produktive Vertragsbaseline.**
+**Ausarbeitungsstand C1-DRAFT-5; keine produktive Vertragsbaseline.**
 Die Ausarbeitung ist beauftragt. Fachliche Zustimmung, unabhängiges Review und Konformitätsnachweise haben eigene Status.
 Dieser Kandidat enthält konkrete Vorschläge und die unten ausdrücklich bestätigte fachliche Teilwahl;
 er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
@@ -373,6 +373,44 @@ Der gesamte Abschnitt bleibt Vorschlag, bis die Auswahl mit Beleg in Issue #17 d
 | IF-06 Simulation | Eigenes sichtbasiertes Modell, eigener Suchseed | C1-VIS/O-3, Zufallsübergänge und zulässige Annahmen; keine echte RNG-Zukunft |
 | IF-07 Content/Replay | Versions-/Digestprüfung und geschlossene Eingaben | Effektive Definitionen, Mission/Profil, Kanonisierungs- und Orakelabnahme |
 | IF-08 Uhr | Hostzuständigkeit, monotone Zeit, serielle Annahme | Bei Uhrbetrieb C1-CLOCK/O-4; ohne Uhr kein Timeout-Soll erfinden |
+| IF-11 Hostfähigkeiten | Plattform-/Ressourcenmerkmale zur Profilzulassung, keine Threadpflicht | konkreter Fähigkeitssatz, Modell-/Profilkompatibilität und begründete Ablehnung; Messnachweise folgen STACK/AI |
+
+### Vollständigkeitsziel und Verhältnis zum ersten Spielprofil
+
+Die Nutzer-Rückfrage vom 09.12.2026 zur vollständigen Vertragsbaseline ist in
+[Issue #17 dokumentiert](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7546590422).
+Sie wählt **nicht** PA-01…PA-07. Profil A bleibt ein optionaler ausführbarer Prüf-/Implementierungsumfang; seine
+Auswahl ist keine Voraussetzung dafür, den gemeinsamen Vertragsentwurf vollständig auszuarbeiten. Eine kleine
+Aufstellung darf insbesondere nicht zum generischen HP-Modell oder zum globalen Einmalfeuern für alle Einheiten führen.
+
+**Vollständig** bedeutet einen benannten Zielumfang über alle benötigten Vertragsfamilien, mit geschlossenen Datenformen,
+belegter Semantik, Regeln für nicht unterstützte Varianten und zugeordneten Prüffällen. Es bedeutet weder „alle 26
+Alt-Typen ungeprüft übernehmen“ noch „jede denkbare künftige Erweiterung vorweg implementieren“. Der folgende
+Abdeckungsplan ist ein **Entwurf**, keine Aufnahme aller offenen Fähigkeiten in ein freigegebenes Spielprofil.
+
+| Bereich | Im vollständigen Entwurf zu schließen | Konkreter Rest vor Freeze dieses Bereichs |
+|---|---|---|
+| Typen, Instanzen, Fähigkeiten (IF-01/02) | getrennte Definition/Instanz; ID je nutzbarer Waffeninstanz, aktueller Truppzustand, Komponenten-/Treadzustand statt universeller HP | UNT-D1…D4, WPN-D1…D4: ausgewählte Werte/Modelle, Kombinationszulassung und Komponentenzerstörung |
+| Bewegung, Terrain, Belegung (IF-01/02/03) | explizite Budgets je Phase, GEV-Zulassung, Pfad, Kostenmodus, Feldmenge, wirksames D und Blocker | MOV-/TER-/LOS-Auswahl einschließlich Durchziehen/Stacking und ursachenbezogener Geländeeffekte; Profil A ist nur eine konkrete Option |
+| Direkter Angriff, Ressourcen, Schaden (IF-02/03) | Attack mit Beiträgen und benanntem Ziel; gemeinsam aufgelöster Angriff, Wurfgruppen, automatische Ergebnisse und reale Änderungsfakten | konkrete Waffenrechte, Verbrauch, erlaubte Zusammenfassung, Tread-Sonderregel/WPN-D2 und Erholung je enthaltener Ursache |
+| Transport (IF-01/02/03) | Träger-/Passagier-/Buchtbezug, typisierte Ein-/Aussteigeabsicht, gemeinsame Angriffsauswertung mit Ergebnissen je betroffenem Teil | TRP-D1…D6: Kapazitäten/Kosten, Positionen, Aktionsverbrauch, Feuer, Deckung und Überlebens-/Verlustfolgen; klassisch/Katalog/Forge nicht verschmelzen |
+| Weitere regelwirksame Fähigkeiten (IF-01/02/03) | je aufgenommenem Verhalten eigene Definition, Command-/Query-/Eventvarianten und stabile Nichtunterstützungsantwort | Artillerie/Spotter, Hexrakete/Fläche, Rammen/Überrennen, Engineering und Wracks benötigen abgegrenzte Soll-Spezifikation; bestehende capabilities sind keine Freigabe |
+| Mission, Ziel, deklarative Ereignisse (IF-01/02/07) | normalisierter Start, Zielzustand/Abschluss, begrenzte typisierte Bedingungen/Aktionen statt Skripttext | Rollen/Kernzahl/Gleichzeitigkeit, Zielprüfzeitpunkt und Triggerkatalog samt Reihenfolge; keine beliebige JSON-/Skriptlücke |
+| Sicht und Projektion (IF-02/03/06) | öffentliche Sicht von Autorität/RNG trennen; erlaubte Fakten, Ereignisse und Fehler für einen gebundenen Sitz | offenes Anfangsprofil ist bestätigt; verdeckte Profile, Erinnerungswissen und indirekte Versions-/Querylecks bleiben O-2/O-3 |
+| Session, Queries, Wire (IF-04) | atomarer Snapshot/Stream, Retry-/Sequenz-/Writerwechsel, geschlossene Ergebnisse, konkrete Angriffsprüfung getrennt von Vorschau | unabhängiges C1-OPEN-08-Review, genaue Feld-/Diskriminatorformen und Serialisierung; Grenzwerte explizite Hostkonfiguration |
+| Agent und Simulation (IF-05/06) | kooperative Schritte, Planbindung, sichtbasierter Simulator mit eigenem Suchseed, Strategiereferenzen als Daten | Fallback, Simulationsannahmen/Diagnosen und Budgetformen; keine Wahl einer KI-Bibliothek oder Trainingsplattform als Nebenwirkung |
+| Content, Editor, Save/Replay (IF-07) | gemeinsame Validatoren für Loader und Rules-Start, geschlossener Snapshot, vollständiger aktueller RNG-Stand, kanonische Bytes/Versionen/Checkpoints | gewählte Definitionen und Trigger, konkrete Import-/Startfehler und Referenzorakel; Assets/UI-Templates sind keine Regelwerte |
+| Hostuhr und Zeitspiel (IF-08) | hostinterne Zeitursache, monotone Zeitquelle, TurnToken, serielle Grenzordnung; lokale und entfernte Session mit gleicher Semantik | Zeitkonto/Timeout-/Pause-/Disconnect-Policy aus O-4; Uhr vorsehen heißt nicht ungeklärte Timeoutwirkung einfrieren |
+| Hostfähigkeiten / Browser (IF-11) | Fähigkeitssatz zur Profilzulassung, Ressourcen-/Modellkompatibilität, keine Threadpflicht im gemeinsamen Vertrag | konkrete Fähigkeits-/Fehlerformen und späterer Messnachweis; Browser bis Mittel/optional Trainiert, Editor, Mensch–KI und KI–KI bleiben erhalten |
+
+IF-11 war im Katalog der Arbeitspakete bereits enthalten und wird hier als fehlende Matrixzeile nachgeführt, nicht neu
+erfunden. IF-09/10 bleiben für den gesonderten allgemeinen KI-/Trainingsvorschlag reserviert. UI-Controls, UI-Templates,
+Trainingsformate und eine Netzwerkauthentifizierungsimplementierung sind keine zusätzlichen Pflicht-APIs von CONTRACT-1.
+
+Für einen **vollständigen Freeze** muss jede enthaltene Zeile fachlich und technisch geschlossen sein. Solange das nicht
+der Fall ist, heißt das Ergebnis vollständiger **Entwurf mit benannten Lücken**, nicht fertige Vertragsbaseline. Eine
+spätere Teilfreigabe muss ihre Grenzen ausdrücklich benennen; sie ist weder Pflicht noch Ersatz für das Gesamtziel.
+Technische Details dürfen parallel konkretisiert werden, ohne erst eine kleine Typmenge auszuwählen.
 
 Die technischen Festlegungen unten gehören zum ausgearbeiteten **Entwurf**, nicht zu einem selbst erteilten Release.
 Eine Freigabe eines Teilumfangs darf ausschließlich die tatsächlich erfüllten Abhängigkeiten einschließen.
@@ -397,7 +435,7 @@ Regelimplementierung in einem Fake ersetzt. Ein Codebaseline-PR muss die gewähl
 | `SystemCommand` | eigene host-interne Variantenfamilie; bei freigegebenem Uhrprofil z. B. `TimeExpired(SeatId, TurnToken)` | C1-CLOCK/O-4; im uhrlosen Profil keine Timeoutwirkung; nicht im Client-Commanddecoder akzeptieren |
 | `GameEvent` | geordnete geschlossene Varianten für UnitMoved, AttackResolved, freigegebene Änderungsfakten, UnitRecovered, PhaseChanged, MatchEnded | siehe folgende Tabellen; keine automatische Übertragung aller Hostfakten an Spieler |
 | `PlayerEvent` | ausschließlich die erlaubte, typisierte Projektion der für den Sitz freigegebenen GameEvent-Fakten | C1-VIS/O-2; gleicher Typname allein garantiert keinen Sichtfilter |
-| `Rejection` | stabiler Code, optionale freigegebene RuleRef, ausschließlich typisierte zulässige Details | konkrete Fehlerpriorität aus den gewählten Regeln; interne Diagnose ist keine beliebige öffentliche Datenlast |
+| `Rejection` | stabiler Code, optionale freigegebene RuleRef, ausschließlich typisierte zulässige Details | ein zutreffender stabiler Code, keine öffentliche Prüfpriorität; interne Diagnose ist keine beliebige öffentliche Datenlast |
 | `CommandEnvelope` | MatchId, gebundener SeatId, ClientSeq, ExpectedStateVersion, Command | Serialisierung/Versionen/Idempotenz gemäß Abschnitt 5 |
 | `SubmitReceipt` | Seq/Requestbindung, Accepted oder fachliche Ablehnung/Stale, zugehörige Version/Cursor und erlaubter Code | keine neue PlayerView; Conflict/OutOfOrder getrennt, kein Zurücksetzen durch alten Retry |
 | `JoinResult/WriterResumeInfo` | autorisierter Sitz/Modus, neue Writerbindung bei Wiederaufnahme, NextClientSeq und letzter Receipt; atomarer Kontrollstand | Nicht aus StateVersion/Cursor rekonstruieren; alte Writerbindung einzäunen, bekannte unklare Requests unverändert klären |
@@ -417,9 +455,9 @@ Vorgeschlagene Angriffsformen im Detail (keine bereits freigegebene C#-API):
 | Form | Geschlossener Inhalt / technische Semantik |
 |---|---|
 | Contribution | UnitId und eindeutig referenzierte Waffen-/Fähigkeitsinstanz; ggf. regelwirksamer Einsatzumfang nach WPN. Doppelte Verwendung desselben nicht teilbaren Ressourcenrechts ablehnen |
-| TargetRef | UnitTarget(UnitId) oder ComponentTarget(UnitId, ComponentId); ein späterer Flächen-/Hexangriff braucht eine ausdrücklich eingeführte Variante |
+| TargetRef | UnitTarget(UnitId), ComponentTarget(UnitId, ComponentId) oder TreadsTarget(UnitId); Profilzulassung explizit, späterer Flächen-/Hexangriff mit eigener Variante |
 | ResolutionGroup | Gruppen-ID plus Rolled(W6=1…6) oder Automatic(HighOdds / BelowMinimumOdds / ZeroDefense); weitere Fälle nur durch benannte Regeln |
-| AttackOutcome | Empfänger-/Komponenten-ID und Rolle, wirksames A/D, Quotenband oder ausdrücklicher Sonderfall, NE/D/X, zugehörige Wurfgruppe |
+| AttackOutcome | Empfänger-/Komponenten-ID und Rolle, zugehörige Wurfgruppe und CombatEvaluation: CRT mit A/D/Quotenband/NE-D-X oder eigener Tread-Auswertung; siehe Feldzuschnitt unten |
 | RngStart / RngState | benannte Algorithmus-/Initialisierungs-/W6-Verfahren, Seed-/Streamparameter bzw. vollständiger aktueller Zustand; nur host-intern/autorisiert persistieren |
 
 Die Wirkung eines Angriffs kann mehrere Empfänger betreffen; ein gemeinsamer Wurfbezug lässt getrennte Quoten/
@@ -437,7 +475,42 @@ Contentvalidierung liefert vor Matchbeginn benannte Fehler für ungültige Start
 Fehler sind davon getrennt. `CreateMatch` muss ungültige Starts ebenfalls definiert ablehnen, auch wenn ein Aufrufer den
 Loader umgeht. Die endgültige Ergebnis-/Fehlerunion gehört zum selben Baseline-Review wie die oben genannten Formen.
 
-Bewusst noch nicht vorgezogen: konkrete Trigger-DSL, sämtliche konkreten Waffenslots/Systemregeln, Trainingsformate, Transport-
+### Feldzuschnitt für Komponenten und Transport
+
+Die folgenden geschlossenen Formen sind der **weitere Vertragsentwurf**, keine Übernahme aller Altregeln. Sie
+verhindern, dass ein erstes Profil mit normalen Einheiten die später benötigten Daten prinzipiell nicht ausdrücken kann.
+Konkrete Mengen, Zulässigkeiten und Wirkungen bleiben an die benannten UNT-/WPN-/TRP-Entscheidungen gebunden.
+
+| Form | Vorgeschlagene Felder / Varianten | Noch zu schließen |
+|---|---|---|
+| ComponentRef | UnitId + stabile ComponentId; Treads haben einen eigenen TreadsTarget(UnitId), keine erfundene Waffenverteidigung | WPN-D1/-D2: erlaubte Komponentenarten und Tread-Sonderregel |
+| SystemLayout | SystemDefinitionId, anfängliche Treads, geordnete Weapon-/Tool-/Bay-Slotdefinitionen, Bewegungsband-/Zerstörungsregelreferenzen | konkrete Zahlen/Schwellen und nutzbare Module nach UNT-D3; keine pauschale Gleichsetzung Legacy/FULL |
+| SystemState | aktuelle Treads; je Slot stabile ID und WeaponState(Intact/Destroyed/Spent), ToolState(Intact/Destroyed) oder BayState(Intact/Destroyed); Aktionsverbrauch getrennt | abgeleitete Plattformzerstörung nach gewählter Regel, nicht aus Gesamt-HP oder allein intakten Buchten |
+| WeaponUse | AbilityInstanceId, Bezugsaktivierung, verbrauchte Einsätze; Munitionszustand ausdrücklich MissionUnlimited oder MissionRemaining(count) | Budget/Reset und zulässige Kombination je Waffe; keine mehrfach nutzbare Waffeninstanz durch Klassenaggregation |
+| CombatEvaluation | CrtEvaluation(wirksames A/D, Quotenband bzw. Automatikgrund, NE/D/X) oder TreadEvaluation(Regelreferenz, Angriff, Erfolg/Verlust) mit Wurfgruppenbezug | Tread-Wirkung und Ziehreihenfolge WPN-D2; keine künstliche D0-/5:1- oder CRT-X-Kodierung des Tread-Verlusts |
+| UnitLocation | MapCell(Hex) oder CarriedBy(CarrierId, MountRef); MountRef = OpenDeck oder DroneBay(ComponentId) | räumliche Lade-/Absitz-/Notausstiegsregel TRP-D2/-D5; kein zweites unabhängig veränderbares Passagier-Hexfeld |
+| CargoPolicy | zugelassene Passagiertypen, Kapazitäts-/Kostenregel, zulässige MountRefs, Lade-/Absitz-/Feuer-/Verlustregelreferenzen | getrennte Auswahl klassisch/Katalog/Forge; keine Kapazität 3 oder Drohnenkosten als versteckter Default |
+| TransportCommand | Embark(CargoId, CarrierId, MountRef) oder Disembark(CargoId, Destination); nur für ausdrücklich enthaltene Transportprofile | Phasen, Reichweite, Belegung, Aktionsverbrauch und Buchtwahl TRP-D2/-D6; keine Aktivierung allein durch vorhandenes cargoRef |
+| Transportänderungen | CargoEmbarked(CargoId, CarrierId, MountRef, FromHex), CargoDisembarked(CargoId, CarrierId, MountRef, ToHex, Cause) | Cause und Reihenfolge für freiwilligen Vorgang bzw. Trägerverlust konkret bestätigen; Ramm-/sonstige Varianten erst mit ihrer Regel |
+| Verlustfakten | WeaponDestroyed, TreadsLost, BayDestroyed und UnitDestroyed mit betroffenen IDs und benanntem Ursachenbezug | Buchtverlust und Plattformverlust getrennt; kein zusätzliches CargoDestroyed, das denselben Tod ein zweites Mal anwendet |
+
+TargetRef im vollständigen Kandidaten unterscheidet damit UnitTarget, ComponentTarget und TreadsTarget. Ein
+Flächen-/Hexziel benötigt seine eigene spätere Variante; ein Profil mit ausschließlich UnitTarget lehnt die anderen
+bekannten Aktionen definiert ab, statt sie als normales Einheitenfeuer auszuführen. Die vorhandene AttackOutcome-Skizze
+wird für den vollständigen Umfang als Empfänger-/Rollen-/Wurfgruppenbezug plus CombatEvaluation konkretisiert:
+A/D und NE/D/X sind Felder der CRT-Variante, kein universeller Tread-Schadensvertrag.
+
+Transportierte Einheiten behalten Identität, eigenen Schadenszustand und eigene Ressourcen. Die aktuelle Kartenposition
+folgt für CarriedBy der Trägerposition; Träger-/Passagierlisten sind daraus konsistent abzuleiten. Regeln für zulässige
+Trägerketten, Stapelung und frei werdende Plätze gehören zur Transportvalidierung, nicht zum Zufallsverhalten eines
+Serialisierers. AttackResolved kann den getroffenen Träger und jeden betroffenen Passagier getrennt referenzieren;
+die Datenform entscheidet weder über Immunität noch darüber, wer bei einem konkreten Ergebnis überlebt.
+
+Diese Formen benötigen unabhängiges Review und zugeordnete Konformitätsfälle zusätzlich zur bisherigen kleinen
+Beispielmission. Die vorhandenen PA-T-Fälle belegen weder Komponenten- noch Transportkonformität. Ein
+vollständiges Feldschema für alle übrigen Fähigkeiten wird durch diese Tabelle nicht als erledigt ausgegeben.
+
+Bewusst noch nicht vorgezogen: konkrete Trigger-DSL, sämtliche konkreten Waffenslot-Werte/Systemregeln, Trainingsformate, Transport-
 Authentifizierung, UI-Typen und Fakes. Ein erstmalig nicht benötigtes Modul bekommt dadurch kein Leerprojekt.
 
 ## 5. Technische Festlegungen des Kandidaten
@@ -460,6 +533,65 @@ Authentifizierung, UI-Typen und Fakes. Ein erstmalig nicht benötigtes Modul bek
   nachträglich veränderten Fremdliste und `ReadOnlyMemory` über fremd beschreibbaren Bytes reichen nicht als Garantie.
 - Ergebnisse unterscheiden laufend, Sieg/Niederlage und Unentschieden ausdrücklich. Ein leeres Gewinnerfeld wird nicht
   abhängig vom Aufrufer als laufend oder als Unentschieden interpretiert. Ziele/Ergebnispriorität bleiben C1-OBJ.
+
+### Geschlossene Ergebnisse und Fehlerkatalog zur Prüfung
+
+Diese Formen konkretisieren C1-OPEN-08 **als technischen Vorschlag**, unabhängig von einer Auswahl von Profil A.
+Ein fehlender Erfolgswert ist kein Fehlercode; ein Protokollfehler ist kein fachlich abgelehnter Spielzug.
+
+| Vorgang | Vorgeschlagene geschlossene Ergebnisse |
+|---|---|
+| CreateMatch / Startvalidierung | Created(MatchState) oder StartRejected(ValidationIssue[]); keine nutzbare Teilpartie bei Fehlern |
+| Join | Joined mit erlaubter Sicht-/Writerinformation, RequestRefused oder MatchUnavailable |
+| Submit | Accepted(Receipt), Rejected(Receipt), Stale(Receipt), Conflict, OutOfOrder, RequestRefused oder MatchUnavailable |
+| Query | QueryResult, StaleQuery, Rejected mit öffentlicher Rejection, RequestRefused oder MatchUnavailable |
+| Subscribe-Start | Subscribed(Subscription) oder RequestRefused/MatchUnavailable; danach geordneter Strom mit ausdrücklichem ResyncRequired/Ende |
+
+Accepted/Rejected/Stale sind die gespeicherten **Receipt-Varianten**; nur sie verbrauchen gemäß der beschriebenen
+Sequenzpolicy eine erstmalige ClientSeq. Conflict und OutOfOrder sind Submit-Antworten, keine neuen gespeicherten
+Receipts. RequestRefused bezeichnet einen ungültigen/unberechtigten Protokollrequest, MatchUnavailable ein nicht
+verfügbares Match. Beide sind ohne Regel-/RNG-Wirkung und ohne Verbrauch einer autorisierten Sequenz.
+Eine technische Ausnahme bzw. ein Transportabbruch bleibt davon getrennt; nach möglicherweise erfolgtem Commit gilt
+die Retryregel. Es wird keine technische Störung als fachliches NE oder Rejected gespeichert.
+
+Vorgeschlagene RequestRefused-Codes: InvalidFrame, UnsupportedContractVersion, UnsupportedVariant, Unauthorized,
+WriterReplaced. Unbekannte Felder/falsche Zahlform sind InvalidFrame; ein unbekannter Diskriminator ist UnsupportedVariant.
+Fremde/ungültige Bindungen erhalten keine fremden Sequenz-, Versions- oder Matchinformationen. Nur eine berechtigte
+Bindung darf erwartete Sequenzen bzw. aktuelle Versionen in OutOfOrder/Stale/StaleQuery erhalten. Die konkrete
+Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch für Standalone.
+
+| Vorgeschlagener fachlicher Code | Nachzuweisender Grund; Details nur soweit dem Sitz erlaubt |
+|---|---|
+| MatchEnded | Partie ist terminal |
+| InactiveSeat | berechtigter Sitz ist für die angefragte Aktion nicht am Zug |
+| WrongPhase | konkrete Aktion ist in der aktuellen Phase unzulässig |
+| ActorUnavailable | Akteur fehlt, ist nicht verfügbar oder darf von diesem Sitz nicht benutzt werden |
+| AbilityUnavailable | gewählte Fähigkeit/Instanz ist nicht vorhanden oder aktuell nicht einsetzbar |
+| TargetUnavailable | Ziel ist unbekannt, nicht verfügbar oder kein zulässiges Ziel; keine unterschiedlichen Codes zur Offenlegung verborgener Einheiten |
+| OutOfRange | konkreter Angriff verletzt die gültige Reichweitenregel |
+| LineOfSightBlocked | benötigte freie Sichtlinie fehlt |
+| DestinationUnavailable | Zielzelle ist für diese Bewegung nicht zulässig |
+| PathUnavailable | es gibt keinen nach Profil zulässigen Weg |
+| BudgetExceeded | die konkrete Aktion überschreitet ihr verfügbares Einsatzbudget |
+| InvalidContributionSet | Beiträge sind leer, doppelt oder als Zusammenstellung unzulässig |
+| ProfileActionUnsupported | bekannte Vertragsaktion ist im gewählten Profil nicht enthalten |
+
+Diese Liste definiert keine neue Reichweiten-, Ressourcen-, Transport- oder Phasenregel. Jeder ausgegebene Code muss
+aus der für den konkreten Request tatsächlich verletzten freigegebenen Regel folgen. Bei mehreren Gründen genügt ein
+zutreffender öffentlicher Code; **keine öffentliche Priorität** und keine Garantie vollständiger Fehlerlisten. Eine
+optionale RuleRef verweist auf die maßgebliche freigegebene Regelversion, nicht auf eine dynamisch geänderte Dokuzeile.
+Weitere aufgenommene Fähigkeiten benötigen ihre konkret benannten Codes im selben Baseline-Review.
+
+StartRejected enthält mindestens einen typisierten ValidationIssue aus dem konkret gewählten Schema. Vorgeschlagene
+Codes: UnsupportedRulesVersion, UnsupportedProfile, UnknownDefinition, DuplicateId, InvalidValue, InvalidMap,
+InvalidRoster, InvalidObjective, DigestMismatch; dazu ein typisierter Eingabepfad und ggf. erlaubte Eingabe-IDs,
+kein Exceptions-Stacktrace. Jeder Fehler ist einzeln wahr; eine vollständige Fehlerliste wird nicht versprochen.
+Loader und Rules-Start dürfen denselben ungültigen Eingang nicht unterschiedlich als gültig behandeln. Das legt keine
+der noch offenen konkreten Roster-/Zielwerte fest. Parser-/Vertragsformatfehler bleiben von Regelvalidierung getrennt.
+
+Die vorhandenen CT-09…13/CT-18 und der ergänzte CT-35 spezifizieren diese Grenzen für die spätere Testimplementierung: alle Ergebnisvarianten
+abbilden, gültige Codes erhalten, unzulässige Felder/Varianten vor Ausführung ablehnen, Sequenzverbrauch richtig
+unterscheiden und Clientzustandsverlust klären. Der Katalog ist noch kein durch C# oder Wire-Loopback bestandener Nachweis.
 
 ### Session, Wiederaufnahme und Idempotenz
 
@@ -684,6 +816,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-32 | Angriff mit zwei Beiträgen und mehreren Outcomereferenzen serialisieren | Geschlossene Ziel-/Beitrags-/Wurfvarianten, IDs und Reihenfolge erhalten; ein Regelschritt/eine Zusammenfassung, keine doppelte Schadensanwendung. |
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
 | CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
+| CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -711,19 +844,23 @@ Formulierung ist kein Orakel und keine Berechtigung zur Rules-Implementierung.
 Claudes [Dokumentenreview auf 19d0bae](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7544631357)
 und [Nachprüfung auf 50b4d7e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7545061104)
 melden keinen fachlichen Einwand zum jeweiligen Vorstand. Der neue P3 zum integrierten SPEC-F-Stand ist hier
-adressiert. Die **neue** Erstprofil-Vorlage in C1-DRAFT-4 war nicht Teil dieser Reviews und benötigt eigenes Review/Auswahl.
+adressiert. Die Erstprofil-Vorlage, der vollständige Abdeckungsplan und der technische Nachtrag in C1-DRAFT-5 waren
+nicht Teil dieser Reviews und benötigen eigenes Review; Profil A ist keine bereits getroffene Umfangswahl.
 Die Reviews führten keine Tests aus und ersetzen keine Codebaseline-/Konformitätsnachweise.
 
 
-1. Geprüfte integrierte SPEC-C2-, SPEC-D-, SPEC-E- und SPEC-F-Stände (#28/#30/#31/#32) als Quellen verwenden; aus den vorhandenen
-   UNT/WPN-Ist-Kandidaten konkrete v3-Daten, zulässige Beiträge und Budgets sowie die relevanten Gelände-/Erholungsregeln
-   auswählen/bestätigen. Bestätigte Grundmuster nicht erneut öffnen; Katalog-/Transportumfang nicht pauschal vorziehen.
-2. Konkrete PA-01…PA-07 in Issue #17 bestätigen oder mit Abweichungen versehen; sie konkretisieren C1-OPEN-01…07:
-   PA-01/02 → Typen/Werte/Budgets, PA-03/04 → Terrain/Geometrie/Schaden, PA-05/06 → Ziel/Zug/Beispiel,
-   PA-07 → Umfang der Abnahme. C1-OPEN-08 unabhängig technisch reviewen. B-18…B-20 und B-22…B-25 bleiben bestätigt.
-3. Daraus endgültige Befehls-/Event-/Definitions-/Viewformen in `Goblin.Contracts` ausarbeiten, Wire-/Kompatibilitätsmatrix
-   und Regeln verknüpfen; keine catch-all JSON-/`object`-Payload zur Umgehung fehlender Fachdaten.
-4. Unabhängiges Review; Baselinecommit/-version und Teilumfang freigeben. Danach TEST-1 und RULES-1 konkret beauftragen.
+1. Den vollständigen Abdeckungsplan in Abschnitt 3 als Ziel-/Lückenmatrix prüfen; Profil A nicht zur Voraussetzung
+   aller Vertragsarbeit machen. Ausgewählte Fähigkeiten und noch fehlende Soll-Aussagen benennen, keine automatische
+   Übernahme der 26 Alt-Typen. Die Reviewbefunde zu Claudes Auswahlvorlage stehen in Issue #17.
+2. C1-OPEN-08 einschließlich Ergebnis-/Fehlerkatalog, PCG und Session-/Replayformen unabhängig reviewen; Codex führt
+   den Entwurf fort, Claude kann eine reine Dokumentenprüfung ohne parallele Änderungen an Contracts übernehmen.
+   Bereits bestätigte B-18…B-20 und B-22…B-25 nicht erneut öffnen.
+3. Konkrete Feld-/Variantenschemata aller für den benannten Zielumfang benötigten Familien ausarbeiten. Für fehlende
+   Komponenten-/Transport-/Terrain-/Trigger-/Sicht-/Uhrsemantik abgegrenzte Entscheidungsvorlagen/SPEC-Aufträge
+   vorbereiten. Unabhängige technische Punkte dürfen ohne Profil-A-Auswahl weiterbearbeitet werden.
+4. Erst mit geschlossener fachlicher Semantik und unabhängigem Review die endgültige C#-Codebaseline,
+   ContractVersion und den genauen Umfang zur Freigabe vorlegen. Keine catch-all JSON-/object-Payload und keine
+   unfertige Baseline als vollständig ausgeben. TEST-1/RULES-1 starten durch diesen Nachtrag nicht.
 
 Der Auftrag zu CONTRACT-1 läuft über diese Schritte weiter. Ein fertig formulierter Kandidat wird als überprüfbarer
 Zwischenstand übergeben; offene fachliche Entscheidungen und fehlende Quellen werden nicht als erledigt markiert.
