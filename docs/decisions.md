@@ -1,6 +1,6 @@
 # Entscheidungsregister
 
-Stand: 2026-12-08. Pfleger für die aktuelle Konsolidierung: Codex.
+Stand: 2026-12-09. Pfleger für die aktuelle Konsolidierung: Codex.
 **CONTRACT-1 konkretisiert den Entwurf; offene Spiel-/Architekturentscheidungen werden nicht eigenmächtig bestätigt.**
 Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
 Freigabe einer Architektur-/Vertragsbaseline erfolgt später mit konkret benanntem Umfang/Commit.
@@ -38,6 +38,10 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-19 | Erstes Missionsziel: Kern zerstören bei eigenem Überleben | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-OBJ-Zielauswahl. Kein pauschales Mitbestätigen von Mehrkern-/Gleichzeitigkeits-/Rollenregeln. |
 | B-20 | Beide Seiten durchlaufen Bewegung → Feuer → GEV; eine Phase darf trotz verbliebener Aktionen beendet werden | Nutzerwahl während CONTRACT-1 am 08.12.2026, Issue #17; C1-TRN/C1-END. Konkrete Budgets und Einheitenzulassung sind getrennt. |
 | B-21 | Copilot-Reviews nur manuell; doppelte CI-Läufe entfernen und Checks auf relevante Änderungen begrenzen; nötige Projektvorgaben anpassen | Nutzerfreigabe vom 08.12.2026, [CI-1 / Issue #26](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/26). PRs, Push nur auf main, manueller Start; internes Gate, Windows/Linux nach Diff, Infrastruktur-Negativproben bedingt. Unabhängiges Review bleibt erhalten; keine Produkt-/Vertragsfreigabe. |
+| B-22 | FIR-D1…D5 / DMG-D1…D6 als fachliche Soll-Aussagen bestätigt; Einzelumfang in §1b | Auftraggeber-Wortlaut vom 08.12.2026, [Bestätigungsübertragung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20#issuecomment-7524136156) und [Codex-Abgleich](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20#issuecomment-7525078901); Nachführung ausdrücklich in [CONTRACT-1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525978671) beauftragt. Keine pauschale K1…K10-, Wert- oder API-Freigabe. |
+| B-23 | PCG32 mit festgelegtem Seed-/Stream-Verfahren als erste Produktzufallsquelle gewählt | [Nutzerwahl 08.12.2026 in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603). Konkrete XSH-RR-/Initialisierungs-/W6-/Wireform in C1-DRAFT-5 ist technischer Reviewentwurf; kein Nachweis einer C#-Implementierung. |
+| B-24 | ≥5:1-X, unter-1:2-NE und positiver Angriff gegen effektives D0-X ohne Zufallsziehung | [Nutzerwahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603). Kein Dummywurf/Rohschritt; A=0 gegen D0 und andere spätere Zufallsursachen bleiben getrennt. |
+| B-25 | Direktes Feuer benötigt freie Sichtlinie auch im offenen Informationsprofil | [Nutzerwahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603). Bewusste GOBLIN-Erweiterung gegenüber dem geprüften OGRE-Grundmodell; konkreter Algorithmus und Blockertypen noch offen. |
 
 ### 1a. Überlieferte Aussagen mit noch offenem Bestätigungsstatus
 
@@ -50,6 +54,32 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 **Empfohlene kombinierte Reihenfolge:** Spezifikationskern und fachliche Prüfung -> Vertragsbaseline -> Stackvalidierung
 vor produktiver Clientarbeit. Sie verbindet B-11 mit B-5, bleibt hinsichtlich der nur überlieferten Ergänzung U-16.
 Dokumentationsentwürfe und beauftragte Reviews dürfen vorher entstehen; kein neuer Grundsatz-PoC des Spiels nötig.
+
+### 1b. Bestätigtes FIR-/DMG-Soll und seine Grenzen (B-22)
+
+Quelle/Bestätigung: die in B-22 verlinkten GitHub-Belege. Fachliche Zustimmung ist von geprüfter Spezifikation,
+technischem Entwurf und produktivem Baseline-Freeze getrennt. Historische Statusköpfe in #20 sind insoweit überholt;
+keine neue Einzelbestätigung bereits beantworteter Aussagen erforderlich.
+
+| ID | Bestätigter Umfang | Weiter konkret / offen |
+|---|---|---|
+| FIR-D1 | Stabile maschinenlesbare Fehlercodes; interne Prüf-/Rückgabereihenfolge kein Vertrag; getrennte Query, erneute Prüfung bei Ausführung | Konkreter Codekatalog/Mehrfachgrund-Policy. Query bleibt für denselben Sitz/Zustand korrekt, reserviert keine spätere Annahme. |
+| FIR-D2 | Reichweite in Hexschritten, keine zusätzliche Mindestreichweite | Reichweite 0 ohne Gegner im selben Feld ist eine Belegungsannahme, keine unabhängige Feuerregel; Rammen/Absitzen/Stacking und konkrete Geometrie gesondert. LOS-Pflicht inzwischen B-25. |
+| FIR-D3 | Feuer nach Bewegung bei Zulässigkeit; mehrere Feuerbefehle und Waffen; Zusammenfassen zulässiger Beiträge | Berechtigte Einheiten/Waffen, Zielarten, Budgets, Munition und Teilangriffe aus UNT/WPN/Profil. Keine Bestätigung beliebiger Kombinationen oder Einmal-Grenzen. |
+| FIR-D4 | Deaktivierte Gegner beschießbar, eigene Einheiten keine direkten Ziele; Kollateral nach Wirkungsregeln, Transport nicht pauschal immun | Konkrete Transport-/Flächenregeln in eigenem Umfang; kein pauschaler Katalogzwang für die erste Baseline. |
+| FIR-D5 | Rules bestimmt zulässige Ziele, KI wählt ihre Ziele | Keine Grundregel „immer nächstes Ziel“ und keine bereits gewählte KI-Strategie. |
+| DMG-D1 | Verteidigerfreundliche Klassen 1:2, 1:1, 2:1, 3:1, 4:1; unter 1:2 NE; ab 5:1 X ohne Wurf; OGRE-Tabellenmodell | K1 ist belegte Alt-Abweichung: 1:1 bei physischem W6=5 ergibt im gewählten Modell X. Keine zusätzliche Zellfreigabe, gewünschte GOBLIN-Ausnahmen ausdrücklich benennen. |
+| DMG-D2 | Effektives D nach Typ/Feld; fehlendes effektives D Importfehler, fehlender Modifikator lässt gültiges Grund-D unverändert; positives A gegen bewusstes D0 automatisch X ohne abweichende Sonderregel | Konkrete Typ-/Terrainwerte fehlen; unbekannte IDs/fehlendes Grund-D sind kein Modifikator-Fallback. A=0 gegen D0 offen; Ziehverbrauch jetzt B-24. |
+| DMG-D3 | Versionsgebundene Reproduzierbarkeit aus geschlossenem Start, Seed und vollständigem aktuellem RNG-Stand; keine alte JS-Replaykompatibilität, keine jetzige versionsübergreifende Zusage | Generator inzwischen B-23; technische Verfahren/Checkpoint-/Wireform reviewen. Migration später konkretisieren. |
+| DMG-D4 | Gewöhnliches D deaktiviert, weiteres D zerstört; Infanterie verliert Trupps; Erholung nach Ursache/Zugfolge einschließlich Gelände-Erholungswurf; Goblin-Komponenten statt universeller Gesamt-HP-/Deaktivierungsregel | Genaue Aktivierungs-/Phasengrenzen und Werte aus #22/#23. X zerstört angegriffene Einheit/Komponente; Alt-Ist dokumentiert Tread-Regel/Werte/Zerstörungskriterien in WPN R-WPN-003 und UNT R-UNT-005 (#31); ihre v3-Übernahme und die gemeinte bestätigte Sonderregel sind offen, nicht erfinden. |
+| DMG-D5 | Auftrag, ein zusammenfassendes Ereignis pro Angriff und geordnete Änderungsereignisse mit Beteiligten, Waffen, Quoten/Wurf oder Automatikgrund und Folgen vorzuschlagen | Name/Felder, Autorität, Projektion, Replay-/Savegame-Rolle sind technische Entwürfe. B-22 entscheidet sie nicht. |
+| DMG-D6 | Eigenständiger Transportkatalog; Grundvertrag soll Träger, Passagiere und Angriffsfolgen identifizieren können | Transport-Ist in [trp.md](spec/trp.md), R-TRP-001…007 aus gemergtem #32 integriert; konkrete v3-Übernahme/Profilwahl (TRP-D1…D6) offen. Ein ausdrücklich transportfreies Erstprofil braucht diese Regeln nicht vorab. |
+
+SPEC-C2 einschließlich [PR #28](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/28) @
+`349a7d51a619ad71e6522b41cca86de58385f856` ist als Dokumentationsstand integriert.
+[Gezieltes Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/28#issuecomment-7525827252) erledigt den
+P2-Befund zum dokumentierten UI-v2-Standardpfad. Kein Gesamtnachweis aller Altpfade, kein Test-/Browserlauf und kein
+normativer Regel-/API-Freeze. Vertragsableitung und offene Auswahl: [contract-baseline.md](contract-baseline.md).
 
 ## 2. Architektur- und Arbeitsvorschläge
 
@@ -65,7 +95,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-5 | Eingebetteter autoritativer Host; gleiche logische Session lokal/remote | Entwurf; Loopback-Test geplant |
 | V-6 | Uhr/serieller Ablauf in Runtime, Timeout als Systembefehl, hostbestimmte Pausen | Policy O-4 offen; keine Uhrmessung in Rules |
 | V-7 | Selbsttragender Replay-Startsnapshot mit Mission und effektiven Definitionen | Review #3; Format/Größe/Kanonisierung noch zu prüfen |
-| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | TRN/OBJ/MOV/TER/LOS als Ist-Kandidaten vorhanden; geprüfter Soll-Kern, FIR/DMG, minimale UNT/WPN/Profile fehlen noch |
+| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | TRN/OBJ/MOV/TER/LOS und FIR/DMG als Spezifikationsstände vorhanden; FIR/DMG-Soll B-22…B-25 bestätigt. UNT/WPN-Ist-Kandidaten aus #31 liegen integriert vor; ausgewählte v3-Werte/Regeln und Profilableitung vor produktiver Baseline fehlen |
 | V-9 | Rollen bei Bedarf, zunächst höchstens zwei schreibende Aufgaben | ersetzt frühe Schätzung von 2–4 Schreibern; konkrete Dateien je Auftrag |
 | V-10 | Entwickler und unabhängiger Reviewer verschiedener Anbieter | Prozessnachweis; keine Identitätsgarantie bei gleichem Konto |
 | V-11 | Freigabe mit Person/Datum/Umfang/Stand; später CI-Diffprüfung und Owner-Review | manuell, solange technische Durchsetzung nicht nachgewiesen; Label allein reicht nicht |
@@ -87,7 +117,8 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
-| V-30 | CONTRACT-1 als C1-DRAFT-1 konkretisieren: fachliche Auswahl, technische Semantik, Prüffälle, Abhängigkeiten | Issue #17; [contract-baseline.md](contract-baseline.md). Teilwahl B-18 bis B-20 bestätigt; übrige Details offen, keine produktive API-Baseline. |
+| V-30 | CONTRACT-1 als C1-DRAFT-5 konkretisieren: vollständiger Vertrags-Abdeckungsplan, fachliche Auswahl, technische Ergebnis-/Fehlerformen, Prüffälle, Abhängigkeiten | Issue #17 / PR #29; [contract-baseline.md](contract-baseline.md). B-18…B-20 und B-22…B-25 bestätigt; C1-OPEN-01…07 fachlich offen, C1-OPEN-08 technisches Review. Keine produktive API-Baseline. |
+| V-31 | Erstprofil A mit fünf target-Einheitentypen, konkreten Rechten, Terrain-/Erholungs-/Zielvorschlägen, Beispielmission und Abnahmefällen | Nutzerauftrag zur Vorlage vom 09.12.2026 in [#17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7545138730); [PA-01…PA-07](contract-baseline.md#konkrete-auswahlvorlage-erstprofil-a). Ausschließlich Vorschlag, weder Werte-/Regelwahl noch produktiver Freeze; Goblin/U07 als begründete Aufnahmealternativen. Auswahl zurückgestellt nach [Nutzer-Rückfrage zur vollständigen Baseline](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7546590422); Profil A ist keine Voraussetzung für die vollständige Vertragsausarbeitung. |
 
 ## 3. Offene Entscheidungen
 
@@ -104,6 +135,17 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | O-9 | Interne Zustandsrepräsentation/Copy-on-Write? | funktional nach außen vorgeschlagen, Performance messen |
 | O-10 | Falls Training beauftragt: Trainer-/Modellformate und Toolchain? | nicht Voraussetzung des ersten Kerns |
 | O-11 | Falls allgemeine KI-Plattform beauftragt: Namensraum Tdc.* und Umfang? | gesonderte Priorisierung/Folgenabschätzung |
+
+Die folgenden Punkte bündeln die noch nötige Erstprofilableitung. Konkrete Optionen und Folgen stehen unter
+C1-OPEN-01…08 im [Baseline-Kandidaten](contract-baseline.md) und in Issue #17; keine erneute Frage nach bestätigtem Soll.
+
+| ID | Frage | Zeitpunkt / Empfehlung |
+|---|---|---|
+| O-12 | Welche Einheiten/Waffen/Geländetypen und Sonderregeln umfasst das erste Profil? | C1-OPEN-01/02/03; begrenzter Direktfeuerumfang vorgeschlagen, Goblin/Transport/Rammen nicht still ausschließen. UNT/WPN-Quelldaten aus #23/#31 liegen als integrierte Ist-Kandidaten vor; Auswahl/Übernahme für v3 offen. |
+| O-13 | Konkrete Schadens-/Erholungsgrenzen und effektive Typ×Feld-Werte? | C1-OPEN-03; #22/PR #30 integriert und nachgeprüft; konkrete v3-Werte und ursachenbezogene Übernahme noch festlegen, keine Daten erfinden. |
+| O-14 | Kernzahl, Rollen, Gleichzeitigkeit, Startvalidierung und Zielprüfzeitpunkt? | C1-OPEN-05; B-19 bestätigt nur die Zielart. Vorschlag ein Kern und Prüfung nach atomarem Schritt. |
+| O-15 | Gesamtangriff A=0 zulässig, insbesondere gegen D0? | C1-OPEN-06; Vorschlag solche Angriffe ohne Verbrauch ablehnen, keine neue Pflicht zur Bestätigung von positivem A gegen D0. |
+| O-16 | Konkreter LOS-Algorithmus, Blocker und Bewegungsbelegung/Pfadwahl? | C1-OPEN-04 / O-8; Supercover und gewöhnliche Belegung vorgeschlagen, B-25 bestätigt bereits LOS-Pflicht. |
 
 ## 4. Bisher verworfene oder nicht gewählte Ansätze
 
@@ -146,7 +188,7 @@ Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumen
 | U-18 | BOOT-0 pinnt SDK 10.0.404 ohne Roll-forward; spätere Updates bewusst prüfen, keine Herabstufung aus einem lokalen Installationsstand ableiten |
 | U-19 | Optionale Modellinferenz im Browser, Laufzeit/Format/Größe; nicht nachgewiesen |
 | U-20 | Quellzugriff/Commitbindung je Extraktionsauftrag; #5 verlangt den konkreten Originalcommit |
-| U-21 | CONTRACT-1: offene SPEC-C-Abnahme, minimale UNT/WPN und restliche Profil-/Regeldetails verhindern den produktiven Freeze; Teilwahl B-18 bis B-20 bestätigt. CT-/FT-Fälle sind spezifiziert, nicht bereits bestanden |
+| U-21 | CONTRACT-1: SPEC-C2-Nachtrag #28 gezielt nachgeprüft, P2 erledigt. UNT/WPN-Ist aus #31 liegt vor; ausgewählte v3-Werte/Regeln und Profil-/Regeldetails fehlen für produktiven Freeze; B-18…B-20 und B-22…B-25 bestätigt. Technischer Entwurf unabhängig zu reviewen; CT-/FT-Fälle spezifiziert, nicht bereits bestanden |
 
 ## 6. Reviewnachverfolgung
 
