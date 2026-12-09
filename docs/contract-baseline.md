@@ -965,7 +965,7 @@ noch nicht durch diese Reviews abgedeckt; kein pauschales Wiederholen derselben 
    Viewupdate-/Query-/Save-/Simulatorgrenzen. Technische Formwahl ist von Fachwahl getrennt.
 2. Entscheidungsvorlagen DP-01…12 mit konkreter Auswahl/Abweichung schließen, soweit die enthaltenen Wirkungen
    freigegeben werden sollen. Profil A bleibt optional; bestätigte Grundentscheidungen nicht erneut fragen.
-3. Claude bearbeitet disjunkt SPEC-G #33; Ergebnis PR #34 liegt im Quellenreview. Status/Übergabe im Issue,
+3. Claude bearbeitet disjunkt SPEC-G #33; Ergebnis PR #34 ist auf 2e189cf ohne weiteren Quellen-Einwand nachgeprüft. Status/Übergabe im Issue,
    nur docs/spec/eng.md. Keine parallelen Änderungen an Contracts/Entscheidungsregister.
 4. Daraus tatsächliche C#-/Wirebaseline und ContractVersion ableiten und nach unabhängigem Review den benannten
    Umfang/Commit zur Freigabe vorlegen. TEST-1/RULES-1 starten durch diesen Dokumentnachtrag nicht.
@@ -1164,13 +1164,15 @@ EndPhase, sonst kontrollierte Diagnose; Alternative kein automatischer Ersatz un
 Eine verspätete BestSoFar-Version wird nicht ungeprüft abgespielt. Wirkung: Runtime, SystemCommand, ClockSave,
 Replayursachen, KI–KI, Disconnect- und Deadline-Grenzfälle. Kein clientbestimmtes endloses Pausieren.
 
-### DP-11 · Engineering/Reparatur (SPEC-G, Quellenreview noch offen)
+### DP-11 · Engineering/Reparatur (SPEC-G geprüft, v3-Auswahl offen)
 
 [Issue #33](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/33) wurde von Claude parallel übernommen;
-[PR #34 @ ef7efce](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34) liefert R-ENG-001…009 und
-ENG-D1…D10 als Ist-Kandidaten. [Codex-Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34#issuecomment-7550954182)
-fordert Präzisierung der eigenständigen Spezialisten-/FULL-Aktivierung, der HP-Sollabgrenzung und der Wrack-ID-Aussage.
-Das ist noch kein integrierter/freigegebener Regelstand; Codex ändert eng.md nicht parallel.
+[PR #34 @ 2e189cf](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34) liefert R-ENG-001…009 und
+ENG-D1…D10 als Ist-Kandidaten. Das Quellenreview einschließlich
+[gezielter Nachprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34#issuecomment-7551062518)
+ist ohne verbleibenden Einwand abgeschlossen: eigenständige Spezialisten-/FULL-Aktivierung, HP-Sollabgrenzung und
+matchbezogener Wracknamensraum sind getrennt. Das ist keine fachliche Übernahme der Engineering-Regeln;
+Codex ändert eng.md nicht parallel. Maßgeblicher SPEC-Head: 2e189cf62acb706c9c0dacad908fcc216cf1327e.
 
 | Gelesener Kandidat @ ce3f599 | Konkreter Parameter / offene Übernahme |
 |---|---|
@@ -1187,8 +1189,8 @@ nicht automatisch verschiedene Wartewirkungen; Zuordnung an beidseitigen Grenzen
 Eine Match-/Partiekennung im Wracknamensraum allein beweist keine Instabilität bei Wiederaufnahme oder Replay.
 
 Der Katalog benennt Engineer mit geschlossenen Jobs, MaterialChanged/UnitRepaired/WreckRemoved und projizierten
-Engineering-Verbrauch. Er aktiviert keine Heilung/Wiederbelebung. **Keine pauschale Wahl „Ist übernehmen“ vor dem
-Quellenreview.** Danach ENG-Dn mit konkreten Parametern integrieren. Fehlende Gesundheits-/Wrackregeln nicht erfinden;
+Engineering-Verbrauch. Er aktiviert keine Heilung/Wiederbelebung. **Keine pauschale Wahl „Ist übernehmen“ durch das
+Quellenreview.** ENG-Dn bleiben mit konkreten Parametern fachlich zu entscheiden. Fehlende Gesundheits-/Wrackregeln nicht erfinden;
 der übrige gemeinsame Feldkatalog kann unabhängig geprüft werden.
 
 ### DP-12 · Bereichsfeuer, Rammen und Wracks
