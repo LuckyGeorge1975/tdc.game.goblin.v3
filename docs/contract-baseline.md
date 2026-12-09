@@ -486,7 +486,7 @@ Konkrete Mengen, Zulässigkeiten und Wirkungen bleiben an die benannten UNT-/WPN
 | ComponentRef | UnitId + stabile ComponentId; Treads haben einen eigenen TreadsTarget(UnitId), keine erfundene Waffenverteidigung | WPN-D1/-D2: erlaubte Komponentenarten und Tread-Sonderregel |
 | SystemLayout | SystemDefinitionId, anfängliche Treads, geordnete Weapon-/Tool-/Bay-Slotdefinitionen, Bewegungsband-/Zerstörungsregelreferenzen | konkrete Zahlen/Schwellen und nutzbare Module nach UNT-D3; keine pauschale Gleichsetzung Legacy/FULL |
 | SystemState | aktuelle Treads; je Slot stabile ID und WeaponState(Intact/Destroyed/Spent), ToolState(Intact/Destroyed) oder BayState(Intact mit Readiness oder Destroyed); Readiness = Ready oder From(ActivationRef), Aktionsverbrauch getrennt | abgeleitete Plattformzerstörung nach gewählter Regel, nicht aus Gesamt-HP oder allein intakten Buchten |
-| TransportTiming | LastEmbark/LastDisembark: Never oder At(ActivationRef); PassengerFireReadiness: Ready oder From(ActivationRef); je Passagier | Transportfristen TRP-D2/-D3 wählen, keine Übernahme eines bloßen turn+1-Offsets |
+| TransportTiming | LastEmbark/LastDisembark: Never oder At(ActivationRef); PassengerFireReadiness: Ready oder From(ActivationRef); je transportfähiger Einheit auch nach dem Aussteigen | Transportfristen TRP-D2/-D3 wählen, keine Übernahme eines bloßen turn+1-Offsets |
 | WeaponUse | AbilityInstanceId, Bezugsaktivierung, verbrauchte Einsätze; Munitionszustand ausdrücklich MissionUnlimited oder MissionRemaining(count) | Budget/Reset und zulässige Kombination je Waffe; keine mehrfach nutzbare Waffeninstanz durch Klassenaggregation |
 | CombatEvaluation | direkte CrtEvaluation(wirksames A/D, Quotenband bzw. Automatikgrund, NE/D/X) oder TreadEvaluation(Regelreferenz, Angriff, Erfolg/Verlust) mit Wurfgruppenbezug; getrennte Consequences und FinalEffects im AttackOutcome | Tread-Wirkung und Ziehreihenfolge WPN-D2; keine künstliche D0-/5:1- oder CRT-X-Kodierung des Tread-Verlusts |
 | UnitLocation | MapCell(Hex) oder CarriedBy(CarrierId, MountRef); MountRef = OpenDeck oder DroneBay(ComponentId) | räumliche Lade-/Absitz-/Notausstiegsregel TRP-D2/-D5; kein zweites unabhängig veränderbares Passagier-Hexfeld |
@@ -510,7 +510,7 @@ die Datenform entscheidet weder über Immunität noch darüber, wer bei einem ko
 #### Transportzeitbezug und Bereitschaft
 
 Technischer Vorschlag nach dem Review: `ActivationRef = SeatId + OwnActivationNumber`, getrennt von Runde,
-StateVersion und Hostuhr. `TransportTiming` gehört zur Passagiereinheit und enthält LastEmbark/LastDisembark
+StateVersion und Hostuhr. `TransportTiming` gehört zur transportfähigen Einheit, auch außerhalb eines Trägers, und enthält LastEmbark/LastDisembark
 (je Never oder At(ActivationRef)) sowie PassengerFireReadiness (Ready oder From(ActivationRef)).
 Die Bereitschaft eines intakten Buchtslots ist ebenfalls Ready oder From(ActivationRef); zerstört ist ein eigener
 Slotzustand, kein unendlich weit in die Zukunft gesetzter Zeitpunkt. Kein fehlender Wert wird als sofort bereit gedeutet.
@@ -525,6 +525,12 @@ Soweit die gewählte Regel diese Daten benötigt, sind sie regelwirksamer Zustan
 Checkpoint; Load/Resume setzt sie nicht zurück. Öffentliche Sichten erhalten nur die für ihren Sitz erlaubten Angaben.
 Eine konkrete ValidateAttack-/Transportabfrage und die Ausführung prüfen dieselbe Bereitschaft am angegebenen Stand.
 Eine Query schaltet keine Bucht oder Drohne frei und ändert keinen Transferzeitpunkt.
+Der Wechsel von CarriedBy nach MapCell entfernt TransportTiming nicht: LastDisembark hält den
+Aussteigevorgang fest; LastEmbark und PassengerFireReadiness bleiben an derselben Einheit erhalten.
+Insbesondere gilt eine gewählte Drohnen-Bereitschaftsgrenze auch nach dem Aufstellen weiter
+(Ist: droneReadyTurn wird beim Aufstellen gesetzt, nicht beim Verlust des Passagierstatus gelöscht).
+Der Feldname bezeichnet den Transportbezug, keine Beschränkung auf aktuell eingeschiffte Einheiten;
+wann Bereitschaft erreicht ist, bestimmt weiterhin die ausgewählte Regel.
 
 #### Direkter Treffer und ursachenbezogener Folgeverlust
 
