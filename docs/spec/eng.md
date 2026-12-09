@@ -63,7 +63,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `catalog-specialists-runtime.js:109-118`, `:151-152`; Datensatz `repairVehicle` (`effects clear-disabled, restore-one-hp`, `effectChoice one`, `cap initial-max-hp`, `revive false`, `refillAmmo false`), `units.*.target.repairClass`.
 - **Beleg:** Code und Datensatz gelesen; Test „system repair …“ prüft die Wirkung `disabled` nur gelesen.
-- **Soll (bestätigt):** Das Soll kennt **kein** HP-Modell für Fahrzeuge: Deaktivierung (D) und Zerstörung (weiteres D/X) sind bestätigt (DMG-D4, `dmg.md`); die Wirkung `hp` setzt die Altschadensskala (`hp`) voraus.
+- **Soll (bestätigt, #20):** DMG-D4 bestätigt die Wirkungen D (deaktiviert, weiteres D zerstört) und X (zerstört). Eine Reparaturwirkung ist nicht bestätigt; ein Ausschluss oder Erhalt eines HP-Felds ist es ebenfalls nicht.
 - **Abweichung Ist ↔ Soll:** keine belegt. DMG-D4 (#20) bestätigt nur die Wirkungen D/X; eine Reparaturwirkung oder ein HP-Feld ist weder bestätigt noch ausgeschlossen. **Abhängigkeit:** die Alt-Wirkung `hp` setzt die Alt-HP-Skala voraus; der **nicht ausgewählte** Vorschlag PA-01 (CONTRACT-1) führt Fahrzeug-HP nicht als Schadensskala. Das v3-Gesundheits-/Reparaturmodell ist offen (ENG-D4).
 - **Offen (Soll):** Wirkung je Reparatur (ENG-D4); Zielarten (Drohne ja/nein), `repairClass` als Datenfeld.
 
