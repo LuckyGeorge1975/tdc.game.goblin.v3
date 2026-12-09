@@ -1,15 +1,15 @@
 # CONTRACT-1 · Baseline-Kandidat und fachliche Entscheidungen
 
 Stand: 2026-12-09. Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
-**Ausarbeitungsstand C1-DRAFT-3; keine produktive Vertragsbaseline.**
+**Ausarbeitungsstand C1-DRAFT-4; keine produktive Vertragsbaseline.**
 Die Ausarbeitung ist beauftragt. Fachliche Zustimmung, unabhängiges Review und Konformitätsnachweise haben eigene Status.
 Dieser Kandidat enthält konkrete Vorschläge und die unten ausdrücklich bestätigte fachliche Teilwahl;
 er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
 
 ## 1. Grundlage und Abnahmegrenze
 
-- Integrationsbasis nach Synchronisierung: `888acf57dd785f9fff35e8ce795e7a18b75b26fa`, einschließlich BOOT-0, SPEC-B-Korrektur,
-  CONTRACT-1-Entwurf #19, SPEC-C2 #25/#28, CI-1 #27 sowie SPEC-D #30 und SPEC-E #31.
+- Integrationsbasis nach Synchronisierung: `6ebb56f42cb64d162d4d7cfc9541e2edff635767`, einschließlich BOOT-0, SPEC-B-Korrektur,
+  CONTRACT-1-Entwurf #19, SPEC-C2 #25/#28, CI-1 #27 sowie SPEC-D #30, SPEC-E #31 und SPEC-F #32.
   Der Vertragsnachtrag ändert die beiden Vertragsdokumente und `decisions.md`; integrierte SPEC-Dateien bleiben unberührt.
   Auftrag/Umfang: [Fortsetzung in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525978671).
 - TRN/OBJ: [SPEC-A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5), Ist-Kandidaten.
@@ -34,6 +34,13 @@ er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
   Die [P2-Nachprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/31#issuecomment-7526720005) und
   [redaktionelle Abschlussprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/31#issuecomment-7527105188) sind erledigt.
   26 Einheitenzeilen, getrennte Wertesätze, Komponenten- und Transportbezüge sind Ist-Kandidaten; ihre Aufnahme ist keine v3-Wertfreigabe.
+- Transport: [SPEC-F / PR #32](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/32) integriert,
+  geprüfter Head `d5aed41ad604c66840495f7a7c3a8a23c9fe5b4d`:
+  [TRP](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/d5aed41ad604c66840495f7a7c3a8a23c9fe5b4d/docs/spec/trp.md).
+  [Nachprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/32#issuecomment-7544867389) erledigt beide P2-Befunde;
+  R-TRP-001…007 sind Ist-Kandidaten, konkrete Transport-/Erstprofilwahl bleibt offen.
+- Konkrete Erstprofil-Vorlage PA-01…PA-07 unten auf [Nutzerauftrag vom 09.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7545138730);
+  keine pauschale Bestätigung der vorgeschlagenen Zahlen, Regeln oder Profilgrenzen.
 - Aus den vorhandenen UNT/WPN-Ist-Kandidaten fehlen noch die konkrete Auswahl/Bestätigung für v3 und die verbindliche
   Profilzusammensetzung. VIS/Erinnerung betrifft spätere verdeckte Profile; die erste Baseline ist ausdrücklich offen.
   Uhrpolicies, gewählte Werte und Komponenten-/Tread-Sonderregeln bleiben separat offen.
@@ -118,6 +125,241 @@ Abnahmekriterien fortgeführt. Nur für den tatsächlich gewählten Umfang müss
 
 Für C1-OPEN-02/03 genügt kein pauschales „Altwerte übernehmen“: die ausgewählten Zeilen und ihr Quellen-/Sollstatus
 müssen benannt sein. Die Konformitätsfälle FT-01…13 sind an diese Auswahl zu binden, nicht vorab als bestanden zu werten.
+
+### Konkrete Auswahlvorlage: Erstprofil A
+
+**C1-PROFILE-A / Vorschlag, noch nicht ausgewählt oder als Soll freigegeben.** Arbeitskennung
+`goblin.direct-fire.open.a1` ist kein bereits registriertes Profil und keine ContractVersion.
+Die folgenden sieben Pakete konkretisieren C1-OPEN-01…07; Zustimmung oder Abweichung kann je **PA-01…PA-07**
+in Issue #17 benannt werden. Bereits bestätigte B-18…B-20/B-22…B-25 gelten weiter und werden nicht erneut gefragt.
+C1-OPEN-08 bleibt technisches Review des tatsächlichen API-/Codebaseline-Stands.
+
+Die Empfehlung priorisiert eine überprüfbare erste Vertrags-/Regelbaseline. Sie ist noch keine vollständige
+GOBLIN-Spielversion: insbesondere das Spielgefühl eines Goblin mit Komponenten wird damit nicht nachgewiesen.
+
+#### PA-01 · Umfang und tatsächliche Einheitentypen
+
+Empfehlung: fünf Typen aus dem **target**-Wertesatz von R-UNT-001, Instanzen für beide Sitze mit denselben Regeln.
+Der Zielkern gehört ausschließlich zur Verteidigerrolle. Katalogkennungen/Asset-Slugs sind Quellenidentität;
+v3-Typ- und Waffenkennungen müssen im Codebaseline-Schema eindeutig gebunden werden.
+
+| Quellen-ID / Asset-Slug | A | R (Hex) | Grund-D | Erstbewegung | GEV-Zweitbewegung | Schadensklasse / Start |
+|---|---|---|---|---|---|---|
+| U05 / `assault-tank` | 4 | 2 | 3 | 3 | nicht zugelassen | Fahrzeug-CRT, lebend/aktiv |
+| U06 / `recon-tank` | 2 | 2 | 2 | 3 | nicht zugelassen | Fahrzeug-CRT, lebend/aktiv |
+| U10 / `combat-skimmer` | 2 | 2 | 2 | 4 | zugelassen, Budget 3 | Fahrzeug-CRT, lebend/aktiv |
+| U04 / `infantry-squad` | S | 1 | S | 2 | nicht zugelassen | Truppstärke S=1…3; Szenario nennt den Startwert |
+| U23 / `command-core` | keine Feuerfähigkeit (Quellenwert 0) | 0 | 5 | 0 | nicht zugelassen | Struktur mit Fahrzeug-CRT, lebend/aktiv; Zielmarker |
+
+**Beleg der Zahlen:** [R-UNT-001](spec/unt.md), Datensatz `catalog-approved-data-v1` @ Original `ce3f599`,
+jeweils `units[<Asset-Slug>].target`. Kein Ablesen aus der alten Matrix anstelle dieses benannten Wertesatzes.
+U10 übernimmt bewusst den target-Wert 4/3; der Legacy-Erstwert 3 ist eine dokumentierte Alternative, kein heimlicher Fallback.
+
+Fahrzeug-/Struktur-HP aus dem Altdatensatz (3/2/2/5) sind **keine abzutragende Schadensskala** dieses Vorschlags:
+D ändert den Status, weiteres D/X zerstört. V3 soll hierfür lebend/deaktiviert/zerstört ausdrücken;
+Infanterie hat dagegen die regelwirksame Truppzahl. Keine universelle HP-Regel für spätere Goblin-Komponenten.
+
+Vorerst nicht enthalten: Systemeinheiten/Goblin, Artillerie/Beobachter, Transport/Buchten, Rammen/Überrennen,
+Flächen-/Spilloverfeuer, Tarnung, Engineering, dynamische Geländeänderung und regelwirksame Wracks.
+Diese Profilgrenze ist eine **zu bestätigende Auswahl**, keine Rücknahme der Produktziele oder bestätigten Grundmuster.
+Eine zerstörte Einheit sperrt in A kein Feld und blockiert keine LOS; ein späteres WRK-Profil entscheidet eigene Wirkung.
+
+**Alternativen mit Zusatzumfang:**
+- **A + U07 `siege-tank`:** Grund-D 5, Bewegung 3/keine GEV, Fahrzeug-CRT; zwei Hauptslots A3/R3,
+  zwei AP-Slots A1/R1 nur gegen Infanterie; beide Hauptslots zusammen A6 mit einem Wurf oder getrennt auf
+  verschiedene Hauptziele. R-WPN-005 liefert das Ist. Zusätzlich nötig: konkrete Slotrechte,
+  Zielbindung und zugehörige Zustands-/Query-/Ereignisfälle; kein Gesamtangriff 6 plus nochmals zwei Hauptschüsse.
+- **Goblin sofort:** U01/mkIII ist als Ist dokumentiert (45 Treads, Bewegungsbänder 3/2/1/0,
+  Waffenzahlen 1/4/2/8). Vor Aufnahme müssen WPN-D2 und die tatsächlichen Komponenten-/Tread-/Zerstörungsregeln
+  sowie Kombinationen gegen Komponenten ausgewählt sein. Ein Ersatz durch Gesamt-HP wäre falsch.
+- **Noch kleiner ohne Infanterie oder GEV:** weniger Schadens-/Bewegungsformen, aber ihre Vertragsfälle bleiben
+  dann unbewiesen. Deshalb sind beide in der Empfehlung enthalten.
+
+#### PA-02 · Waffen, Budgets und kombinierte Angriffe
+
+Jede der vier Kampfeinheiten hat in A **eine** Direktfeuerfähigkeit, nicht eine global auf alle späteren Typen
+begrenzte Fire-API. Einheiten mit mehreren Waffen bleiben durch die vorgeschlagene Beitragsliste darstellbar.
+
+| Ressource | Vorschlag für A | Herkunft / Abgrenzung |
+|---|---|---|
+| Einzelfeuer | pro Kampfeinheit ein Waffenrecht je eigener Aktivierung; Angriff/Reichweite aus PA-01 | `single-fire-v1`, R-UNT-001; Infanterie R-UNT-003 |
+| Infanteriestärke | voller aktueller Wert S; kein Teilen eines Zählers in mehrere Angriffsbeiträge, kein Split/Merge | R-UNT-003 / `infantry-strength-v1` |
+| Kern | keine Waffe, kein Angriffsbefehl; auch keine A=0-Beiträge | `no-fire-v1` bei U23 |
+| Munition | bei den vier gewählten Fähigkeiten kein gesonderter Missionsvorrat | kein Erfinden von Raketen-/Nachladebudgets |
+| Bewegung | ein Move-Recht je Einheit/zugelassener Phase; ein akzeptierter Move verbraucht es auch bei kurzem Pfad | R-MOV-003; pro Move das gesamte Phasenbudget prüfen |
+| Rücksetzen | eigene Rechte am Beginn der eigenen Aktivierung, nach Erholung; keine Rücksetzung durch Schadens-/Truppänderung | konkrete Ablaufwahl PA-04 |
+
+**Kombinationsvorschlag zur Auswahl:** Jede nichtleere Menge bereiter eigener Fähigkeiten darf auf
+**eine gegnerische lebende Einheit** zusammenwirken, wenn jeder Beitrag einzeln Reichweite, freie LOS,
+Status und Feuerphase erfüllt. Angriff = Summe der vollen aktuellen Stärken; keine frei vom Client gewählte Angriffszahl.
+Deaktivierte Gegner bleiben Ziele, eigene direkte Ziele sind ausgeschlossen.
+
+Jedes Ressourcenrecht höchstens einmal in derselben Zusammenstellung und Aktivierung verwenden.
+Ungültiger/verbrauchter Beitrag verwirft den ganzen Angriff, bevor Rechte oder RNG verändert werden.
+Ein akzeptierter Angriff mit NE verbraucht alle eingesetzten Waffenrechte. Das gilt auch für automatisches NE
+unter 1:2; nur der Zufallsverbrauch entfällt bereits bestätigt. Ein Einzelbeitrag nutzt denselben Attack-Befehl.
+
+Damit sind mehrere Angriffe je Feuerphase und zulässige Kombinationen konkret möglich.
+Eine pauschale Einmalregel pro Einheit darf später nicht die zusätzlichen U07-/Goblin-Waffen verbieten.
+Welche Einheiten gemeinsam teilnehmen dürfen, wird durch diese Auswahl erstmals für A konkret vorgeschlagen;
+FIR-D3 allein bestätigte noch keine beliebige Kombinierbarkeit.
+
+#### PA-03 · Terrain, Verteidigung und LOS
+
+Empfehlung für A: ausschließlich `open-ground` und `forest`, statisch; Wald dient als
+Bewegungskosten-/LOS-Hindernis. **Für die zehn gewählten Typ×Feld-Paare wird vorerst kein D-Modifikator gewählt.**
+Das ist eine ausdrückliche Auswahl zur Bestätigung, kein Rückfall bei unbekanntem Typ oder fehlendem Grund-D.
+DMG-D2 erlaubt unverändertes gültiges Grund-D bei nicht definiertem Modifikator. Das alte pauschale +1 wird nicht übernommen.
+
+| Typ | D auf open-ground | D auf forest |
+|---|---|---|
+| U05 | 3 | 3 |
+| U06 | 2 | 2 |
+| U10 | 2 | 2 |
+| U04 | aktuelles S | aktuelles S |
+| U23 | 5 | 5 |
+
+| Bewegungsart | Eintritt open-ground | Eintritt forest | GEV-Berechtigung |
+|---|---|---|---|
+| tracked (U05/U06) | 1 | 2 | nein |
+| gev (U10) | 1 | 2 | ausdrücklich aus PA-01, nicht aus Kostenmodus ableiten |
+| infantry (U04) | 1 | 2 | nein |
+| fixed (U23) | unpassierbar | unpassierbar | nein |
+
+Bewegungskosten und Terrain-LOS-Blocker stammen aus R-TER-002/004; D-Werte sind die ausgewählte Ableitung
+aus gültigem Grund-D **ohne** Zusatzmodifikator. Unbekannte Terrain-/Typkennungen sind Importfehler.
+Keine Gelände-Deaktivierung, Stuck-, Erholungswürfe oder zusätzliche Wald-Stoppregel in A:
+diese bewusste Teilmenge muss mit PA-03 bestätigt werden; das bestätigte ursachenbezogene Grundmuster bleibt für
+entsprechend erweiterte Profile erhalten.
+
+Nachteil der Empfehlung: Infanterie erhält zunächst keinen besonderen Waldschutz; ein typabhängiges
+Deckungsprofil ist damit noch nicht nachgewiesen. **Alternative:** Deckung/Gelände-Deaktivierung bereits in A aufnehmen.
+Dann benötigt jede betroffene Kombination explizite Sollwerte bzw. Eintritts-/Erholungsregeln aus #22;
+keine Zahlen aus dem OGRE-Vorbild oder +1 aus dem Altcode automatisch eintragen.
+
+Vorgeschlagene Geometrie: axiale int32-Koordinaten und explizite endliche Feldmenge; hexagonale Distanz.
+Strenges symmetrisches Supercover, ausschließlich Terrain-Zwischenfelder blockieren; Start-/Zielfeld nicht.
+Bei Hexgrenzkontakt sperrt jeder berührte Wald-Zwischenblocker. Lebende Einheiten sperren Bewegungs-Zwischen-/Zielfelder,
+aber nicht die LOS. Keine gemischte Belegung, kein Durchziehen eigener Einheiten, Rammen oder Transport.
+Billigster nichtleerer Pfad zu einem anderen Zielfeld mit der bereits in Abschnitt 5 vorgeschlagenen deterministischen Dijkstra-Reihenfolge.
+Unpassierbar für fixed bedeutet hier ein Verbot eigener Bewegung, nicht ein Verbot gültiger Startstellungen des Kerns.
+
+#### PA-04 · Schaden und genaue Erholung für die enthaltene Ursache
+
+- Fahrzeug/Struktur: erstes D deaktiviert, ein weiteres D während der Deaktivierung zerstört, X zerstört.
+  Ein deaktivierter Kern lebt weiter und erfüllt das Zerstörungsziel noch nicht.
+- Infanterie: D senkt S um 1, damit auch A und Grund-D; bei S=0 zerstört. X zerstört den gesamten Zähler,
+  kein Deaktivierungsstatus. Kein Reset eines bereits verbrauchten Waffenrechts durch Truppverlust.
+- Enthaltene Deaktivierungsursache: **direktes gegnerisches Feuer außerhalb der eigenen Aktivierung**.
+  Die erste eigene Aktivierung nach dem Treffer entfällt; Erholung am Beginn der darauffolgenden.
+  Gelände-/Ramm-/Eigenfeuer-Ursachen sind nicht durch diese Frist pauschal entschieden.
+- Präziser Vorschlag mit pro Sitz gezählten Aktivierungen: Beim Treffer sei N die zuletzt begonnene eigene
+  Aktivierung des Ziels (vor dessen erstem Zug N=0). Setze Erholung auf N+2.
+  Am eigenen Zugbeginn erst Aktivierung erhöhen, dann fällige Einheiten erholen, danach eigene Aktionsrechte
+  zurücksetzen und in Bewegung eintreten. Keine Zufallsziehung dabei. Auch weiterhin deaktivierte Einheiten
+  erhalten frische Rechte, dürfen sie wegen ihres Status aber nicht einsetzen.
+
+Quellenmuster: R-TRN-003 und DMG-D4, auf den enthaltenen gegnerischen Beschuss begrenzt.
+Beispiele: Angriff auf den noch nicht aktivierten Verteidiger (N=0) → dessen Aktivierung 1 entfällt, Erholung bei 2.
+Gegenschuss auf den bereits einmal aktivierten Angreifer (N=1) → dessen Aktivierung 2 entfällt, Erholung bei 3.
+
+#### PA-05 · Sitze, Ziel, Uhr und Nullangriffe
+
+Zwei Sitze mit expliziten Rollen Angreifer/Verteidiger; Startseite in der Mission.
+Beide durchlaufen die bereits bestätigte Folge Bewegung → Feuer → GEV mit freiwilligem Phasenende.
+Aktivierungszähler beginnen je Sitz bei 0 und steigen beim eigenen Zugbeginn auf 1, 2 usw.
+Runde 1 beginnt mit der Startseite; die Rundennummer steigt bei deren Rückkehr nach den beiden Seitenaktivierungen.
+Erste Standalonebaseline ohne Spieluhr;
+kein Timeout-Systembefehl in diesem Profil, KI-Rechenbudgets davon getrennt.
+
+Genau ein als Ziel markierter U23-Kern des Verteidigers. Angreifersieg nur bei zerstörtem Kern und
+mindestens einer lebenden eigenen Kampfeinheit; deaktiviert zählt als lebend.
+Keine lebende Angreifereinheit → Verteidigersieg, auch bei gleichzeitig zerstörtem Kern.
+Alle Wirkungen eines akzeptierten atomaren Schritts vor der einmaligen Zielprüfung; nach Matchende keine Aktion.
+Ohne Eigen-/Flächenschaden erzeugt A keinen gleichzeitigen Verlust beider Ziele; die Rangfolge beschreibt die
+Abschlussfunktion und ist kein behaupteter Nachweis eines solchen Spielpfads.
+Ein verlorener letzter Kampfverband des Verteidigers bei lebendem Kern allein beendet das Spiel nicht.
+
+Startvalidierung: Kernzahl/Rollen und Startseite prüfen, beide Sitze zuordnen, mindestens eine lebende
+Kampfeinheit des Angreifers, Kern lebend, nur die gewählten Definitionen/Regelrevisionen,
+gültige eindeutige Einheiten/Positionen und zulässige Anfangsstärken; keine schon terminale Aufstellung akzeptieren.
+
+A hat keine angreifende A=0-Fähigkeit und keine D0-Definition. Der unbewaffnete Kern kann keinen Angriff einreichen.
+Damit muss A=0 gegen D0 **für dieses Profil nicht erfunden werden**; die allgemeine Frage bleibt offen.
+Positiver Angriff gegen bewusstes D0-X bleibt bereits bestätigtes Soll, ist aber kein in A vorkommender Spielpfad.
+Eine spätere D0-Erweiterung braucht benannte Definitions-/Prüffälle, keine erneute Grundsatzfrage zur bestätigten Automatik.
+
+#### PA-06 · Konkrete Beispielmission zur Plausibilitätsprüfung
+
+Vorschlag `example-profile-a`, kein vorhandenes Content-/Levelartefakt und kein nachgewiesenes Balancing:
+Feldmenge `0 <= q <= 8, 0 <= r <= 6` in axialen Koordinaten, also ein ausdrücklich beschriebenes Parallelogramm
+mit 63 Feldern. Wald auf (4,2) und (4,3), alle übrigen Felder ausdrücklich open-ground.
+Angreifer startet; die missionseigenen Mengen/Positionen sind ein Beispiel, keine Pflichtaufstellung aller Missionen.
+
+| Instanz | Sitz / Typ | Position (q,r) | Start |
+|---|---|---|---|
+| a-tank | Angreifer / U05 | (0,2) | aktiv |
+| a-recon | Angreifer / U06 | (0,3) | aktiv |
+| a-skimmer | Angreifer / U10 | (0,4) | aktiv |
+| a-inf | Angreifer / U04 | (1,3) | S=2 |
+| d-tank | Verteidiger / U05 | (6,2) | aktiv |
+| d-recon | Verteidiger / U06 | (6,4) | aktiv |
+| d-inf | Verteidiger / U04 | (7,3) | S=3 |
+| d-core | Verteidiger / U23 | (8,3) | aktiv, einziger Zielkern |
+
+Werte, Typen und Instanzen müssen im selbsttragenden Startsnapshot gebunden sein; Seed/Stream und Verfahren gemäß
+C1-RNG. Ein Match darf nicht im Nachhinein die aktuelle Katalogdatei als fehlende Regelquelle nachladen.
+Keine Aussage, dass diese Mission bereits gespielt, getestet oder für Mensch–KI ausbalanciert ist.
+
+#### PA-07 · Zugehörige Abnahmefälle und Vertragsgrenze
+
+Die folgenden Erwartungsfälle konkretisieren die Vorlage; **nicht implementiert oder ausgeführt**.
+
+| ID | Eingabe / Zustand im ausgewählten Profil A | Erwartung nach diesem Vorschlag |
+|---|---|---|
+| PA-T01 | U05 A4 + U06 A2 gegen U23 D5, alle Beiträge legal; W6=5 vorgegeben | A=6, Klasse 1:1, X; ein AttackResolved und geordnete tatsächliche Änderungen; danach Angreifersieg bei eigener lebender Einheit |
+| PA-T02 | U06 A2 gegen U23 D5, sonst legal | unter 1:2: automatisch NE ohne RNG; Waffenrecht verbraucht, erneuter Einsatz abgelehnt |
+| PA-T03 | Mindestens zwei legale Beiträge mit Summe A>=5 gegen U04 mit S=1 | automatisch X ohne W6/Rohziehung; Infanteriezähler zerstört |
+| PA-T04 | Eine Zusammenstellung enthält ein verbrauchtes bzw. doppelt benanntes Ressourcenrecht | gesamter Angriff abgelehnt, keine Teilwirkung/kein Teilverbrauch und kein RNG-Schritt |
+| PA-T05 | U04 S=2 erhält D bzw. X in getrennten Fällen | D → S=1, A/D=1; X → Zähler zerstört. Kein gewöhnlicher Deaktivierungsstatus |
+| PA-T06 | U10 wählt Pfadkosten 4 in Bewegung und 3 in GEV; U05 versucht GEV | U10 je Phase ein Move; U05 keine GEV-Aktion. Vorzeitiges EndPhase bleibt legal |
+| PA-T07 | Mittelpunktlinie (0,0)↔(2,0), Wald auf (1,0); Vergleich mit Wald nur am Endpunkt | Zwischenwald blockiert in beiden Richtungen; alleiniger Endpunktwald blockiert nicht. Geometrievorschau von Legalität getrennt |
+| PA-T08 | D trifft Verteidiger bei N=0 bzw. Angreifer bei N=1 | nächste eigene Aktivierung entfällt; Erholung genau bei 2 bzw. 3, vor Reset; kein Erholungswurf in A |
+
+Die Beispiele setzen passende sonstige Start-/Versions-/Phasenbedingungen voraus und sind unabhängig voneinander.
+Bei PA-T01 müssen die Angreifer durch Mission/Positionen tatsächlich beide Reichweite/LOS zum Kern besitzen;
+das ist kein Behaupten eines sofortigen Schusses aus der Beispiel-Startaufstellung.
+
+FT-01…12 gelten jeweils für den enthaltenen Umfang. Insbesondere deckt A keinen D0-Spielpfad und keine
+typenabhängige Deckungswirkung ab; diese Teilfälle sind nicht als bestanden zu melden. FT-11 ist durch die
+vorgeschlagene Kombination eigener Einheiten konkretisiert. FT-13 (Transport) und Komponenten-/Spezialregeln bleiben
+außerhalb dieses Profilumfangs, nicht außerhalb des langfristigen Vertragsentwurfs.
+
+Geschlossene Eingaben für A: Move, Attack mit Einheitenziel und nichtleeren Fähigkeitenbeiträgen, EndPhase.
+Komponenten-/Transport-/Timeoutvarianten sind in A nicht zulässig. Keine catch-all Payload, kein stilles Aktivieren
+weiterer Varianten durch importierte Daten. Spielerabfragen sehen ganze Karte/Einheiten, aber nie echte RNG-Zukunft.
+
+Technischer Vorschlag zu C1-OPEN-08: konkrete ValidateAttack-Prüfung und legale Angebote nur nach aktueller
+Sitz-/Versions-/Phasenlage; außerhalb eigener Aktivierung oder nach Matchende keine legalen Aktionen.
+Reine Geometrievorschauen eigener lebender Einheiten sind als solche auch außerhalb des eigenen Zuges und nach Matchende möglich.
+Stale-Antworten, atomare Annahme, ein tatsächlich zutreffender stabiler Fehlercode und Receipt-/Replaygrenzen
+bleiben gemäß Abschnitt 5 zu reviewen. Aus der Auswahl von PA-01…07 folgt kein pauschaler Wire-/Versionsfreeze.
+
+#### Folgenabschätzung und Entscheidung
+
+A benötigt normale Status-/Truppzustände, individuelle Bewegungs-/Feuerrechte, geordnete kombinierte Angriffe,
+explizite Terrain-/LOS-/Zielpolicies und reproduzierbare Start-/Replaydaten. KI bekommt einen begrenzten,
+aber nicht fest vorgegebenen Aktionsraum; UI braucht Mehrfachauswahl für Beiträge, GEV- und Infanteriezustände.
+Browser erhält keine neue Bibliothek, kein Training und keine Hintergrundthread-Pflicht; Leistungswerte sind nicht gemessen.
+
+Die Kosten werden durch fünf Typen, zwei statische Geländearten und einen Zieltyp begrenzt.
+Nicht tun/weiter nur abstrakt diskutieren ließe die fachliche Ableitung von Contracts offen.
+Mehr Typen/Deckung/Goblin sofort erweitern Daten-, Zustands-, Query- und Prüfumfang wie oben benannt.
+Empfehlung ist **A als erster abgegrenzter Stand**, unter ausdrücklicher Bestätigung seiner Einschränkungen;
+danach gezielte Erweiterungen und deren Tests, nicht parallele konkurrierende Fire-/HP-Modelle.
+
+**Zur Entscheidung:** PA-01…PA-07 jeweils bestätigen oder mit konkreter Abweichung versehen.
+Der gesamte Abschnitt bleibt Vorschlag, bis die Auswahl mit Beleg in Issue #17 dokumentiert ist.
 
 ## 3. Abhängigkeit der Vertragsfamilien
 
@@ -466,16 +708,19 @@ Formulierung ist kein Orakel und keine Berechtigung zur Rules-Implementierung.
 
 ## 8. Nächster Synchronisationspunkt
 
-[Claudes unabhängiges Dokumentenreview von PR #29](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7544631357)
-auf `19d0bae` meldet keinen fachlichen Einwand; die drei redaktionellen Quellen-/Statusbefunde sind mit diesem
-Nachtrag adressiert. Das Review führte keine Tests aus und ersetzt weder fachliche Auswahl noch Codebaseline-/Konformitätsnachweise.
+Claudes [Dokumentenreview auf 19d0bae](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7544631357)
+und [Nachprüfung auf 50b4d7e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7545061104)
+melden keinen fachlichen Einwand zum jeweiligen Vorstand. Der neue P3 zum integrierten SPEC-F-Stand ist hier
+adressiert. Die **neue** Erstprofil-Vorlage in C1-DRAFT-4 war nicht Teil dieser Reviews und benötigt eigenes Review/Auswahl.
+Die Reviews führten keine Tests aus und ersetzen keine Codebaseline-/Konformitätsnachweise.
 
 
-1. Geprüfte integrierte SPEC-C2-, SPEC-D- und SPEC-E-Stände (#28/#30/#31) als Quellen verwenden; aus den vorhandenen
+1. Geprüfte integrierte SPEC-C2-, SPEC-D-, SPEC-E- und SPEC-F-Stände (#28/#30/#31/#32) als Quellen verwenden; aus den vorhandenen
    UNT/WPN-Ist-Kandidaten konkrete v3-Daten, zulässige Beiträge und Budgets sowie die relevanten Gelände-/Erholungsregeln
    auswählen/bestätigen. Bestätigte Grundmuster nicht erneut öffnen; Katalog-/Transportumfang nicht pauschal vorziehen.
-2. C1-OPEN-01…07 in Issue #17 für den tatsächlich gewählten ersten Umfang entscheiden bzw. mit Quellen/Werten schließen;
-   C1-OPEN-08 unabhängig technisch reviewen. B-18…B-20 und B-22…B-25 bleiben bestätigt.
+2. Konkrete PA-01…PA-07 in Issue #17 bestätigen oder mit Abweichungen versehen; sie konkretisieren C1-OPEN-01…07:
+   PA-01/02 → Typen/Werte/Budgets, PA-03/04 → Terrain/Geometrie/Schaden, PA-05/06 → Ziel/Zug/Beispiel,
+   PA-07 → Umfang der Abnahme. C1-OPEN-08 unabhängig technisch reviewen. B-18…B-20 und B-22…B-25 bleiben bestätigt.
 3. Daraus endgültige Befehls-/Event-/Definitions-/Viewformen in `Goblin.Contracts` ausarbeiten, Wire-/Kompatibilitätsmatrix
    und Regeln verknüpfen; keine catch-all JSON-/`object`-Payload zur Umgehung fehlender Fachdaten.
 4. Unabhängiges Review; Baselinecommit/-version und Teilumfang freigeben. Danach TEST-1 und RULES-1 konkret beauftragen.
