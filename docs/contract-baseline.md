@@ -393,13 +393,13 @@ Abdeckungsplan ist ein **Entwurf**, keine Aufnahme aller offenen Fähigkeiten in
 | Typen, Instanzen, Fähigkeiten (IF-01/02) | getrennte Definition/Instanz; ID je nutzbarer Waffeninstanz, aktueller Truppzustand, Komponenten-/Treadzustand statt universeller HP | UNT-D1…D4, WPN-D1…D4: ausgewählte Werte/Modelle, Kombinationszulassung und Komponentenzerstörung |
 | Bewegung, Terrain, Belegung (IF-01/02/03) | explizite Budgets je Phase, GEV-Zulassung, Pfad, Kostenmodus, Feldmenge, wirksames D und Blocker | MOV-/TER-/LOS-Auswahl einschließlich Durchziehen/Stacking und ursachenbezogener Geländeeffekte; Profil A ist nur eine konkrete Option |
 | Direkter Angriff, Ressourcen, Schaden (IF-02/03) | Attack mit Beiträgen und benanntem Ziel; gemeinsam aufgelöster Angriff, Wurfgruppen, automatische Ergebnisse und reale Änderungsfakten | konkrete Waffenrechte, Verbrauch, erlaubte Zusammenfassung, Tread-Sonderregel/WPN-D2 und Erholung je enthaltener Ursache |
-| Transport (IF-01/02/03) | Träger-/Passagier-/Buchtbezug, typisierte Ein-/Aussteigeabsicht, gemeinsame Angriffsauswertung mit Ergebnissen je betroffenem Teil | TRP-D1…D6: Kapazitäten/Kosten, Positionen, Aktionsverbrauch, Feuer, Deckung und Überlebens-/Verlustfolgen; klassisch/Katalog/Forge nicht verschmelzen |
-| Weitere regelwirksame Fähigkeiten (IF-01/02/03) | je aufgenommenem Verhalten eigene Definition, Command-/Query-/Eventvarianten und stabile Nichtunterstützungsantwort | Artillerie/Spotter, Hexrakete/Fläche, Rammen/Überrennen, Engineering und Wracks benötigen abgegrenzte Soll-Spezifikation; bestehende capabilities sind keine Freigabe |
-| Mission, Ziel, deklarative Ereignisse (IF-01/02/07) | normalisierter Start, Zielzustand/Abschluss, begrenzte typisierte Bedingungen/Aktionen statt Skripttext | Rollen/Kernzahl/Gleichzeitigkeit, Zielprüfzeitpunkt und Triggerkatalog samt Reihenfolge; keine beliebige JSON-/Skriptlücke |
+| Transport (IF-01/02/03) | Träger-/Passagier-/Buchtbezug, Transfer-/Bereitschaftszeitpunkte, typisierte Ein-/Aussteigeabsicht, direkte Auswertung und ursachenbezogene endgültige Folgen je betroffenem Teil | TRP-D1…D6: Kapazitäten/Kosten, Positionen, Aktionsverbrauch, Feuer, Deckung und Überlebens-/Verlustfolgen; klassisch/Katalog/Forge nicht verschmelzen |
+| Weitere regelwirksame Fähigkeiten (IF-01/02/03) | je aufgenommenem Verhalten eigene Definition, Command-/Query-/Eventvarianten und stabile Nichtunterstützungsantwort | Artillerie/Spotter, Hexrakete/Fläche, Rammen/Überrennen, Engineering einschließlich Reparatur/repairClass und Wracks benötigen abgegrenzte Soll-Spezifikation; bestehende capabilities sind keine Freigabe |
+| Mission, Ziel, deklarative Ereignisse (IF-01/02/07) | normalisierter Start, Zielzustand/Abschluss, Szenario-Zuglimit, Verstärkungswellen/WaveId und begrenzte typisierte Bedingungen/Aktionen statt Skripttext | Rollen/Kernzahl/Gleichzeitigkeit, TRN-D5/OBJ-D6-Limitzählung/-folge, OBJ-D5-Wellen und Zielprüf-/Triggerreihenfolge; keine beliebige JSON-/Skriptlücke |
 | Sicht und Projektion (IF-02/03/06) | öffentliche Sicht von Autorität/RNG trennen; erlaubte Fakten, Ereignisse und Fehler für einen gebundenen Sitz | offenes Anfangsprofil ist bestätigt; verdeckte Profile, Erinnerungswissen und indirekte Versions-/Querylecks bleiben O-2/O-3 |
 | Session, Queries, Wire (IF-04) | atomarer Snapshot/Stream, Retry-/Sequenz-/Writerwechsel, geschlossene Ergebnisse, konkrete Angriffsprüfung getrennt von Vorschau | unabhängiges C1-OPEN-08-Review, genaue Feld-/Diskriminatorformen und Serialisierung; Grenzwerte explizite Hostkonfiguration |
 | Agent und Simulation (IF-05/06) | kooperative Schritte, Planbindung, sichtbasierter Simulator mit eigenem Suchseed, Strategiereferenzen als Daten | Fallback, Simulationsannahmen/Diagnosen und Budgetformen; keine Wahl einer KI-Bibliothek oder Trainingsplattform als Nebenwirkung |
-| Content, Editor, Save/Replay (IF-07) | gemeinsame Validatoren für Loader und Rules-Start, geschlossener Snapshot, vollständiger aktueller RNG-Stand, kanonische Bytes/Versionen/Checkpoints | gewählte Definitionen und Trigger, konkrete Import-/Startfehler und Referenzorakel; Assets/UI-Templates sind keine Regelwerte |
+| Content, Editor, Save/Replay (IF-07) | gemeinsame Validatoren für Loader und Rules-Start, geschlossener Snapshot, vollständiger aktueller RNG-Stand, kanonische Bytes/Versionen/Checkpoints | gewählte Definitionen/Trigger, Kräftebudget/forceBudgetWeight samt Zählmenge, konkrete Import-/Startfehler und Referenzorakel; Assets/UI-Templates sind keine Regelwerte |
 | Hostuhr und Zeitspiel (IF-08) | hostinterne Zeitursache, monotone Zeitquelle, TurnToken, serielle Grenzordnung; lokale und entfernte Session mit gleicher Semantik | Zeitkonto/Timeout-/Pause-/Disconnect-Policy aus O-4; Uhr vorsehen heißt nicht ungeklärte Timeoutwirkung einfrieren |
 | Hostfähigkeiten / Browser (IF-11) | Fähigkeitssatz zur Profilzulassung, Ressourcen-/Modellkompatibilität, keine Threadpflicht im gemeinsamen Vertrag | konkrete Fähigkeits-/Fehlerformen und späterer Messnachweis; Browser bis Mittel/optional Trainiert, Editor, Mensch–KI und KI–KI bleiben erhalten |
 
@@ -457,7 +457,7 @@ Vorgeschlagene Angriffsformen im Detail (keine bereits freigegebene C#-API):
 | Contribution | UnitId und eindeutig referenzierte Waffen-/Fähigkeitsinstanz; ggf. regelwirksamer Einsatzumfang nach WPN. Doppelte Verwendung desselben nicht teilbaren Ressourcenrechts ablehnen |
 | TargetRef | UnitTarget(UnitId), ComponentTarget(UnitId, ComponentId) oder TreadsTarget(UnitId); Profilzulassung explizit, späterer Flächen-/Hexangriff mit eigener Variante |
 | ResolutionGroup | Gruppen-ID plus Rolled(W6=1…6) oder Automatic(HighOdds / BelowMinimumOdds / ZeroDefense); weitere Fälle nur durch benannte Regeln |
-| AttackOutcome | Empfänger-/Komponenten-ID und Rolle, zugehörige Wurfgruppe und CombatEvaluation: CRT mit A/D/Quotenband/NE-D-X oder eigener Tread-Auswertung; siehe Feldzuschnitt unten |
+| AttackOutcome | Empfänger-/Komponenten-ID und Rolle, direkte CombatEvaluation mit Wurfgruppenbezug oder NotDirectlyEvaluated, ursachenbezogene Consequences und endgültige FinalEffects; siehe Feldzuschnitt unten |
 | RngStart / RngState | benannte Algorithmus-/Initialisierungs-/W6-Verfahren, Seed-/Streamparameter bzw. vollständiger aktueller Zustand; nur host-intern/autorisiert persistieren |
 
 Die Wirkung eines Angriffs kann mehrere Empfänger betreffen; ein gemeinsamer Wurfbezug lässt getrennte Quoten/
@@ -485,9 +485,10 @@ Konkrete Mengen, Zulässigkeiten und Wirkungen bleiben an die benannten UNT-/WPN
 |---|---|---|
 | ComponentRef | UnitId + stabile ComponentId; Treads haben einen eigenen TreadsTarget(UnitId), keine erfundene Waffenverteidigung | WPN-D1/-D2: erlaubte Komponentenarten und Tread-Sonderregel |
 | SystemLayout | SystemDefinitionId, anfängliche Treads, geordnete Weapon-/Tool-/Bay-Slotdefinitionen, Bewegungsband-/Zerstörungsregelreferenzen | konkrete Zahlen/Schwellen und nutzbare Module nach UNT-D3; keine pauschale Gleichsetzung Legacy/FULL |
-| SystemState | aktuelle Treads; je Slot stabile ID und WeaponState(Intact/Destroyed/Spent), ToolState(Intact/Destroyed) oder BayState(Intact/Destroyed); Aktionsverbrauch getrennt | abgeleitete Plattformzerstörung nach gewählter Regel, nicht aus Gesamt-HP oder allein intakten Buchten |
+| SystemState | aktuelle Treads; je Slot stabile ID und WeaponState(Intact/Destroyed/Spent), ToolState(Intact/Destroyed) oder BayState(Intact mit Readiness oder Destroyed); Readiness = Ready oder From(ActivationRef), Aktionsverbrauch getrennt | abgeleitete Plattformzerstörung nach gewählter Regel, nicht aus Gesamt-HP oder allein intakten Buchten |
+| TransportTiming | LastEmbark/LastDisembark: Never oder At(ActivationRef); PassengerFireReadiness: Ready oder From(ActivationRef); je Passagier | Transportfristen TRP-D2/-D3 wählen, keine Übernahme eines bloßen turn+1-Offsets |
 | WeaponUse | AbilityInstanceId, Bezugsaktivierung, verbrauchte Einsätze; Munitionszustand ausdrücklich MissionUnlimited oder MissionRemaining(count) | Budget/Reset und zulässige Kombination je Waffe; keine mehrfach nutzbare Waffeninstanz durch Klassenaggregation |
-| CombatEvaluation | CrtEvaluation(wirksames A/D, Quotenband bzw. Automatikgrund, NE/D/X) oder TreadEvaluation(Regelreferenz, Angriff, Erfolg/Verlust) mit Wurfgruppenbezug | Tread-Wirkung und Ziehreihenfolge WPN-D2; keine künstliche D0-/5:1- oder CRT-X-Kodierung des Tread-Verlusts |
+| CombatEvaluation | direkte CrtEvaluation(wirksames A/D, Quotenband bzw. Automatikgrund, NE/D/X) oder TreadEvaluation(Regelreferenz, Angriff, Erfolg/Verlust) mit Wurfgruppenbezug; getrennte Consequences und FinalEffects im AttackOutcome | Tread-Wirkung und Ziehreihenfolge WPN-D2; keine künstliche D0-/5:1- oder CRT-X-Kodierung des Tread-Verlusts |
 | UnitLocation | MapCell(Hex) oder CarriedBy(CarrierId, MountRef); MountRef = OpenDeck oder DroneBay(ComponentId) | räumliche Lade-/Absitz-/Notausstiegsregel TRP-D2/-D5; kein zweites unabhängig veränderbares Passagier-Hexfeld |
 | CargoPolicy | zugelassene Passagiertypen, Kapazitäts-/Kostenregel, zulässige MountRefs, Lade-/Absitz-/Feuer-/Verlustregelreferenzen | getrennte Auswahl klassisch/Katalog/Forge; keine Kapazität 3 oder Drohnenkosten als versteckter Default |
 | TransportCommand | Embark(CargoId, CarrierId, MountRef) oder Disembark(CargoId, Destination); nur für ausdrücklich enthaltene Transportprofile | Phasen, Reichweite, Belegung, Aktionsverbrauch und Buchtwahl TRP-D2/-D6; keine Aktivierung allein durch vorhandenes cargoRef |
@@ -497,7 +498,7 @@ Konkrete Mengen, Zulässigkeiten und Wirkungen bleiben an die benannten UNT-/WPN
 TargetRef im vollständigen Kandidaten unterscheidet damit UnitTarget, ComponentTarget und TreadsTarget. Ein
 Flächen-/Hexziel benötigt seine eigene spätere Variante; ein Profil mit ausschließlich UnitTarget lehnt die anderen
 bekannten Aktionen definiert ab, statt sie als normales Einheitenfeuer auszuführen. Die vorhandene AttackOutcome-Skizze
-wird für den vollständigen Umfang als Empfänger-/Rollen-/Wurfgruppenbezug plus CombatEvaluation konkretisiert:
+wird für den vollständigen Umfang als Empfänger-/Rollenbezug mit direkter Auswertung, Konsequenzen und endgültigen Effekten konkretisiert:
 A/D und NE/D/X sind Felder der CRT-Variante, kein universeller Tread-Schadensvertrag.
 
 Transportierte Einheiten behalten Identität, eigenen Schadenszustand und eigene Ressourcen. Die aktuelle Kartenposition
@@ -506,9 +507,74 @@ Trägerketten, Stapelung und frei werdende Plätze gehören zur Transportvalidie
 Serialisierers. AttackResolved kann den getroffenen Träger und jeden betroffenen Passagier getrennt referenzieren;
 die Datenform entscheidet weder über Immunität noch darüber, wer bei einem konkreten Ergebnis überlebt.
 
+#### Transportzeitbezug und Bereitschaft
+
+Technischer Vorschlag nach dem Review: `ActivationRef = SeatId + OwnActivationNumber`, getrennt von Runde,
+StateVersion und Hostuhr. `TransportTiming` gehört zur Passagiereinheit und enthält LastEmbark/LastDisembark
+(je Never oder At(ActivationRef)) sowie PassengerFireReadiness (Ready oder From(ActivationRef)).
+Die Bereitschaft eines intakten Buchtslots ist ebenfalls Ready oder From(ActivationRef); zerstört ist ein eigener
+Slotzustand, kein unendlich weit in die Zukunft gesetzter Zeitpunkt. Kein fehlender Wert wird als sofort bereit gedeutet.
+
+Damit lassen sich die Ist-Fakten `embarkedThisTurn`, `disembarkedThisTurn`, `droneReadyTurn` und
+`readyFromTurn` ohne flüchtige UI-Flags ausdrücken. Letztere sind in R-TRP-002…004 und im gepinnten
+`catalog-specialists-runtime.js:132–146` belegt. Die v3-Auswahl muss noch festlegen, welche Vorgänge sich innerhalb
+welcher Aktivierung sperren, welche Grenze eine Drohne/Bucht freigibt und wann verbrauchte Aktionen zurückgesetzt werden.
+Insbesondere wird das alte `turn + 1` nicht ungeprüft als neue Frist übernommen.
+
+Soweit die gewählte Regel diese Daten benötigt, sind sie regelwirksamer Zustand in Snapshot/Savegame, Hash und
+Checkpoint; Load/Resume setzt sie nicht zurück. Öffentliche Sichten erhalten nur die für ihren Sitz erlaubten Angaben.
+Eine konkrete ValidateAttack-/Transportabfrage und die Ausführung prüfen dieselbe Bereitschaft am angegebenen Stand.
+Eine Query schaltet keine Bucht oder Drohne frei und ändert keinen Transferzeitpunkt.
+
+#### Direkter Treffer und ursachenbezogener Folgeverlust
+
+CombatEvaluation beschreibt weiter die **direkte** CRT-/Tread-Auswertung. Der Empfängerbericht AttackOutcome trägt
+zusätzlich DirectEvaluation (NotDirectlyEvaluated oder Evaluated mit Auswertung/Wurfgruppenbezug),
+Consequences[] und die endgültigen typisierten FinalEffects. Eine Konsequenz benennt EffectId, RuleRef und den
+ursächlichen Verlust als CarrierLost(CarrierId) oder BayLost(CarrierId, BayId), bei einem Angriff mit Bezug auf dessen
+Auflösung. Ein direkt betroffenes Ziel und ein nur durch Folgeverlust betroffenes Frachtstück sind unterscheidbar.
+Andere Ursachen brauchen mit ihrer Regel eigene Varianten, keine frei formulierte Payload.
+
+Belegter Ist-Fall, **keine automatische v3-Regelwahl**: `catalog-base-runtime.js:103–106` bewahrt für die Drohne
+`directResult` (z. B. NE) und setzt das endgültige Ergebnis bei zerstörtem Träger auf X mit
+`cause mechanical-carrier-loss`. Im Kandidaten bleibt daher DirectEvaluation=CrtEvaluation(NE) erhalten; eine
+CarrierLost-Konsequenz trägt FinalEffect=DestroyUnit. Das ist kein zweiter direkter X-Treffer und erhält keinen
+zusätzlichen Würfelwurf. Buchtverlust und Plattformverlust erhalten unterschiedliche Ursachenreferenzen.
+
+FinalEffects referenzieren dieselben Änderungsfakten, die im atomaren Schritt ausgegeben werden. Zusammenfassung,
+Konsequenz und UnitDestroyed beschreiben einen Verlust, wenden ihn nicht dreimal an. Ohne direkte Auswertung gibt es
+keinen erfundenen A/D-/Quoten-/Würfelwert. Ob und welche Passagiere durch Träger-/Buchtverlust sterben oder aussteigen,
+bleibt TRP-D5; dieses Datenmodell nimmt die Auswahl nicht vorweg.
+
 Diese Formen benötigen unabhängiges Review und zugeordnete Konformitätsfälle zusätzlich zur bisherigen kleinen
 Beispielmission. Die vorhandenen PA-T-Fälle belegen weder Komponenten- noch Transportkonformität. Ein
 vollständiges Feldschema für alle übrigen Fähigkeiten wird durch diese Tabelle nicht als erledigt ausgegeben.
+
+#### Missionslimit, Wellen, Kräftebudget und Reparatur
+
+Die Abdeckung enthält ausdrücklich Szenario-Zuglimit (TRN-D5/OBJ-D6), Verstärkungswellen (OBJ-D5) und Kräftebudget
+in Startvalidierung/Editor. Ein Szenario-Zuglimit zählt Regelübergänge; es ist **keine** Multiplayer-Spieluhr und keine
+Anweisung, nach einer Host-Wartezeit zu verlieren. Zu schließen sind begonnen/abgeschlossen, Seite/Runde, Prüfpunkt,
+Limitfolge sowie die Priorität gegenüber Zielerfüllung und Deadline-Entfernung (R-OBJ-008).
+`NoTurnLimit` und ein konkret parametriertes Limit müssen im Missionsschema verschieden sein.
+
+Eine ReinforcementWave hat eine stabile WaveId, Besitzer, explizite Anfangseinheiten und eine typisierte
+Aktivierungs-/Triggerreferenz. Im Zustands-/Replaymodell ist mindestens Pending gegenüber tatsächlich eingetretenen
+oder durch eine bestätigte Regel verworfenen Wellen zu unterscheiden. Ob Pending zum feindlichen Überleben bzw.
+Missionsziel zählt, wie belegte Eintrittsfelder behandelt werden und was am Limit/Spielende geschieht, ist OBJ-D5;
+weder sofortiges Spawnen noch eine automatische Zielverlängerung wird als Default eingeführt.
+
+`forceBudgetWeight` ist ein Ist-Datenfeld aus R-UNT-002, kein Beleg einer bereits geltenden v3-Budgetregel.
+Der belegte U06-Wert 0,5 ist im Vertragsvorschlag als exakter Bruch 1/2 darstellbar, ohne binäre Floatrechnung.
+Wenn ein Kräftebudgetprofil gewählt wird, braucht es explizite Gewichte, Budgeteinheit/-grenze, Zählmenge
+(Starttruppen/Wellen/Passagiere) und Überbudgetfehler. Ein fehlendes Gewicht wird nicht durch 1 oder 0 ersetzt.
+Editor und Rules-Start müssen dieselbe gewählte Rechnung prüfen; ohne ausgewählte Budgetregel wird sie nicht
+durch die bloße Existenz eines Katalogfelds eingeschaltet.
+
+Reparatur gehört zur Engineering-Abdeckung. `repairClass` dient als explizite Daten-/Regelreferenz zur zulässigen
+Zielklasse, nicht als Heilbefehl oder allgemeine HP-Regel. Werkzeugzustand, Materialkosten, Reichweite, Phase,
+Zielzustand und tatsächliche Reparaturwirkung benötigen ihre abgegrenzte Engineering-Spezifikation. Der
+Vertragsnachtrag leitet daraus weder universelle Heilung noch eine neue Wiederbelebungs-/Tread-Regel ab.
 
 Bewusst noch nicht vorgezogen: konkrete Trigger-DSL, sämtliche konkreten Waffenslot-Werte/Systemregeln, Trainingsformate, Transport-
 Authentifizierung, UI-Typen und Fakes. Ein erstmalig nicht benötigtes Modul bekommt dadurch kein Leerprojekt.
@@ -568,19 +634,46 @@ Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch f
 | ActorUnavailable | Akteur fehlt, ist nicht verfügbar oder darf von diesem Sitz nicht benutzt werden |
 | AbilityUnavailable | gewählte Fähigkeit/Instanz ist nicht vorhanden oder aktuell nicht einsetzbar |
 | TargetUnavailable | Ziel ist unbekannt, nicht verfügbar oder kein zulässiges Ziel; keine unterschiedlichen Codes zur Offenlegung verborgener Einheiten |
-| OutOfRange | konkreter Angriff verletzt die gültige Reichweitenregel |
+| OutOfRange | konkrete Aktion verletzt die gültige Reichweiten-/Abstandsregel |
 | LineOfSightBlocked | benötigte freie Sichtlinie fehlt |
 | DestinationUnavailable | Zielzelle ist für diese Bewegung nicht zulässig |
 | PathUnavailable | es gibt keinen nach Profil zulässigen Weg |
 | BudgetExceeded | die konkrete Aktion überschreitet ihr verfügbares Einsatzbudget |
 | InvalidContributionSet | Beiträge sind leer, doppelt oder als Zusammenstellung unzulässig |
 | ProfileActionUnsupported | bekannte Vertragsaktion ist im gewählten Profil nicht enthalten |
+| CargoCapacityExceeded | gewählte Ladung überschreitet die ausdrücklich festgelegte Kapazität |
+| CargoTypeUnsupported | Fracht-/Mischtyp ist für diesen Träger oder diese Bucht nicht zugelassen |
+| CargoTimingBlocked | Transferfolge verletzt eine ausgewählte Aktivierungs-/Zugfristenregel |
+| CargoNotReady | Passagier oder intakte Bucht hat die ausgewählte Bereitschaftsgrenze noch nicht erreicht |
 
 Diese Liste definiert keine neue Reichweiten-, Ressourcen-, Transport- oder Phasenregel. Jeder ausgegebene Code muss
 aus der für den konkreten Request tatsächlich verletzten freigegebenen Regel folgen. Bei mehreren Gründen genügt ein
 zutreffender öffentlicher Code; **keine öffentliche Priorität** und keine Garantie vollständiger Fehlerlisten. Eine
 optionale RuleRef verweist auf die maßgebliche freigegebene Regelversion, nicht auf eine dynamisch geänderte Dokuzeile.
 Weitere aufgenommene Fähigkeiten benötigen ihre konkret benannten Codes im selben Baseline-Review.
+
+#### Zuordnung der Transportablehnungen
+
+Der folgende Zuordnungsvorschlag konkretisiert den Katalog für ausdrücklich aufgenommene Transportregeln.
+Die Alt-Codes sind Belege für Prüfstellen, keine übernommenen öffentlichen v3-Codes oder neue Spielregeln.
+Altprüfungen fassen teilweise verschiedene Ursachen zusammen; dann ist die tatsächlich verletzte v3-Regel maßgeblich.
+
+| Belegter Altfall / Prüfcode | Vorgeschlagener öffentlicher Code | Abgrenzung |
+|---|---|---|
+| Kapazität überschritten; CARGO_CAPACITY | CargoCapacityExceeded | Zulässige Kapazität/Kosten aus gewählter CargoPolicy; keine feste 3 als Vertragsdefault |
+| nicht zulässiger Fracht-/Mischtyp; UNSUPPORTED_CARGO bzw. CARGO_CAPACITY bei Mischung | CargoTypeUnsupported | Typ-/Mischregel konkret, nicht als fehlender Bewegungspunkt melden |
+| Transfer im selben gesperrten Zug; CARGO_TURN oder entsprechender CARGO_SPENT-Teilgrund | CargoTimingBlocked | Bezug auf TransportTiming und ausgewählte Aktivierungsregel |
+| Drohnenfeuer zu früh; DRONE_NOT_READY | CargoNotReady | FireReadiness am geprüften Bezugsstand, kein Wurf/Reset durch die Query |
+| intakte Bucht noch nicht bereit; BAY_UNAVAILABLE-Teilgrund | CargoNotReady | zerstörte Bucht dagegen AbilityUnavailable, unbekannte/unzulässige Referenz TargetUnavailable |
+| verbrauchtes Lade-/Aufstellbudget; DRONE_LOAD_BUDGET, DRONE_DEPLOY_BUDGET oder CARGO_SPENT-Teilgrund | BudgetExceeded oder AbilityUnavailable bei verbrauchter Fähigkeit | tatsächlich verletztes Einsatzrecht benennen; die alte Sammelprüfung bestimmt keine neue Fehlerpriorität |
+| unzulässiges Aufstellfeld oder Terrain; DEPLOY_CELL, DRONE_LAND, DEPLOY_TERRAIN | DestinationUnavailable | Karten-/Abstands-/Belegungs-/Terrainregel des konkreten Vorgangs |
+| verbotener Schuss an Bord; ABOARD_FIRE | AbilityUnavailable | FireAboard-Policy des konkreten Passagier-/Trägertyps |
+| falsche Phase/Seite bzw. Ladeentfernung | WrongPhase / InactiveSeat / OutOfRange, nach tatsächlicher Ursache | alte Sammelcodes nicht als vollständige Aussage über den Ablehnungsgrund lesen |
+
+Damit umfasst der vorgeschlagene fachliche Katalog 17 Codes. Öffentliche Details dürfen nur typisierte, erlaubte
+Akteurs-/Träger-/Fähigkeits-/Zielreferenzen und zulässige Grenzangaben enthalten; interne Altcode-Texte werden nicht als
+Datenlast weitergereicht. Mehrere gleichzeitig zutreffende Gründe erzeugen weiterhin keine öffentliche Prüfpriorität.
+Diese Zuordnung legt weder Lade-/Absitz-/Feuerfristen noch Kapazitäten oder Feuer an Bord als v3-Soll fest.
 
 StartRejected enthält mindestens einen typisierten ValidationIssue aus dem konkret gewählten Schema. Vorgeschlagene
 Codes: UnsupportedRulesVersion, UnsupportedProfile, UnknownDefinition, DuplicateId, InvalidValue, InvalidMap,
@@ -817,6 +910,8 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
 | CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
+| CT-36 | TransportTiming und Buchtbereitschaft an einer gewählten Aktivierungsgrenze, Snapshot/Save/Load/Query | Transferhistorie und Ready/From/Destroyed unterscheidbar und verlustfrei erhalten; Load/Query setzt nichts zurück. Nur die ausdrücklich gewählte Regel bestimmt Gleichzug-/Feuerzulässigkeit und passende Cargo-Codes. |
+| CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -846,6 +941,10 @@ und [Nachprüfung auf 50b4d7e](https://github.com/LuckyGeorge1975/tdc.game.gobli
 melden keinen fachlichen Einwand zum jeweiligen Vorstand. Der neue P3 zum integrierten SPEC-F-Stand ist hier
 adressiert. Die Erstprofil-Vorlage, der vollständige Abdeckungsplan und der technische Nachtrag in C1-DRAFT-5 waren
 nicht Teil dieser Reviews und benötigen eigenes Review; Profil A ist keine bereits getroffene Umfangswahl.
+[Claudes Review auf c79b994](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7549180079)
+meldet keinen fachlichen Einwand gegen C1-DRAFT-5. Die vier P3-Lücken werden mit TransportTiming/Buchtbereitschaft,
+Transport-Fehlerzuordnung, expliziter Missions-/Budget-/Reparaturabdeckung und getrenntem direktem Ergebnis/Folgeverlust
+ergänzt. Diese Ergänzung ist noch nicht Gegenstand jenes Reviews; keine Auswahl der offenen Transport-/Missionsregeln.
 Die Reviews führten keine Tests aus und ersetzen keine Codebaseline-/Konformitätsnachweise.
 
 

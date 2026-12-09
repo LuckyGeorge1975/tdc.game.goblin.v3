@@ -145,9 +145,12 @@ Wurfgruppen und Ergebnisse je betroffenem Empfänger. Ein globales Quotenband re
 eigenem effektivem D nicht. Ein geteilter Wurf ist eine gemeinsame Wurfgruppe; kein zusätzlicher Wurf je Empfänger.
 Automatik enthält einen benannten Grund und keinen erfundenen Würfelwert. Transporter-/Passagier- und Komponentenziele
 sind identifizierbar, ohne ihre noch fehlenden Regeln oder Werte festzulegen. Genaue Formen: Baseline-Kandidat §4.
-Dessen vollständiger Feldzuschnitt unterscheidet Unit-/Component-/TreadsTarget, CRT-/Tread-Auswertung und
-MapCell-/CarriedBy-Position sowie Waffen-/Werkzeug-/Buchtslots. Transportabsichten und Verlustfakten sind konkret
-benannt; Zahlen, Zulassung und Wirkungen bleiben fachlich auszuwählen. Kein universeller HP-/CRT-Vertrag für Treads.
+Dessen vollständiger Feldzuschnitt unterscheidet Unit-/Component-/TreadsTarget, direkte CRT-/Tread-Auswertung mit
+ursachenbezogenen Folgeeffekten und MapCell-/CarriedBy-Position sowie Waffen-/Werkzeug-/Buchtslots. Transportabsichten und Verlustfakten sind konkret
+benannt; Zahlen, Zulassung und Wirkungen bleiben fachlich auszuwählen. TransportTiming/Buchtbereitschaft sind
+aktivierungsbezogene Zustandsdaten; die direkte Auswertung bleibt auch bei anschließendem Träger-/Buchtfolgeverlust
+erhalten. Kein zusätzlicher Wurf oder doppelter Zerstörungsfakt für denselben Verlust, kein universeller HP-/CRT-Vertrag
+für Treads. Die zugehörigen Transportablehnungen sind dem vorgeschlagenen Codekatalog ausdrücklich zugeordnet.
 
 Vorgeschlagene geordnete Änderungsfakten sind UnitDisabled, InfantryReduced, WeaponDestroyed, TreadsLost und UnitDestroyed.
 AttackResolved beschreibt die Auflösung, die Folgeereignisse die tatsächlichen Änderungen. Ein Verbrauch/Schaden wird
@@ -359,7 +362,7 @@ produktive Teilbaselines benötigen benannten Umfang und dürfen keine offene Ab
 Abstrakte Tests laufen später gegen Fake und echte Implementierung. Ihre bloße Existenz beweist nicht die fachliche
 Korrektheit des Fakes; Erwartungswerte stammen aus der freigegebenen Baseline.
 
-Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-35 mit Vorbedingungen und erwarteten
+Die Testspezifikation für die spätere TEST-1-Umsetzung ist im Kandidaten als CT-01 bis CT-37 mit Vorbedingungen und erwarteten
 Ergebnissen formuliert; fachliche Fälle FT-01 bis FT-13 bleiben bis zur jeweiligen Sollauswahl bedingt.
 Das ist kein behaupteter Testlauf und noch keine Fake-/Rules-Implementierung. BOOT-0s fünf Architekturtests prüfen
 andere Eigenschaften. Beide Nachweisarten bleiben in der Übergabe getrennt.
