@@ -1,15 +1,15 @@
 # CONTRACT-1 · Baseline-Kandidat und fachliche Entscheidungen
 
 Stand: 2026-12-09. Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
-**Ausarbeitungsstand C1-DRAFT-5; keine produktive Vertragsbaseline.**
+**Ausarbeitungsstand C1-DRAFT-6; keine produktive Vertragsbaseline.**
 Die Ausarbeitung ist beauftragt. Fachliche Zustimmung, unabhängiges Review und Konformitätsnachweise haben eigene Status.
 Dieser Kandidat enthält konkrete Vorschläge und die unten ausdrücklich bestätigte fachliche Teilwahl;
 er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
 
 ## 1. Grundlage und Abnahmegrenze
 
-- Integrationsbasis nach Synchronisierung: `6ebb56f42cb64d162d4d7cfc9541e2edff635767`, einschließlich BOOT-0, SPEC-B-Korrektur,
-  CONTRACT-1-Entwurf #19, SPEC-C2 #25/#28, CI-1 #27 sowie SPEC-D #30, SPEC-E #31 und SPEC-F #32.
+- Integrationsbasis nach Synchronisierung: `3fee591cc5c5b0f9a19e513bb255aa92bd87fa37`, einschließlich BOOT-0, SPEC-B-Korrektur,
+  CONTRACT-1-Entwürfe #19/#29, SPEC-C2 #25/#28, CI-1 #27 sowie SPEC-D #30, SPEC-E #31 und SPEC-F #32.
   Der Vertragsnachtrag ändert die beiden Vertragsdokumente und `decisions.md`; integrierte SPEC-Dateien bleiben unberührt.
   Auftrag/Umfang: [Fortsetzung in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525978671).
 - TRN/OBJ: [SPEC-A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5), Ist-Kandidaten.
@@ -417,6 +417,14 @@ Eine Freigabe eines Teilumfangs darf ausschließlich die tatsächlich erfüllten
 
 ## 4. Vorgeschlagene Daten- und Ereignisformen
 
+Die folgenden Tabellen benennen die logischen Formen. Die **vollständigen exakten Felder/Tags** von C1-DRAFT-6
+stehen einmalig in [contracts.md §12](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-6).
+UnitTarget/ComponentTarget/TreadsTarget bezeichnen dort TargetRef.Unit/Component/Treads; Hex ist eine explizite
+zusätzliche, fachlich noch nicht geschlossene Variante. Es gibt keinen zweiten Fire-Einzelbeitragsbefehl.
+AttackOutcome.finalEffects/Consequence.effectIds referenzieren tatsächliche EffectIds; keine doppelt angewandten
+eingebetteten Schadenspayloads. Nicht jeder durch den Feldkatalog ausdrückbare Profilfall ist freigegeben.
+
+
 Diese Tabelle konkretisiert die spätere C#-Ableitung. Sie ist **kein bereits kompilierter oder freigegebener Typensatz**.
 Fachlich offene Felder sind benannt statt durch beliebiges JSON, Vererbung mit unbekannten Payloads oder eine zweite
 Regelimplementierung in einem Fake ersetzt. Ein Codebaseline-PR muss die gewählten Formen exakt und serialisierbar abbilden.
@@ -454,10 +462,10 @@ Vorgeschlagene Angriffsformen im Detail (keine bereits freigegebene C#-API):
 
 | Form | Geschlossener Inhalt / technische Semantik |
 |---|---|
-| Contribution | UnitId und eindeutig referenzierte Waffen-/Fähigkeitsinstanz; ggf. regelwirksamer Einsatzumfang nach WPN. Doppelte Verwendung desselben nicht teilbaren Ressourcenrechts ablehnen |
-| TargetRef | UnitTarget(UnitId), ComponentTarget(UnitId, ComponentId) oder TreadsTarget(UnitId); Profilzulassung explizit, späterer Flächen-/Hexangriff mit eigener Variante |
-| ResolutionGroup | Gruppen-ID plus Rolled(W6=1…6) oder Automatic(HighOdds / BelowMinimumOdds / ZeroDefense); weitere Fälle nur durch benannte Regeln |
-| AttackOutcome | Empfänger-/Komponenten-ID und Rolle, direkte CombatEvaluation mit Wurfgruppenbezug oder NotDirectlyEvaluated, ursachenbezogene Consequences und endgültige FinalEffects; siehe Feldzuschnitt unten |
+| Contribution | unitId, abilityId und method=Direct oder Spotted(spotterId); doppelte Verwendung desselben unteilbaren Ressourcenrechts ablehnen; Spotted braucht eigene fachliche Zulassung |
+| TargetRef | Unit(unitId), Component(unitId,componentId), Treads(unitId) oder Hex(hex); Profilzulassung explizit, Hex-/Flächenwirkung fachlich noch zu schließen |
+| ResolutionGroup | Gruppen-ID plus Rolled(id,die=1…6) oder Automatic(id,reason=HighOdds / BelowMinimumOdds / ZeroDefense); weitere Fälle nur durch benannte Regeln |
+| AttackOutcome | recipient, role, direct=Some(DirectEvaluation) oder None, consequences mit effectIds und finalEffects als EffectId-Liste; keine zweite Kopie des Schadens |
 | RngStart / RngState | benannte Algorithmus-/Initialisierungs-/W6-Verfahren, Seed-/Streamparameter bzw. vollständiger aktueller Zustand; nur host-intern/autorisiert persistieren |
 
 Die Wirkung eines Angriffs kann mehrere Empfänger betreffen; ein gemeinsamer Wurfbezug lässt getrennte Quoten/
@@ -536,7 +544,7 @@ wann Bereitschaft erreicht ist, bestimmt weiterhin die ausgewählte Regel.
 
 CombatEvaluation beschreibt weiter die **direkte** CRT-/Tread-Auswertung. Der Empfängerbericht AttackOutcome trägt
 zusätzlich DirectEvaluation (NotDirectlyEvaluated oder Evaluated mit Auswertung/Wurfgruppenbezug),
-Consequences[] und die endgültigen typisierten FinalEffects. Eine Konsequenz benennt EffectId, RuleRef und den
+Consequences[] und die endgültigen typisierten FinalEffects. Eine Konsequenz referenziert die tatsächlichen EffectIds, RuleRef und den
 ursächlichen Verlust als CarrierLost(CarrierId) oder BayLost(CarrierId, BayId), bei einem Angriff mit Bezug auf dessen
 Auflösung. Ein direkt betroffenes Ziel und ein nur durch Folgeverlust betroffenes Frachtstück sind unterscheidbar.
 Andere Ursachen brauchen mit ihrer Regel eigene Varianten, keine frei formulierte Payload.
@@ -627,7 +635,7 @@ Eine technische Ausnahme bzw. ein Transportabbruch bleibt davon getrennt; nach m
 die Retryregel. Es wird keine technische Störung als fachliches NE oder Rejected gespeichert.
 
 Vorgeschlagene RequestRefused-Codes: InvalidFrame, UnsupportedContractVersion, UnsupportedVariant, Unauthorized,
-WriterReplaced. Unbekannte Felder/falsche Zahlform sind InvalidFrame; ein unbekannter Diskriminator ist UnsupportedVariant.
+WriterReplaced und RequestLimitExceeded (explizite technische Frame-/Sammlungsgrenze). Unbekannte Felder/falsche Zahlform sind InvalidFrame; ein unbekannter Diskriminator ist UnsupportedVariant.
 Fremde/ungültige Bindungen erhalten keine fremden Sequenz-, Versions- oder Matchinformationen. Nur eine berechtigte
 Bindung darf erwartete Sequenzen bzw. aktuelle Versionen in OutOfOrder/Stale/StaleQuery erhalten. Die konkrete
 Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch für Standalone.
@@ -642,7 +650,7 @@ Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch f
 | TargetUnavailable | Ziel ist unbekannt, nicht verfügbar oder kein zulässiges Ziel; keine unterschiedlichen Codes zur Offenlegung verborgener Einheiten |
 | OutOfRange | konkrete Aktion verletzt die gültige Reichweiten-/Abstandsregel |
 | LineOfSightBlocked | benötigte freie Sichtlinie fehlt |
-| DestinationUnavailable | Zielzelle ist für diese Bewegung nicht zulässig |
+| DestinationUnavailable | Zielzelle ist für die konkrete Bewegung, Aufstellung oder Terrainaktion nicht zulässig |
 | PathUnavailable | es gibt keinen nach Profil zulässigen Weg |
 | BudgetExceeded | die konkrete Aktion überschreitet ihr verfügbares Einsatzbudget |
 | InvalidContributionSet | Beiträge sind leer, doppelt oder als Zusammenstellung unzulässig |
@@ -651,6 +659,7 @@ Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch f
 | CargoTypeUnsupported | Fracht-/Mischtyp ist für diesen Träger oder diese Bucht nicht zugelassen |
 | CargoTimingBlocked | Transferfolge verletzt eine ausgewählte Aktivierungs-/Zugfristenregel |
 | CargoNotReady | Passagier oder intakte Bucht hat die ausgewählte Bereitschaftsgrenze noch nicht erreicht |
+| ExpiredTurnToken | hostseitige Zeitursache gehört nicht zur aktuellen Aktivierung; keine Wirkung auf neue Seite/Phase |
 
 Diese Liste definiert keine neue Reichweiten-, Ressourcen-, Transport- oder Phasenregel. Jeder ausgegebene Code muss
 aus der für den konkreten Request tatsächlich verletzten freigegebenen Regel folgen. Bei mehreren Gründen genügt ein
@@ -676,14 +685,51 @@ Altprüfungen fassen teilweise verschiedene Ursachen zusammen; dann ist die tats
 | verbotener Schuss an Bord; ABOARD_FIRE | AbilityUnavailable | FireAboard-Policy des konkreten Passagier-/Trägertyps |
 | falsche Phase/Seite bzw. Ladeentfernung | WrongPhase / InactiveSeat / OutOfRange, nach tatsächlicher Ursache | alte Sammelcodes nicht als vollständige Aussage über den Ablehnungsgrund lesen |
 
-Damit umfasst der vorgeschlagene fachliche Katalog 17 Codes. Öffentliche Details dürfen nur typisierte, erlaubte
+#### Zuordnung der Engineering-Ablehnungen
+
+Technischer Vorschlag zu R-ENG-009, Quelle `catalog-specialists-runtime.js:96–129` @ ce3f599;
+die 19 dortigen Ist-Codes sind keine öffentlichen v3-Codes. Die geschlossenen v3-Jobs ersetzen die alten
+job/target/option-Kombinationen. Decoderfehler bleiben von einer fachlich abgelehnten, wohlgeformten Aktion getrennt.
+Keine dieser Zuordnungen aktiviert Engineering oder legt Material-/Bereitschafts-/Reparaturregeln fest.
+
+| Belegter Altcode | Vorgeschlagene v3-Antwort | Abgrenzung nach tatsächlichem Grund |
+|---|---|---|
+| INVALID_ENGINEER_COMMAND | RequestRefused.InvalidFrame; bei unbekanntem Tag UnsupportedVariant | fehlende/falsche/zusätzliche Felder gehören zum Decoder, nicht zum gespeicherten Regel-Rejected |
+| ENGINEER_UNAVAILABLE | ActorUnavailable / InactiveSeat / WrongPhase / BudgetExceeded / AbilityUnavailable | Akteur fehlt/unzulässig/deaktiviert/eingeschifft; falscher Sitz; falsche Phase; verbrauchtes Bewegungs-/Engineeringrecht; Engineering nach Ausstieg durch gewählte Regel gesperrt (AbilityUnavailable mit RuleRef); keine feste Fehlerpriorität |
+| READY_TOOL_REQUIRED | AbilityUnavailable | fehlendes, zerstörtes oder noch unbereites erforderliches Werkzeug; RuleRef der gewählten Werkzeug-Zulässigkeitsregel mitgeben, erlaubte Details.Actor; keine erfundene AbilityId für ein Werkzeug und kein CargoNotReady |
+| INVALID_ENGINEER_CELL | InvalidFrame bei falscher Form, sonst DestinationUnavailable / OutOfRange | keine vorhandene Kartenzelle bzw. verletzte Entfernung; Abstandsfehler nicht als unbekannte Variante melden |
+| ENGINEER_CELL_OCCUPIED | DestinationUnavailable | belegtes Terrain-Zielfeld nach gewählter Belegungsregel; eigenes Feld bleibt ENG-D10 |
+| INVALID_ENGINEER_TERRAIN | DestinationUnavailable | Terrainübergang/Brückenumgebung für den gewählten Job unzulässig |
+| INVALID_WRECK_TARGET | InvalidFrame bei falscher Form | WreckId ist in Salvage bereits strukturell vorgeschrieben; wohlgeformte unbekannte Referenz fällt unter TargetUnavailable |
+| SALVAGE_UNAVAILABLE | TargetUnavailable / OutOfRange / AbilityUnavailable | kein zulässiges verfügbares Wrack; Entfernung; keine freie Materialkapazität; letzteres mit RuleRef der Kapazitätsregel, nicht einem angeblich fehlenden Materialpreis |
+| INVALID_REPAIR_TARGET | InvalidFrame bei falscher Form | geschlossener Job bestimmt UnitId/ComponentId; keine optionale freie target-Payload |
+| REPAIR_UNAVAILABLE | TargetUnavailable / OutOfRange | totes/fremdes/eingeschifftes Ziel oder Selbstreparatur unzulässig; Entfernung getrennt |
+| INVALID_VEHICLE_REPAIR | TargetUnavailable | Zielklasse/repairClass passt nicht zur Fahrzeugreparatur; keine Freigabe einer konkreten Zielklasse |
+| REPAIR_EFFECT_UNAVAILABLE | AbilityUnavailable; ProfileActionUnsupported bei nicht aufgenommenem bekannten Modus | gewählter Effekt ist im gewählten Modell nicht anwendbar (z. B. nicht deaktiviert/bereits voller Wert); RestoreHealth bleibt ohne HP-Modell gesperrt; ungültiger Enumwert wird vorher als UnsupportedVariant abgelehnt |
+| INVALID_SYSTEM_REPAIR | TargetUnavailable; InvalidFrame für alte option-Payload | Ziel ist kein zulässiges System; v3-RepairTreads/RepairComponent besitzt kein freies option-Feld |
+| TREADS_FULL | AbilityUnavailable | kein nach gewählter Regel wiederherstellbarer Tread-Verlust; RuleRef der Reparaturregel |
+| COMPONENT_REQUIRED | InvalidFrame | fehlende/leere/ungültige ComponentId ist bereits Form-/ID-Validierung |
+| UNKNOWN_REPAIR_COMPONENT | TargetUnavailable | gültige Kennung bezeichnet keine zulässige Zielkomponente; keine Offenlegung verborgener Komponenten |
+| NONREPAIRABLE_COMPONENT | AbilityUnavailable | Komponente vorhanden, aber intakt/verbraucht/verbrauchbar oder nach gewählter Regel nicht reparierbar; RuleRef der Reparaturregel |
+| UNKNOWN_ENGINEER_JOB | RequestRefused.UnsupportedVariant | unbekannter EngineeringJob-Tag; bekannter, im Profil nicht aufgenommener Job dagegen ProfileActionUnsupported |
+| INSUFFICIENT_MATERIAL | BudgetExceeded | erlaubte Details.Budget mit Akteur, available/required und RuleRef der Materialkostenregel; kein RNG-/Zustandsverbrauch |
+
+AbilityUnavailable ist bewusst der gemeinsame fachliche Code für eine vorhandene, aber nicht einsetzbare
+Engineeringfähigkeit. Die konkrete ausgewählte Werkzeug-/Reparatur-/Kapazitätsregel steht in RuleRef; Actor- oder
+Target-Details nur soweit sichtbar, sonst None. Er bezeichnet keine Transportbereitschaft und benötigt keine neue
+öffentliche Kopie aller Altfehler. BudgetExceeded umfasst Material und Aktionsbudgets; RuleRef bestimmt die Ressource,
+available/required sind deren ganzzahlige Einheiten, kein Kräftebudgetgewicht. Die konkrete Regelkennung wird mit der
+ausgewählten Regelversion festgelegt, nicht aus R-ENG-Dokumentnummern geraten. Queries und Apply müssen denselben
+versionierten Ablehnungsgrund liefern; abgelehnte Aktionen verändern weder Material/Verbrauch/Gelände noch RNG.
+
+Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-6 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
 Akteurs-/Träger-/Fähigkeits-/Zielreferenzen und zulässige Grenzangaben enthalten; interne Altcode-Texte werden nicht als
 Datenlast weitergereicht. Mehrere gleichzeitig zutreffende Gründe erzeugen weiterhin keine öffentliche Prüfpriorität.
 Diese Zuordnung legt weder Lade-/Absitz-/Feuerfristen noch Kapazitäten oder Feuer an Bord als v3-Soll fest.
 
 StartRejected enthält mindestens einen typisierten ValidationIssue aus dem konkret gewählten Schema. Vorgeschlagene
 Codes: UnsupportedRulesVersion, UnsupportedProfile, UnknownDefinition, DuplicateId, InvalidValue, InvalidMap,
-InvalidRoster, InvalidObjective, DigestMismatch; dazu ein typisierter Eingabepfad und ggf. erlaubte Eingabe-IDs,
+InvalidRoster, InvalidObjective, DigestMismatch, HostLimitExceeded und UnsupportedSchemaVersion; dazu ein typisierter Eingabepfad und ggf. erlaubte Eingabe-IDs,
 kein Exceptions-Stacktrace. Jeder Fehler ist einzeln wahr; eine vollständige Fehlerliste wird nicht versprochen.
 Loader und Rules-Start dürfen denselben ungültigen Eingang nicht unterschiedlich als gültig behandeln. Das legt keine
 der noch offenen konkreten Roster-/Zielwerte fest. Parser-/Vertragsformatfehler bleiben von Regelvalidierung getrennt.
@@ -918,6 +964,11 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
 | CT-36 | TransportTiming und Buchtbereitschaft an einer gewählten Aktivierungsgrenze, Snapshot/Save/Load/Query | Transferhistorie und Ready/From/Destroyed unterscheidbar und verlustfrei erhalten; Load/Query setzt nichts zurück. Nur die ausdrücklich gewählte Regel bestimmt Gleichzug-/Feuerzulässigkeit und passende Cargo-Codes. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
+| CT-38 | Vollständigen Feldkatalog/Beispielnachrichten lesen; unbekannte Tags/Felder, gebrochene Typ-/ID-Referenzen und große U64 | Alle Referenzen/Unionfälle geschlossen, Zahl-/Option-/Fact-Form eindeutig; verlustfrei oder definierte Ablehnung, kein catch-all. |
+| CT-39 | Runtime erfasst RuntimeSave am selben seriellen Schnitt von Rules-Zustand, Record, Receipts und Uhr; ursprünglicher Request mit Stale-/Rejected-Receipt; Wiederaufnahme mit neuer Writerbindung/Epoche | Inkonsistente Save-/Record-/Receiptversionen vor Veröffentlichung ablehnen; internen RNG-Stand über Rules.Deserialize restaurieren. Exakter Requestvergleich bleibt möglich; gleiche Seq/anderer Inhalt ist Conflict. Originalreceipt bleibt abrufbar, keine erneute Wirkung und kein View-Rollback. |
+| CT-40 | Direktergebnis NE und Folgeverlust; EffectIds fehlen, sind doppelt oder gehören anderem Empfänger | Nur reale eindeutige Änderungsfakten desselben Schritts referenzieren; kein erfundener direkter X-Treffer, kein Zusatzwurf und keine doppelte Anwendung. |
+| CT-41 | Vollständiges viewAfter plus PlayerEvents, danach alter Receipt und ClockSample | Client ersetzt Sicht genau am Schnitt; Ereignisse führen keine zweite Regelberechnung aus. Alte Receipts/ClockSamples setzen Version/Sicht nicht zurück. |
+| CT-42 | Bekannter aber nicht zugelassener Engineer-/Hex-/HiddenModel-Fall, RestoreHealth ohne Fahrzeug-HP-Modell, sämtliche 19 Engineering-Ist-Ablehnungsursachen gemäß §5; technische Requestgrenze | Keine stille Profilaktivierung oder HealthRestored ohne Zielmodell; Formfehler nicht als Regel-Rejected speichern. Materialmangel = BudgetExceeded, Werkzeugbedarf = AbilityUnavailable mit RuleRef; kein CargoNotReady. Query/Apply gleich versioniert, keine Material-/Verbrauchs-/Gelände-/RNG-Wirkung; technische Limitablehnung getrennt. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -942,30 +993,272 @@ Formulierung ist kein Orakel und keine Berechtigung zur Rules-Implementierung.
 
 ## 8. Nächster Synchronisationspunkt
 
-Claudes [Dokumentenreview auf 19d0bae](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7544631357)
-und [Nachprüfung auf 50b4d7e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7545061104)
-melden keinen fachlichen Einwand zum jeweiligen Vorstand. Der neue P3 zum integrierten SPEC-F-Stand ist hier
-adressiert. Die Erstprofil-Vorlage, der vollständige Abdeckungsplan und der technische Nachtrag in C1-DRAFT-5 waren
-nicht Teil dieser Reviews und benötigen eigenes Review; Profil A ist keine bereits getroffene Umfangswahl.
-[Claudes Review auf c79b994](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7549180079)
-meldet keinen fachlichen Einwand gegen C1-DRAFT-5. Die vier P3-Lücken werden mit TransportTiming/Buchtbereitschaft,
-Transport-Fehlerzuordnung, expliziter Missions-/Budget-/Reparaturabdeckung und getrenntem direktem Ergebnis/Folgeverlust
-ergänzt. Diese Ergänzung ist noch nicht Gegenstand jenes Reviews; keine Auswahl der offenen Transport-/Missionsregeln.
-Die Reviews führten keine Tests aus und ersetzen keine Codebaseline-/Konformitätsnachweise.
+C1-DRAFT-5 ist mit PR #29 integriert. Claudes Reviews auf c79b994, 7bd6642 und
+[484d7ab](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7549950338)
+sind ohne verbleibenden fachlichen Einwand abgeschlossen. Der neue C1-DRAFT-6-Feldkatalog und DP-01…12 sind
+noch nicht durch diese Reviews abgedeckt; kein pauschales Wiederholen derselben D5-Prüfung.
 
+1. Vollständigen Katalog in contracts.md §12 gezielt prüfen: Referenzen, geschlossene Varianten, Request-/Receipt-,
+   Viewupdate-/Query-/Save-/Simulatorgrenzen. Technische Formwahl ist von Fachwahl getrennt.
+2. Entscheidungsvorlagen DP-01…12 mit konkreter Auswahl/Abweichung schließen, soweit die enthaltenen Wirkungen
+   freigegeben werden sollen. Profil A bleibt optional; bestätigte Grundentscheidungen nicht erneut fragen.
+3. Claude bearbeitet disjunkt SPEC-G #33; Ergebnis PR #34 ist auf 2e189cf ohne weiteren Quellen-Einwand nachgeprüft. Status/Übergabe im Issue,
+   nur docs/spec/eng.md. Keine parallelen Änderungen an Contracts/Entscheidungsregister.
+4. Daraus tatsächliche C#-/Wirebaseline und ContractVersion ableiten und nach unabhängigem Review den benannten
+   Umfang/Commit zur Freigabe vorlegen. TEST-1/RULES-1 starten durch diesen Dokumentnachtrag nicht.
 
-1. Den vollständigen Abdeckungsplan in Abschnitt 3 als Ziel-/Lückenmatrix prüfen; Profil A nicht zur Voraussetzung
-   aller Vertragsarbeit machen. Ausgewählte Fähigkeiten und noch fehlende Soll-Aussagen benennen, keine automatische
-   Übernahme der 26 Alt-Typen. Die Reviewbefunde zu Claudes Auswahlvorlage stehen in Issue #17.
-2. C1-OPEN-08 einschließlich Ergebnis-/Fehlerkatalog, PCG und Session-/Replayformen unabhängig reviewen; Codex führt
-   den Entwurf fort, Claude kann eine reine Dokumentenprüfung ohne parallele Änderungen an Contracts übernehmen.
-   Bereits bestätigte B-18…B-20 und B-22…B-25 nicht erneut öffnen.
-3. Konkrete Feld-/Variantenschemata aller für den benannten Zielumfang benötigten Familien ausarbeiten. Für fehlende
-   Komponenten-/Transport-/Terrain-/Trigger-/Sicht-/Uhrsemantik abgegrenzte Entscheidungsvorlagen/SPEC-Aufträge
-   vorbereiten. Unabhängige technische Punkte dürfen ohne Profil-A-Auswahl weiterbearbeitet werden.
-4. Erst mit geschlossener fachlicher Semantik und unabhängigem Review die endgültige C#-Codebaseline,
-   ContractVersion und den genauen Umfang zur Freigabe vorlegen. Keine catch-all JSON-/object-Payload und keine
-   unfertige Baseline als vollständig ausgeben. TEST-1/RULES-1 starten durch diesen Nachtrag nicht.
+Der Auftrag zu CONTRACT-1 läuft weiter. Offene Quellen/Fachparameter und noch nicht ausgeführte Code-/Wireprüfungen
+werden durch einen vollständigen Typenkatalog nicht als erledigt markiert.
 
-Der Auftrag zu CONTRACT-1 läuft über diese Schritte weiter. Ein fertig formulierter Kandidat wird als überprüfbarer
-Zwischenstand übergeben; offene fachliche Entscheidungen und fehlende Quellen werden nicht als erledigt markiert.
+## 9. Entscheidungsunterlagen zur vollständigen Baseline
+
+**DP-01…DP-12 sind konkrete Vorschläge zur Entscheidung, keine neuen Beschlüsse.**
+Sie ersetzen keine bestätigten B-18…B-25 und machen die Profil-A-Auswahl nicht zur Voraussetzung aller Vertragsarbeit.
+[Der vollständige Feldkatalog](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-6)
+zeigt, welche Daten jede Variante benötigt. Technische Formwahl wird unabhängig reviewt; echte Spiel-/Produktwahl
+entscheidet der Auftraggeber. Nicht alle folgenden Pakete blockieren ein ausdrücklich begrenztes Ausführungsprofil,
+aber jede aufgenommene Wirkung muss vor ihrem Freeze geschlossen sein.
+
+### DP-01 · Wertequelle und Typ-/Fähigkeitsmenge (UNT-D1…D4)
+
+**Empfehlung:** den gepinnten Target-Katalog als ausdrücklich zu bestätigende Datenbasis der vorgesehenen Typen
+verwenden, Sonderfähigkeiten je Profil getrennt zulassen. Das ist keine Behauptung, alle 26 seien bereits regelgeschlossen.
+Alternative: Legacy-Werte für die numerisch vergleichbaren Typen oder eine genaue Liste individueller Abweichungen.
+Ein pauschales „18 unveränderte“ ist wegen der sechs Modellwechsel unzulässig.
+
+| Typ | Tatsächliche numerische Abweichung Legacy → Target |
+|---|---|
+| U03 | A 2→3, D 3→2, erste Bewegung 1→2 |
+| U08 | A 3→6, R 6→8, D 2→1 |
+| U09 | A 3→6, R 4→6, D 3→2 |
+| U10 / U11 | erste Bewegung 3→4; Target enthält jeweils 4/3 und eigene GEV-Zulassung |
+| U14 | R 4→8, D 2→1, Bewegung 2→0 |
+| U17 | A 2→1, R 2→1, D 2→1, Bewegung 0→2 |
+| U19 | D 5→2 |
+
+Zwölf Zeilen sind in HP/D/R/Erstbewegung/A numerisch gleich. U01/U18/U20/U21 (Komponenten) und U04/U15 (Truppstärke)
+sind nicht unmittelbar vergleichbar. Quelle: R-UNT-001…005 und Original-JSON @ ce3f599; keine neuen Zahlen erfunden.
+**Antwortbedarf:** Target für die benannte Typmenge bestätigen oder `Typ/Feld/gewünschter Wert` nennen;
+zusätzlich das Modell aus DP-04/06 wählen. Wirkung: Definitionen, Replaystart, Kräfteaufstellung, KI und UI-Werte.
+Selbst gleiche Zahlen sind keine automatische Freigabe von Transport/Fläche/Engineering.
+
+### DP-02 · Terrain und wirksame Verteidigung (TER-D3)
+
+Es fehlt eine bestätigte konkrete Typ×Feld-Matrix. Die Datenform kann Grund-D, BasePlus und BaseTimes ausdrücken;
+sie entscheidet nicht zwischen ihnen. **Belegte Ausgangsoption:** bestehende Deckung additiv übernehmen und für jede
+aufgenommene Typ-/Komponentenklasse explizit ausweisen; z. B. das gelesene Wald-`+1` des Altbestands.
+**Alternative:** zunächst keine D-Modifikation oder eine vom Auftraggeber gewählte klassenspezifische Tabelle.
+Ein besonderer Infanterieschutz ist nicht aus fehlenden Zahlen zu erraten.
+
+| Beispiel für eine ausdrückliche Auswahl | open-ground | forest |
+|---|---|---|
+| A · keine Deckung | Grund-D | Grund-D |
+| B · belegtes additives Muster | Grund-D | Grund-D + 1 |
+| C · eigener Typenschutz | Grund-D | pro Typ-/Schadens-/Komponentenklasse konkret angeben |
+
+**Empfehlung für die Entscheidungsvorlage:** B als belegten Startpunkt prüfen, bei gewünschtem Infanterie-Sonderschutz C
+mit Zahlen schließen. Das ersetzt die frühere Profil-A-Empfehlung A **nicht** durch einen neuen Default.
+Bei S-basierter Infanterie bedeutet B S+1, nicht konstantes D=3; bei Waffenzielen ihre eigene Waffenverteidigung+1,
+kein Gesamt-D eines Goblin. Fehlender zulässiger Modifikator lässt gültiges Grund-D unverändert; unbekannter Typ oder
+fehlendes anwendbares Grund-D bleibt Fehler. Kosten/Passierbarkeit/Blocker aller gewählten Felder aus TER/MOV benennen,
+nicht von Deckung ableiten. Wirkung: Kampftabelle, Zielwahl, Queryvorschau, Terrain-/Save-Content und Tests.
+
+### DP-03 · Goblin-/Systemschaden und Treads (WPN-D1/-D2, UNT-D3)
+
+**Konkreter belegter Kandidat:** Tread-Angriff fest 1:1, Erfolg auf W6 5/6, Verlust = Angriff bis zu vorhandenen Treads.
+Waffenziel: eigene Komponentenverteidigung/CRT, D ohne Wirkung, X zerstört den Slot. Die bereits bestätigte ≥5:1-X-Automatik
+zieht nicht; daraus folgt keine Automatik für Tread-Ziele. Anzahl/Werte/Bewegungsbänder explizit aus gewählten
+SystemDefinition-Zeilen bestätigen. Keine aus Erinnerung übernommenen Stadt-/Rammsonderfälle.
+
+**Empfehlung:** diesen Tread-Kandidaten ausdrücklich bestätigen oder eine abweichende Erfolgs-/Verlustregel nennen.
+Für kombinierte Tread-Beiträge zusätzlich ein gemeinsames Ziel/eine gemeinsame Wurfgruppe mit summiertem legalem Angriff
+als Vorschlag prüfen; Klassen-/Zielverbote gelten weiter. Legacy-„alle Waffen und Treads weg“ ist nicht pauschal FULL:
+Werkzeuge können die Plattform erhalten, Buchten allein nicht. Alternative: ein anderes ausdrücklich genanntes
+Plattform-Zerstörungskriterium. Wirkung: TargetRef, CombatEvaluation, Slots, Lebensstatus, GEV-/Bewegungsbudgets,
+Folgeverluste, KI-Zielwahl und Replay. Keine Universal-HP-Ausnahme.
+
+### DP-04 · Rechte, Kombination und A=0 (WPN/FIR, C1-OPEN-02/-06)
+
+| Waffen-/Einheitengruppe | Auswählbarer belegter bzw. konkretisierter Kandidat |
+|---|---|
+| single-fire / Truppzähler | ein Feuerrecht je eigener Aktivierung; volle aktuelle Stärke, kein Aufteilen des Zählers |
+| Systemwaffen | je intaktem wiederverwendbarem Slot ein Einsatz; verbrauchbare Rakete zusätzlich nur aus ihrem Missionsvorrat |
+| U07 | zwei Hauptslots A3/R3, zwei AP-Slots A1/R1 nur zulässige Infanterie; beide Hauptslots zusammen A6/ein Wurf oder getrennt auf verschiedene Hauptziele |
+| kombinierter Angriff | ein Ziel, jeder Beitrag einzeln bereit/zulässig, dann atomare Annahme; ungültiger Beitrag verbraucht keinen Teil |
+| akzeptiertes NE | vorgeschlagen: alle angenommenen Einsatzrechte verbraucht, auch automatisches unter-1:2-NE; keine RNG-Ziehung für den bestätigten automatischen Fall |
+
+**Empfehlung:** diese instanzbezogene Form; Alternative nur mit konkreter Wiederverwendungs-/Teilstärke-/Kombinationstabelle.
+Ein globaler Angriff je Einheit und Phase ist für enthaltene Mehrfachwaffen keine FIR-D3-konforme Abkürzung.
+**A=0-Vorschlag:** Angriff ohne Wirkung/Verbrauch als unzulässig abweisen, auch gegen D0.
+Alternative: zulässiges NE mit Verbrauch; der Fall A0/D0 benötigt dann eine ausdrückliche Regel, keine Division durch 0.
+Eine A0-Definition kann unbewaffnet sein, ohne automatisch einen Angriff anzubieten.
+Positives A gegen D0-X ist bereits bestätigt und wird nicht erneut gefragt.
+Wirkung: Ressourcen, Receipt-/Rejectionsemantik, Query, Kombinationen und Orakelfälle.
+
+### DP-05 · Geometrie, Belegung und Pfad (C1-OPEN-04)
+
+**Empfehlung:** axiale I32-Koordinaten, endliche explizite Feldmenge, symmetrisches strenges Supercover;
+beide Zwischenfelder bei berührter Hexgrenze können blockieren, Start-/Zielfeld nicht als Zwischenblocker.
+Gewählte Terrainblocker wirken auch bei offener Information. Alternative: genau benanntes anderes
+symmetrisches Grenzverfahren; die LoS-Pflicht selbst bleibt bestätigt.
+
+Lebende nicht eingeschiffte Einheiten sperren normale Zwischen-/Zielfelder; CarriedBy erzeugt keinen zweiten Kartenplatz.
+Durchziehen/Stacking und Wrackbelegung benötigen ihre eigene Auswahl; kein stilles Rammen beim Zug auf einen Feind.
+Dijkstra-Pfadempfehlung bleibt (Kosten,r,q), Nachbarn nach (r,q), zuerst gefundener Gleichstand bleibt.
+Alternative mit abweichender Belegung oder Gleichstandregel ändert Legalität/Replay und ist ausdrücklich zu benennen.
+Die Target-Bewegungsbudgets/GEV-Zulassung aus DP-01 werden nicht aus Grafik, Modus oder Kostenklasse abgeleitet.
+Wirkung: Editorumrechnung, Path/AreaQuery, Direktfeuer, KI und deterministische Grenzfälle.
+
+### DP-06 · Infanteriemodelle, Fahrzeuge und Erholung (DMG-D4, UNT-D4)
+
+Bestätigt: gewöhnliches D deaktiviert, weiteres D während Deaktivierung zerstört, X zerstört das angegriffene Ziel;
+Infanterie verliert Trupps, Goblin-Komponenten haben keinen generischen Deaktivierungsstatus.
+**Noch konkret zu wählen:** Target führt U04/U15 mit A=D=aktueller Truppstärke, U16/U17/U22 daneben mit festen A/D
+und eigenem HP-Verlustmodell. Eine blinde Gleichsetzung würde Verhalten ändern.
+
+Option A: die zwei Datenmodelle ausdrücklich beibehalten, dabei die Bedeutung der festen Infanterie-HP gegenüber
+„Truppverlust“ bestätigen. Option B: alle betroffenen Infanterietypen in ein echtes Truppmodell überführen und die
+dann veränderlichen A-/D-/Startstärken pro Typ angeben. **Empfehlung:** A nur nach dieser bewussten Bestätigung;
+keine automatisch bestätigte Umdeutung des Solls. Der Katalog kann beide Formen ausdrücken, das Profil wählt.
+
+Für enthaltenes gegnerisches Direktfeuer außerhalb eigener Aktivierung bleibt der konkretisierte Erholungsvorschlag:
+erste nächste eigene Aktivierung auslassen, Erholung am Beginn der darauffolgenden, dann Rechte zurücksetzen.
+Andere Ursachen bekommen eigene Frist/Wurf-/Resetregeln. Keine universelle +1/+2-Formel.
+Vehicle-CRT benötigt keinen abtragenden Gesamt-HP-Zähler. VehicleRepairMode.RestoreHealth und
+RepairChange.HealthRestored sind ohne entsprechendes bestätigtes Gesundheitsmodell ausdrücklich gesperrt
+(ENG-D4, DP-11). UnitCondition.Vehicle enthält kein health; FixedInfantry ist kein Ersatzempfänger.
+Bei Wahl einer zusätzlichen Fahrzeug-HP-Skala müssen Definition (einschließlich Maximum), Zustand, projizierte
+Sicht, Start-/Savevalidierung und Änderungsereignisse zuerst vollständig ergänzt und unabhängig reviewt werden.
+Bei Wahl ausschließlich lebend/deaktiviert/zerstört entfällt HP-Reparatur; Deaktivierung lösen ist separat auszuwählen.
+Das SPEC-G-Quellenreview entscheidet diese Alternative nicht.
+Wirkung: UnitCondition, Schadens-/Erholungsfakten, Feuerwerte, Reparatur und Startvalidierung.
+
+### DP-07 · Transportprofil (TRP-D1…D6)
+
+**Konkrete Auswahloption für den vollständigen Entwurf:** Katalogbasis mit eigener Forge-Buchtpolicy;
+klassische Varianten nicht unbemerkt hineinmischen. Folgende Angaben sind Kandidaten aus R-TRP-001…007, kein Soll:
+
+- Skimmer Carrier Kapazität 3; Infanteriekosten aktuelle Trupps; eine Drohne Kosten 3, keine Mischung.
+  Forge hat zwei einzelne Drohnenbuchten und keine Infanterieaufnahme.
+- Hauptbewegungsphase; eigene aktive benachbarte Ladung; keine gleichzeitige Ein-/Aussteigefolge derselben
+  eigenen Aktivierung. Infanterieeinsteigen verbraucht ihre Bewegung, Träger kann weiterbewegen.
+  Aussteigen auf freies passierbares Nachbarfeld, Passagier bewegt danach nicht erneut.
+- Drohnenladen/-aufstellen verbraucht zusätzlich die belegten eigenen Feuer-/Trägerbewegungsrechte;
+  vorgeschlagene Freigabe ab nächster eigener Aktivierung, mit eigenem ActivationRef. Reparierte Bucht-/Werkzeugbereitschaft
+  aus SPEC-G getrennt abgleichen, kein numerisches `turn+1` als Default.
+- Infanterie feuert an Bord, Drohne nicht; Reichweite/LoS aus Trägerfeld. Kombination mit Träger gegen eigenes D
+  und gegebenenfalls Fahrzeug-Terrainbonus gemäß ausgewählter Deckungsregel; kein pauschaler Infanteriebonus.
+- Gewöhnlicher Trägerverlust umfasst X und zweites D. Überlebende Infanterie bleibt im Trägerfeld mit festzulegenden
+  Bewegungs-/Stapelungsfolgen. Mechanische Ladung geht im Kandidaten mit dem Träger verloren.
+  Forge: Buchtverlust nur deren Drohne, Plattformverlust alle verbleibenden; eigenes Direktergebnis bleibt erhalten.
+
+**Empfehlung:** diese Angaben als zusammenhängende Tabelle überprüfen/bestätigen oder abweichende Träger-/Passagierzeilen
+nennen. Alternativen: nur klassischer Infanterietransport oder vorläufig kein ausführbares Transportprofil.
+Die volle Daten-/Eventform bleibt dennoch Teil des Vertragsentwurfs. Wirkung: Material-/Slot-/Trägerbezüge,
+LegalActions, gemeinsame Wurfgruppen, Cause-/Effect-Referenzen, Save/Replay, KI und UI.
+Keine Feldwahl entscheidet automatisch über Überleben, Immunität oder Notausstiegsposition.
+
+### DP-08 · Mission, Zählung, Limit, Wellen und Trigger (OBJ/TRN)
+
+**Empfehlung für Kernziel:** zwei explizite Rollen/Startseite, ein markierter Verteidigerkern; Angreifersieg nur bei
+Kernverlust und eigener lebender Kampfeinheit. Bei eigener Auslöschung Verteidigersieg, auch gleichzeitig;
+deaktiviert heißt lebend. Ziele erst nach sämtlichen Wirkungen eines atomaren Schritts prüfen.
+Alternative: mehrere Kerne, andere Rollen/Gleichzeitigkeitspriorität oder späterer Prüfpunkt.
+B-19 bestätigt bereits die Zielart, B-20 die drei Phasen/freiwilliges Ende; beides nicht erneut auswählen.
+
+Zählvorschlag: eigene Aktivierung beginnt bei 1, Runde steigt bei Rückkehr zur expliziten Startseite nach beiden Seiten.
+Szenario-Zuglimit entweder NoLimit oder mit Zählbasis, begonnen/abgeschlossen, Prüfgrenze, Limitfolge und
+Deadline-Entfernungspriorität. Es ist nicht die Spieluhr. Wellen haben stabile WaveId und Pending-/eingetretenen Zustand;
+ob Pending das Ziel verlängert, wo Eintritt bei Belegung erfolgt und welche Truppen zum Kräftebudget zählen,
+muss die Mission-/Zielpolicy ausdrücklich festlegen. Budgetgewichte als exakte Brüche, kein fehlender Wert =1/0.
+
+Der vorgeschlagene begrenzte Triggerkatalog enthält AtActivation/UnitDestroyed/WaveResolved und
+ActivateWave/RemoveTurnLimit/ChangeTerrain; Wiederholung Once/EveryMatchingBoundary und Ausführungsreihenfolge
+sind auszuwählen. **Keine Freigabe eines Skriptsystems**; unbekannte Kombinationen ablehnen.
+Wirkung: MissionDefinition, Trigger-/Wellenzustand im Checkpoint, Goal-/Wave-/Terrainfakten, Editor und Replay.
+Die vollständige Policy-Abnahme benötigt konkrete Mission-/Grenzfälle, nicht nur einen Default-Level.
+
+### DP-09 · Sicht, Simulation und Browser-KI (O-2/O-3)
+
+Offenes Anfangsprofil ist bereits bestätigt. Die verbleibende Entscheidung betrifft spätere verdeckte Profile:
+nur aktuelle Sicht oder persistentes Erinnerungswissen/Marker, erlaubte Annahmen und Gleichbehandlung Mensch/KI.
+**Empfehlung:** offene Baseline ausarbeiten und HiddenModel erst mit freigegebenem VIS-/Wissensprofil zulassen.
+Alternative: dieses Profil jetzt mit konkreten Speicher-/Projektions-/Simulationsregeln ausarbeiten.
+Fact.Unknown und opaker Simulator sind keine versteckte Regelentscheidung dafür.
+
+Der Simulator bekommt eigene Zufallsannahmen/Suchseed, nie echte RNG-Zukunft. Agentenprofil ist Planner/Mover/Shooter
+mit regelbasierter Klasse oder explizitem Modell. Browsergrenze bis Mittel ist bestätigt; Trainiert braucht den
+Format-/Schema-/Digest- und Ressourcennachweis. Bibliothek/Trainingsplattform bleibt außerhalb dieses Vertragsauftrags.
+Wirkung: Projektion, Query-/Fehlerlecks, Modellinputs, Wiederverbindung und Fairness.
+
+### DP-10 · Uhr, Grenzannahme und Agenten-Fallback (O-4)
+
+**Konkrete Empfehlung zur Auswahl:** erste ausführbare Standalone-Konfiguration NoClock; die vollständigen Verträge
+enthalten Zeitspiel als nicht automatisch aktivierte Variante. Bei Zeitspiel: explizite Zeit je eigener Aktivierung
+über alle drei Phasen (z. B. parametrierbare 120000 ms), am Grenzpunkt `now >= deadline` Timeout zuerst,
+TurnToken bindet die Ursache an die betroffene Aktivierung, Disconnect lässt Uhr weiterlaufen.
+Vorgeschlagene Timeoutfolge EndActivation; Alternativen Forfeit oder EndPhase verändern Spielverhalten.
+Alternative Zeitkonto MatchBudget braucht eigene Gesamtzeit-/Pausen-/Wiederaufnahmeparameter.
+Die frühere „Schachuhr“-Bezeichnung bestätigt diese Details und die Zahl 120000 nicht nachträglich.
+
+Agentenbudget ist davon unabhängig. **Fallbackvorschlag:** bei fehlendem/ungültigem Ergebnis nur ein aktuell legales
+EndPhase, sonst kontrollierte Diagnose; Alternative kein automatischer Ersatz und erneute Planung/Hostentscheidung.
+Eine verspätete BestSoFar-Version wird nicht ungeprüft abgespielt. Wirkung: Runtime, SystemCommand, ClockSave,
+Replayursachen, KI–KI, Disconnect- und Deadline-Grenzfälle. Kein clientbestimmtes endloses Pausieren.
+
+### DP-11 · Engineering/Reparatur (SPEC-G geprüft, v3-Auswahl offen)
+
+[Issue #33](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/33) wurde von Claude parallel übernommen;
+[PR #34 @ 2e189cf](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34) liefert R-ENG-001…009 und
+ENG-D1…D10 als Ist-Kandidaten. Das Quellenreview einschließlich
+[gezielter Nachprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34#issuecomment-7551062518)
+ist ohne verbleibenden Einwand abgeschlossen: eigenständige Spezialisten-/FULL-Aktivierung, HP-Sollabgrenzung und
+matchbezogener Wracknamensraum sind getrennt. Das ist keine fachliche Übernahme der Engineering-Regeln;
+Codex ändert eng.md nicht parallel. Maßgeblicher SPEC-Head: 2e189cf62acb706c9c0dacad908fcc216cf1327e.
+
+| Gelesener Kandidat @ ce3f599 | Konkreter Parameter / offene Übernahme |
+|---|---|
+| U16 / U18 | Material initial/maximal 3/3 bzw. 6/6; Forge benötigt ein intaktes bereites Werkzeug |
+| Aktionsrahmen | Hauptbewegung, Entfernung 1, Bewegung/Feuer verbraucht, eine Aktion je relevantem Zählabschnitt; kein zusätzlicher RNG-Aufruf |
+| Räumen / Stellung / Brücke | Trümmer/Krater Kosten 1, Wald 2; Stellung 1, Brücke 2; eigenes belegtes Feld im Code gesperrt |
+| Fahrzeugreparatur | Kosten 1, entweder Deaktivierung lösen oder ein HP bis maxHp; Zielklassen/HP-Modell bewusst wählen |
+| Systemreparatur | Treads +3 für 1 Material; eine zerstörte nicht verbrauchte/verbrauchbare Komponente für 2; repariertes Modul zeitlich gesperrt |
+| Bergen | Materialgewinn 1, freie Kapazität erforderlich, Wrack einmal entfernen; kein positiver Materialpreis im gelesenen Salvage-Zweig |
+
+Noch zu schließen: tatsächlich gewünschte Jobs/Zielklassen/repairClass, Werkzeug-/Buchtbereitschaft, Materialkosten,
+Verbrauch/Reset und Reparaturgrenzen. Rundenzähler und nächste eigene Aktivierung sind bei einer Aktivierung je Runde
+nicht automatisch verschiedene Wartewirkungen; Zuordnung an beidseitigen Grenzen belegen, kein universeller +1-Offset.
+Eine Match-/Partiekennung im Wracknamensraum allein beweist keine Instabilität bei Wiederaufnahme oder Replay.
+
+Die technische Zuordnung aller 19 Ist-Ablehnungen steht in §5 unter „Zuordnung der Engineering-Ablehnungen“:
+Decoder vs. fachliche Ablehnung, Material/Budget, Werkzeug-/Reparaturzulässigkeit und fehlende Profilaufnahme sind
+getrennt. Kein zusätzlicher Code oder neue Regel nötig; konkrete RuleRefs folgen der ausgewählten Regelversion.
+CT-42 prüft diese Zuordnung sowie den ausdrücklich gesperrten HP-Modus. ENG-D4 (HP), ENG-D6 (Zeitgrenze) und
+die übrigen ENG-Dn bleiben fachliche Wahl; die Fehlertabelle ersetzt sie nicht.
+
+Der Katalog benennt Engineer mit geschlossenen Jobs, MaterialChanged/UnitRepaired/WreckRemoved und projizierten
+Engineering-Verbrauch. Er aktiviert keine Heilung/Wiederbelebung. **Keine pauschale Wahl „Ist übernehmen“ durch das
+Quellenreview.** ENG-Dn bleiben mit konkreten Parametern fachlich zu entscheiden. Fehlende Gesundheits-/Wrackregeln nicht erfinden;
+der übrige gemeinsame Feldkatalog kann unabhängig geprüft werden.
+
+### DP-12 · Bereichsfeuer, Rammen und Wracks
+
+Der vollständige Katalog kann HexTarget/Spotted-Contribution und Referenzen auf Flächenringe, Reparatur/Salvage/Wracks
+ausdrücken. Deren Vorhandensein ist keine Freigabe einer Regel. Artillerie-/Spotter-Zulassung, Fläche/Spillover,
+Wurfgruppen-/Automatikreihenfolge, Ramm-Selbstfolgen und regelwirksame Wrackbelegung benötigen noch ihre abgegrenzten
+Soll-/Quellpakete. WPN/TRN/UNT liefern nur die jeweils gekennzeichneten Ist-Kandidaten.
+**Empfehlung:** keine generischen Ersatzbefehle und keine Kollisions-/Flächenwirkung aus einem normalen Move/Attack
+ableiten. Aufgenommene Varianten konkret schließen; andere ausdrücklich ProfileActionUnsupported.
+Ein nicht aufgenommenes ausführbares Profil ist keine produktweite Verwerfung dieser GOBLIN-Erweiterungen.
+
+### Technische Reviewpunkte statt weiterer pauschaler Nutzerfragen
+
+C1-OPEN-08 schließt jetzt konkret: geschlossene Tags/Records und Zahlenformen, Field-/ID-/Effect-Referenzen,
+Request-/Receipt-Wiederaufnahme, vollständige Viewupdates versus spätere Deltas, LegalActions-Abdeckung,
+reine ValidateAttack-Vorschau, Versions-/Limitfehler, Hostsave/RNG und sichtbasierte Simulatoranbindung.
+Die Vorgaben B-18…B-25 gelten weiter; Namen, Serializer und jede Obergrenze werden nicht persönlich als neue
+Spielregel abgefragt. Der Katalog ist prüfbar, aber noch keine kompilierte C#-/Wirebaseline oder produktiver Freeze.
+
+**Antwortform für echte Entscheidungen:** `DP-n: Option/Kandidat bestätigt` oder konkrete abweichende Zeilen/Werte.
+DP-11/12 erst nach den zugehörigen Quellen/Parametern schließen; keine Aufforderung, fehlende Regeln zu erraten.
+Ergebnis/Beleg ins Register, dann tatsächliche Code-/Wirebaseline mit ContractVersion und benanntem Umfang zur Abnahme.
