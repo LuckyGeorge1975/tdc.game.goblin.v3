@@ -277,7 +277,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-18 bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-42 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 ## 6. Uhr und Hostreihenfolge
 
@@ -695,6 +695,15 @@ Treads/Slots neu. Sie muss zur sichtbaren condition konsistent sein. Spent gilt 
 MovementKind, GEV-Zulassung und Schadensmodell sind unabhängige Daten: z. B. ist U07 kein Tread-System allein wegen
 seines Alt-`mode ogre`. Alle Referenzen müssen im geschlossenen Startsnapshot bzw. bekannten Engine-Regelkatalog auflösbar sein.
 
+**Aktivierungsbezug:** ActivationRef.number, TurnToken.activation und TurnStamp.activation bezeichnen dieselbe
+sitzbezogene eigene Aktivierungszählung, keinen globalen Zug- oder Rundenzähler. Für die laufende Aktivierung gilt
+ActivationRef.seatId = TurnToken.seatId = TurnStamp.activeSeat und
+ActivationRef.number = TurnToken.activation = TurnStamp.activation. Die unterschiedliche Feldschreibweise ist damit
+eine ausdrückliche Zuordnung, keine Umrechnung. Ein Bereitschaftsvergleich nutzt nur Referenzen desselben Sitzes;
+der Sitz ist bei fremder aktueller Aktivierung nicht aus TurnStamp.activeSeat zu erraten. TransportTiming,
+RecoveryState und EngineeringUse behalten ihren jeweils gespeicherten Sitzbezug. TurnStamp.round bleibt getrennt;
+die fachliche Grenzwirkung aus ENG-D6 ist durch diese technische Zuordnung nicht entschieden.
+
 **Auswertungen und Fakten:** Direkte CRT-/Tread-Auswertung und nachgelagerter Verlust bleiben getrennt.
 AttackOutcome.finalEffects und Consequence.effectIds verweisen auf **EffectIds tatsächlicher Änderungsereignisse**
 desselben Regelschritts. Die Werte werden nicht zusätzlich im Outcome noch einmal angewandt. Eine Konsequenz
@@ -760,6 +769,13 @@ HostStateImage.canonicalState ist Rules-eigenes kanonisches Schema und enthält 
 Zustand einschließlich PCG-State/Inkrement, Transferhistorie, Bereitschaft, Trigger-/Wellenzustand und Ressourcen.
 RngState beschreibt diese interne RNG-Form; es ist keine zusätzlich unabhängige zweite Kopie im HostStateImage.
 RuntimeSave.rngStart und MatchRecord.rngStart müssen gleich sein; RngStart ersetzt nie den aktuellen Generatorstand.
+Runtime ist alleiniger Erzeuger und Konsument von RuntimeSave an der autorisierten hostinternen Speicher-/Ladegrenze.
+Beim Speichern erfasst Runtime Rules.Serialize, StartSnapshot, MatchRecord, Receiptlogs und Uhr am selben seriellen
+Commit-Schnitt; währenddessen darf kein weiterer Commit dazwischenlaufen. Beim Laden prüft Runtime die zusammengehörigen
+Versionen, Match-/Sitz-/Receiptbezüge und Zustands-/Recordversionen vor der Veröffentlichung, lässt Rules.Deserialize
+den Rules-Zustand einschließlich des internen RngState rekonstruieren und stellt Receipt-/Uhrzustand wieder her.
+Ein inkonsistenter Save erzeugt keine teilweise benutzbare Partie. Eine konkrete Speicher-I/O-/Dateiformat-API ist
+damit nicht implementiert oder freigegeben; RuntimeSave ist weder Session-Request noch Spieler-/Agentenexport.
 Unveränderliche eigene Daten/Kopien statt Fremdlisten; kein I/O/RNG/Threadstart beim bloßen Lesen/Serialisieren.
 Ein wiederhergestellter RuntimeSave erhält neue Writerbindungen und darf eine neue StreamEpoch/Snapshot-Resync
 verwenden; alte Receipts bleiben exakt abrufbar, alte Streams/Writer dürfen nicht weitercommitten. Transportauthentifizierung
@@ -810,12 +826,18 @@ Clock.Now -> monotone Hostzeit; TimeExpired ist ausschließlich eine hostgebunde
 
 Der Katalog enthält auch **ausdrücklich noch nicht regelgeschlossene** Varianten: Engineer/EngineeringJob und Ram/RamResolved
 (Quellen-/Entscheidungsentwurf [SPEC-G #33](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/33)),
-Hex-/Spotterfeuer, WreckView/Salvage, MissionTrigger und Zeitspiel/HiddenModel. Der Engineering-Ist liegt inzwischen in PR #34 zur Prüfung vor; Quellbelege sind noch keine Sollfreigabe.
+Hex-/Spotterfeuer, WreckView/Salvage, MissionTrigger und Zeitspiel/HiddenModel. Auch VehicleRepairMode.RestoreHealth
+und RepairChange.HealthRestored sind ausdrücklich **gesperrte Modellkandidaten** (DP-06, DP-11 / ENG-D4):
+UnitCondition.Vehicle besitzt kein health-Feld; FixedInfantry.health ist kein Fahrzeug-Reparaturziel. Mit dem
+derzeit beschriebenen Fahrzeugzustand darf daher weder RestoreHealth ausgeführt noch HealthRestored erzeugt werden.
+Bei späterer HP-Wahl sind zuerst die Fahrzeug-Definitions-/Zustands-/Sicht-/Start-/Ereignisformen ausdrücklich zu
+ergänzen und unabhängig zu reviewen; Rules-interne Daten allein schließen diese öffentliche Modelllücke nicht.
+Der Engineering-Ist aus PR #34 ist geprüft und integriert; Quellbelege sind noch keine Sollfreigabe.
 Ein Engine-/Profilmanifest muss deren
 konkrete Regelversionen unterstützen und freigegeben haben, bevor Daten/Commands akzeptiert werden.
 Das Vorhandensein eines Tags aktiviert keine Fähigkeit. Fehlt die bestätigte Semantik, bleibt die Variante unfreigegeben;
 keine leere Erfolgsimplementierung, kein Platzhalterhandler und kein generischer JSON-/object-Ausweg.
-Werkzeug-/Material-/Reparaturwerte aus SPEC-G werden nach Review integriert, nicht von beiden Agenten parallel gepflegt.
+Werkzeug-/Material-/Reparaturwerte aus SPEC-G stehen als geprüfte Ist-Kandidaten in DP-11, nicht als gewählte v3-Regeln.
 
 ### Auswirkungen und offene technische Reviewwahl
 

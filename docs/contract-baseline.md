@@ -650,7 +650,7 @@ Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch f
 | TargetUnavailable | Ziel ist unbekannt, nicht verfügbar oder kein zulässiges Ziel; keine unterschiedlichen Codes zur Offenlegung verborgener Einheiten |
 | OutOfRange | konkrete Aktion verletzt die gültige Reichweiten-/Abstandsregel |
 | LineOfSightBlocked | benötigte freie Sichtlinie fehlt |
-| DestinationUnavailable | Zielzelle ist für diese Bewegung nicht zulässig |
+| DestinationUnavailable | Zielzelle ist für die konkrete Bewegung, Aufstellung oder Terrainaktion nicht zulässig |
 | PathUnavailable | es gibt keinen nach Profil zulässigen Weg |
 | BudgetExceeded | die konkrete Aktion überschreitet ihr verfügbares Einsatzbudget |
 | InvalidContributionSet | Beiträge sind leer, doppelt oder als Zusammenstellung unzulässig |
@@ -685,7 +685,44 @@ Altprüfungen fassen teilweise verschiedene Ursachen zusammen; dann ist die tats
 | verbotener Schuss an Bord; ABOARD_FIRE | AbilityUnavailable | FireAboard-Policy des konkreten Passagier-/Trägertyps |
 | falsche Phase/Seite bzw. Ladeentfernung | WrongPhase / InactiveSeat / OutOfRange, nach tatsächlicher Ursache | alte Sammelcodes nicht als vollständige Aussage über den Ablehnungsgrund lesen |
 
-Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-6 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
+#### Zuordnung der Engineering-Ablehnungen
+
+Technischer Vorschlag zu R-ENG-009, Quelle `catalog-specialists-runtime.js:96–129` @ ce3f599;
+die 19 dortigen Ist-Codes sind keine öffentlichen v3-Codes. Die geschlossenen v3-Jobs ersetzen die alten
+job/target/option-Kombinationen. Decoderfehler bleiben von einer fachlich abgelehnten, wohlgeformten Aktion getrennt.
+Keine dieser Zuordnungen aktiviert Engineering oder legt Material-/Bereitschafts-/Reparaturregeln fest.
+
+| Belegter Altcode | Vorgeschlagene v3-Antwort | Abgrenzung nach tatsächlichem Grund |
+|---|---|---|
+| INVALID_ENGINEER_COMMAND | RequestRefused.InvalidFrame; bei unbekanntem Tag UnsupportedVariant | fehlende/falsche/zusätzliche Felder gehören zum Decoder, nicht zum gespeicherten Regel-Rejected |
+| ENGINEER_UNAVAILABLE | ActorUnavailable / InactiveSeat / WrongPhase / BudgetExceeded / AbilityUnavailable | Akteur fehlt/unzulässig/deaktiviert/eingeschifft; falscher Sitz; falsche Phase; verbrauchtes Bewegungs-/Engineeringrecht; Engineering nach Ausstieg durch gewählte Regel gesperrt (AbilityUnavailable mit RuleRef); keine feste Fehlerpriorität |
+| READY_TOOL_REQUIRED | AbilityUnavailable | fehlendes, zerstörtes oder noch unbereites erforderliches Werkzeug; RuleRef der gewählten Werkzeug-Zulässigkeitsregel mitgeben, erlaubte Details.Actor; keine erfundene AbilityId für ein Werkzeug und kein CargoNotReady |
+| INVALID_ENGINEER_CELL | InvalidFrame bei falscher Form, sonst DestinationUnavailable / OutOfRange | keine vorhandene Kartenzelle bzw. verletzte Entfernung; Abstandsfehler nicht als unbekannte Variante melden |
+| ENGINEER_CELL_OCCUPIED | DestinationUnavailable | belegtes Terrain-Zielfeld nach gewählter Belegungsregel; eigenes Feld bleibt ENG-D10 |
+| INVALID_ENGINEER_TERRAIN | DestinationUnavailable | Terrainübergang/Brückenumgebung für den gewählten Job unzulässig |
+| INVALID_WRECK_TARGET | InvalidFrame bei falscher Form | WreckId ist in Salvage bereits strukturell vorgeschrieben; wohlgeformte unbekannte Referenz fällt unter TargetUnavailable |
+| SALVAGE_UNAVAILABLE | TargetUnavailable / OutOfRange / AbilityUnavailable | kein zulässiges verfügbares Wrack; Entfernung; keine freie Materialkapazität; letzteres mit RuleRef der Kapazitätsregel, nicht einem angeblich fehlenden Materialpreis |
+| INVALID_REPAIR_TARGET | InvalidFrame bei falscher Form | geschlossener Job bestimmt UnitId/ComponentId; keine optionale freie target-Payload |
+| REPAIR_UNAVAILABLE | TargetUnavailable / OutOfRange | totes/fremdes/eingeschifftes Ziel oder Selbstreparatur unzulässig; Entfernung getrennt |
+| INVALID_VEHICLE_REPAIR | TargetUnavailable | Zielklasse/repairClass passt nicht zur Fahrzeugreparatur; keine Freigabe einer konkreten Zielklasse |
+| REPAIR_EFFECT_UNAVAILABLE | AbilityUnavailable; ProfileActionUnsupported bei nicht aufgenommenem bekannten Modus | gewählter Effekt ist im gewählten Modell nicht anwendbar (z. B. nicht deaktiviert/bereits voller Wert); RestoreHealth bleibt ohne HP-Modell gesperrt; ungültiger Enumwert wird vorher als UnsupportedVariant abgelehnt |
+| INVALID_SYSTEM_REPAIR | TargetUnavailable; InvalidFrame für alte option-Payload | Ziel ist kein zulässiges System; v3-RepairTreads/RepairComponent besitzt kein freies option-Feld |
+| TREADS_FULL | AbilityUnavailable | kein nach gewählter Regel wiederherstellbarer Tread-Verlust; RuleRef der Reparaturregel |
+| COMPONENT_REQUIRED | InvalidFrame | fehlende/leere/ungültige ComponentId ist bereits Form-/ID-Validierung |
+| UNKNOWN_REPAIR_COMPONENT | TargetUnavailable | gültige Kennung bezeichnet keine zulässige Zielkomponente; keine Offenlegung verborgener Komponenten |
+| NONREPAIRABLE_COMPONENT | AbilityUnavailable | Komponente vorhanden, aber intakt/verbraucht/verbrauchbar oder nach gewählter Regel nicht reparierbar; RuleRef der Reparaturregel |
+| UNKNOWN_ENGINEER_JOB | RequestRefused.UnsupportedVariant | unbekannter EngineeringJob-Tag; bekannter, im Profil nicht aufgenommener Job dagegen ProfileActionUnsupported |
+| INSUFFICIENT_MATERIAL | BudgetExceeded | erlaubte Details.Budget mit Akteur, available/required und RuleRef der Materialkostenregel; kein RNG-/Zustandsverbrauch |
+
+AbilityUnavailable ist bewusst der gemeinsame fachliche Code für eine vorhandene, aber nicht einsetzbare
+Engineeringfähigkeit. Die konkrete ausgewählte Werkzeug-/Reparatur-/Kapazitätsregel steht in RuleRef; Actor- oder
+Target-Details nur soweit sichtbar, sonst None. Er bezeichnet keine Transportbereitschaft und benötigt keine neue
+öffentliche Kopie aller Altfehler. BudgetExceeded umfasst Material und Aktionsbudgets; RuleRef bestimmt die Ressource,
+available/required sind deren ganzzahlige Einheiten, kein Kräftebudgetgewicht. Die konkrete Regelkennung wird mit der
+ausgewählten Regelversion festgelegt, nicht aus R-ENG-Dokumentnummern geraten. Queries und Apply müssen denselben
+versionierten Ablehnungsgrund liefern; abgelehnte Aktionen verändern weder Material/Verbrauch/Gelände noch RNG.
+
+Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-6 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
 Akteurs-/Träger-/Fähigkeits-/Zielreferenzen und zulässige Grenzangaben enthalten; interne Altcode-Texte werden nicht als
 Datenlast weitergereicht. Mehrere gleichzeitig zutreffende Gründe erzeugen weiterhin keine öffentliche Prüfpriorität.
 Diese Zuordnung legt weder Lade-/Absitz-/Feuerfristen noch Kapazitäten oder Feuer an Bord als v3-Soll fest.
@@ -928,10 +965,10 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-36 | TransportTiming und Buchtbereitschaft an einer gewählten Aktivierungsgrenze, Snapshot/Save/Load/Query | Transferhistorie und Ready/From/Destroyed unterscheidbar und verlustfrei erhalten; Load/Query setzt nichts zurück. Nur die ausdrücklich gewählte Regel bestimmt Gleichzug-/Feuerzulässigkeit und passende Cargo-Codes. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
 | CT-38 | Vollständigen Feldkatalog/Beispielnachrichten lesen; unbekannte Tags/Felder, gebrochene Typ-/ID-Referenzen und große U64 | Alle Referenzen/Unionfälle geschlossen, Zahl-/Option-/Fact-Form eindeutig; verlustfrei oder definierte Ablehnung, kein catch-all. |
-| CT-39 | RuntimeSave mit ursprünglichem Request und Stale-/Rejected-Receipt; Wiederaufnahme mit neuer Writerbindung/Epoche | Exakter Requestvergleich bleibt möglich; gleiche Seq/anderer Inhalt ist Conflict. Originalreceipt bleibt abrufbar, keine erneute Wirkung und kein View-Rollback. |
+| CT-39 | Runtime erfasst RuntimeSave am selben seriellen Schnitt von Rules-Zustand, Record, Receipts und Uhr; ursprünglicher Request mit Stale-/Rejected-Receipt; Wiederaufnahme mit neuer Writerbindung/Epoche | Inkonsistente Save-/Record-/Receiptversionen vor Veröffentlichung ablehnen; internen RNG-Stand über Rules.Deserialize restaurieren. Exakter Requestvergleich bleibt möglich; gleiche Seq/anderer Inhalt ist Conflict. Originalreceipt bleibt abrufbar, keine erneute Wirkung und kein View-Rollback. |
 | CT-40 | Direktergebnis NE und Folgeverlust; EffectIds fehlen, sind doppelt oder gehören anderem Empfänger | Nur reale eindeutige Änderungsfakten desselben Schritts referenzieren; kein erfundener direkter X-Treffer, kein Zusatzwurf und keine doppelte Anwendung. |
 | CT-41 | Vollständiges viewAfter plus PlayerEvents, danach alter Receipt und ClockSample | Client ersetzt Sicht genau am Schnitt; Ereignisse führen keine zweite Regelberechnung aus. Alte Receipts/ClockSamples setzen Version/Sicht nicht zurück. |
-| CT-42 | Bekannter aber nicht zugelassener Engineer-/Hex-/HiddenModel-Fall; technische Requestgrenze | Keine stille Profilaktivierung; fachliche Nichtunterstützung bzw. technische Limitablehnung getrennt, ohne Regel-/RNG-Wirkung. |
+| CT-42 | Bekannter aber nicht zugelassener Engineer-/Hex-/HiddenModel-Fall, RestoreHealth ohne Fahrzeug-HP-Modell, sämtliche 19 Engineering-Ist-Ablehnungsursachen gemäß §5; technische Requestgrenze | Keine stille Profilaktivierung oder HealthRestored ohne Zielmodell; Formfehler nicht als Regel-Rejected speichern. Materialmangel = BudgetExceeded, Werkzeugbedarf = AbilityUnavailable mit RuleRef; kein CargoNotReady. Query/Apply gleich versioniert, keine Material-/Verbrauchs-/Gelände-/RNG-Wirkung; technische Limitablehnung getrennt. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1087,8 +1124,13 @@ keine automatisch bestätigte Umdeutung des Solls. Der Katalog kann beide Formen
 Für enthaltenes gegnerisches Direktfeuer außerhalb eigener Aktivierung bleibt der konkretisierte Erholungsvorschlag:
 erste nächste eigene Aktivierung auslassen, Erholung am Beginn der darauffolgenden, dann Rechte zurücksetzen.
 Andere Ursachen bekommen eigene Frist/Wurf-/Resetregeln. Keine universelle +1/+2-Formel.
-Vehicle-CRT benötigt keinen abtragenden Gesamt-HP-Zähler; RestoreHealth ist ohne entsprechendes bestätigtes
-Gesundheitsmodell nicht automatisch zulässig. Engineering-Reparatur wird in SPEC-G abgeglichen.
+Vehicle-CRT benötigt keinen abtragenden Gesamt-HP-Zähler. VehicleRepairMode.RestoreHealth und
+RepairChange.HealthRestored sind ohne entsprechendes bestätigtes Gesundheitsmodell ausdrücklich gesperrt
+(ENG-D4, DP-11). UnitCondition.Vehicle enthält kein health; FixedInfantry ist kein Ersatzempfänger.
+Bei Wahl einer zusätzlichen Fahrzeug-HP-Skala müssen Definition (einschließlich Maximum), Zustand, projizierte
+Sicht, Start-/Savevalidierung und Änderungsereignisse zuerst vollständig ergänzt und unabhängig reviewt werden.
+Bei Wahl ausschließlich lebend/deaktiviert/zerstört entfällt HP-Reparatur; Deaktivierung lösen ist separat auszuwählen.
+Das SPEC-G-Quellenreview entscheidet diese Alternative nicht.
 Wirkung: UnitCondition, Schadens-/Erholungsfakten, Feuerwerte, Reparatur und Startvalidierung.
 
 ### DP-07 · Transportprofil (TRP-D1…D6)
@@ -1187,6 +1229,12 @@ Noch zu schließen: tatsächlich gewünschte Jobs/Zielklassen/repairClass, Werkz
 Verbrauch/Reset und Reparaturgrenzen. Rundenzähler und nächste eigene Aktivierung sind bei einer Aktivierung je Runde
 nicht automatisch verschiedene Wartewirkungen; Zuordnung an beidseitigen Grenzen belegen, kein universeller +1-Offset.
 Eine Match-/Partiekennung im Wracknamensraum allein beweist keine Instabilität bei Wiederaufnahme oder Replay.
+
+Die technische Zuordnung aller 19 Ist-Ablehnungen steht in §5 unter „Zuordnung der Engineering-Ablehnungen“:
+Decoder vs. fachliche Ablehnung, Material/Budget, Werkzeug-/Reparaturzulässigkeit und fehlende Profilaufnahme sind
+getrennt. Kein zusätzlicher Code oder neue Regel nötig; konkrete RuleRefs folgen der ausgewählten Regelversion.
+CT-42 prüft diese Zuordnung sowie den ausdrücklich gesperrten HP-Modus. ENG-D4 (HP), ENG-D6 (Zeitgrenze) und
+die übrigen ENG-Dn bleiben fachliche Wahl; die Fehlertabelle ersetzt sie nicht.
 
 Der Katalog benennt Engineer mit geschlossenen Jobs, MaterialChanged/UnitRepaired/WreckRemoved und projizierten
 Engineering-Verbrauch. Er aktiviert keine Heilung/Wiederbelebung. **Keine pauschale Wahl „Ist übernehmen“ durch das
