@@ -965,7 +965,7 @@ noch nicht durch diese Reviews abgedeckt; kein pauschales Wiederholen derselben 
    Viewupdate-/Query-/Save-/Simulatorgrenzen. Technische Formwahl ist von Fachwahl getrennt.
 2. Entscheidungsvorlagen DP-01…12 mit konkreter Auswahl/Abweichung schließen, soweit die enthaltenen Wirkungen
    freigegeben werden sollen. Profil A bleibt optional; bestätigte Grundentscheidungen nicht erneut fragen.
-3. Claude kann den disjunkten Engineering-/Reparatur-Ist in SPEC-G #33 bearbeiten; Status/Übergabe im Issue,
+3. Claude bearbeitet disjunkt SPEC-G #33; Ergebnis PR #34 liegt im Quellenreview. Status/Übergabe im Issue,
    nur docs/spec/eng.md. Keine parallelen Änderungen an Contracts/Entscheidungsregister.
 4. Daraus tatsächliche C#-/Wirebaseline und ContractVersion ableiten und nach unabhängigem Review den benannten
    Umfang/Commit zur Freigabe vorlegen. TEST-1/RULES-1 starten durch diesen Dokumentnachtrag nicht.
@@ -1164,15 +1164,32 @@ EndPhase, sonst kontrollierte Diagnose; Alternative kein automatischer Ersatz un
 Eine verspätete BestSoFar-Version wird nicht ungeprüft abgespielt. Wirkung: Runtime, SystemCommand, ClockSave,
 Replayursachen, KI–KI, Disconnect- und Deadline-Grenzfälle. Kein clientbestimmtes endloses Pausieren.
 
-### DP-11 · Engineering/Reparatur (SPEC-G, bewusst noch nicht entscheidungsreif)
+### DP-11 · Engineering/Reparatur (SPEC-G, Quellenreview noch offen)
 
-[Issue #33](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/33) ist der disjunkte Übergabeentwurf für Claude.
-Benötigt: tatsächlich verdrahtete Jobs, Zielklassen/repairClass, Werkzeug-/Buchtbereitschaft, Materialkosten/-gewinne,
-Verbrauch, Reset, Reparaturgrenzen und Fehlerrückgaben. Datensatzabsicht nicht als aktives FULL-/LEGACY-Verhalten ausgeben.
-Der Feldkatalog benennt Engineer mit geschlossenen Jobs sowie MaterialChanged/UnitRepaired/WreckRemoved;
-er aktiviert keine Werkzeuge/Heilung/Wiederbelebung. **Keine pauschale Wahl „Ist übernehmen“ vor dem Quellenabgleich.**
-Danach ENG-Dn mit konkreten Parametern integrieren; Codex und Claude ändern diese Dateien nicht parallel.
-Die restlichen gemeinsamen Felder können unabhängig weiter geprüft werden.
+[Issue #33](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/33) wurde von Claude parallel übernommen;
+[PR #34 @ ef7efce](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34) liefert R-ENG-001…009 und
+ENG-D1…D10 als Ist-Kandidaten. [Codex-Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/34#issuecomment-7550954182)
+fordert Präzisierung der eigenständigen Spezialisten-/FULL-Aktivierung, der HP-Sollabgrenzung und der Wrack-ID-Aussage.
+Das ist noch kein integrierter/freigegebener Regelstand; Codex ändert eng.md nicht parallel.
+
+| Gelesener Kandidat @ ce3f599 | Konkreter Parameter / offene Übernahme |
+|---|---|
+| U16 / U18 | Material initial/maximal 3/3 bzw. 6/6; Forge benötigt ein intaktes bereites Werkzeug |
+| Aktionsrahmen | Hauptbewegung, Entfernung 1, Bewegung/Feuer verbraucht, eine Aktion je relevantem Zählabschnitt; kein zusätzlicher RNG-Aufruf |
+| Räumen / Stellung / Brücke | Trümmer/Krater Kosten 1, Wald 2; Stellung 1, Brücke 2; eigenes belegtes Feld im Code gesperrt |
+| Fahrzeugreparatur | Kosten 1, entweder Deaktivierung lösen oder ein HP bis maxHp; Zielklassen/HP-Modell bewusst wählen |
+| Systemreparatur | Treads +3 für 1 Material; eine zerstörte nicht verbrauchte/verbrauchbare Komponente für 2; repariertes Modul zeitlich gesperrt |
+| Bergen | Materialgewinn 1, freie Kapazität erforderlich, Wrack einmal entfernen; kein positiver Materialpreis im gelesenen Salvage-Zweig |
+
+Noch zu schließen: tatsächlich gewünschte Jobs/Zielklassen/repairClass, Werkzeug-/Buchtbereitschaft, Materialkosten,
+Verbrauch/Reset und Reparaturgrenzen. Rundenzähler und nächste eigene Aktivierung sind bei einer Aktivierung je Runde
+nicht automatisch verschiedene Wartewirkungen; Zuordnung an beidseitigen Grenzen belegen, kein universeller +1-Offset.
+Eine Match-/Partiekennung im Wracknamensraum allein beweist keine Instabilität bei Wiederaufnahme oder Replay.
+
+Der Katalog benennt Engineer mit geschlossenen Jobs, MaterialChanged/UnitRepaired/WreckRemoved und projizierten
+Engineering-Verbrauch. Er aktiviert keine Heilung/Wiederbelebung. **Keine pauschale Wahl „Ist übernehmen“ vor dem
+Quellenreview.** Danach ENG-Dn mit konkreten Parametern integrieren. Fehlende Gesundheits-/Wrackregeln nicht erfinden;
+der übrige gemeinsame Feldkatalog kann unabhängig geprüft werden.
 
 ### DP-12 · Bereichsfeuer, Rammen und Wracks
 

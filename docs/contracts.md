@@ -467,7 +467,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "RuleFailureCode": ["MatchEnded","InactiveSeat","WrongPhase","ActorUnavailable","AbilityUnavailable","TargetUnavailable","OutOfRange","LineOfSightBlocked","DestinationUnavailable","PathUnavailable","BudgetExceeded","InvalidContributionSet","ProfileActionUnsupported","CargoCapacityExceeded","CargoTypeUnsupported","CargoTimingBlocked","CargoNotReady","ExpiredTurnToken"],
     "ValidationCode": ["UnsupportedRulesVersion","UnsupportedProfile","UnknownDefinition","DuplicateId","InvalidValue","InvalidMap","InvalidRoster","InvalidObjective","DigestMismatch","HostLimitExceeded","UnsupportedSchemaVersion"],
     "StreamEndReason": ["Disposed","Cancelled","MatchUnavailable","ResyncRequired","TransportLost"],
-    "CommandKind": ["Move","Attack","EndPhase","Embark","Disembark","Engineer"],
+    "CommandKind": ["Move","Attack","EndPhase","Embark","Disembark","Engineer","Ram"],
     "RecipientRole": ["DeclaredTarget","Carrier","Passenger","Component"],
     "AreaKind": ["Movement","WeaponRange","LineOfSight"],
     "ActionCoverage": ["Complete","AtomicAndValidateCombinations"],
@@ -477,7 +477,8 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "WaveStatus": ["Pending","Entered","Discarded"],
     "SeatConnection": ["Connected","Disconnected","Resuming"],
     "WriterStatus": ["ReadOnly","ActiveWriter","Replaced"],
-    "CapabilityFailureCode": ["RuleClassTooHigh","MissingFeature","ModelFormatUnsupported","InputSchemaMismatch","ResourcesUnverified","ModelUnavailable"]
+    "CapabilityFailureCode": ["RuleClassTooHigh","MissingFeature","ModelFormatUnsupported","InputSchemaMismatch","ResourcesUnverified","ModelUnavailable"],
+    "MovementStage": ["Movement","Gev"]
   }
 }
 ```
@@ -543,7 +544,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "AttackResolution": {"id":"AttackId","contributions":"Seq<Contribution>","target":"TargetRef","groups":"Seq<ResolutionGroup>","outcomes":"Seq<AttackOutcome>"},
     "RuleStep": {"next":"MatchState","events":"Seq<GameEvent>"},
     "Rejection": {"code":"RuleFailureCode","rule":"Option<RuleRef>","details":"FailureDetails"},
-    "UnitView": {"id":"UnitId","typeId":"Fact<UnitTypeId>","owner":"Fact<SeatId>","location":"Fact<UnitLocation>","condition":"Fact<UnitCondition>","weaponUse":"Fact<Seq<WeaponUse>>","transportTiming":"Fact<TransportTiming>","material":"Fact<U32>","activity":"Fact<UnitActivity>"},
+    "UnitView": {"id":"UnitId","typeId":"Fact<UnitTypeId>","owner":"Fact<SeatId>","location":"Fact<UnitLocation>","condition":"Fact<UnitCondition>","weaponUse":"Fact<Seq<WeaponUse>>","transportTiming":"Fact<TransportTiming>","material":"Fact<U32>","activity":"Fact<UnitActivity>","movementUse":"Fact<Seq<MovementUse>>","engineeringUse":"Fact<EngineeringUse>","stats":"Fact<UnitStatsView>"},
     "PlayerView": {"matchId":"MatchId","seatId":"SeatId","stateVersion":"U64","profileId":"ProfileId","turn":"TurnState","cells":"Seq<TerrainCell>","units":"Seq<UnitView>","goals":"Seq<GoalView>","wrecks":"Seq<WreckView>","waves":"Seq<WaveView>","turnLimit":"Fact<Option<TurnLimitView>>"},
     "PublicAttack": {"attackId":"AttackId","target":"Fact<TargetRef>","outcomes":"Fact<Seq<AttackOutcome>>"},
     "Cursor": {"epoch":"EpochId","position":"U64"},
@@ -597,7 +598,12 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "MatchSummary": {"stateVersion":"U64","turn":"TurnState"},
     "ProjectedStep": {"fromVersion":"U64","toVersion":"U64","viewAfter":"PlayerView","viewHash":"Digest","events":"Seq<PlayerEvent>"},
     "SessionStatus": {"seatId":"SeatId","connection":"SeatConnection","writer":"WriterStatus"},
-    "SessionStatusUpdate": {"cursor":"Cursor","status":"SessionStatus"}
+    "SessionStatusUpdate": {"cursor":"Cursor","status":"SessionStatus"},
+    "MovementUse": {"stage":"MovementStage","activation":"ActivationRef","actionsConsumed":"U32","costSpent":"U32"},
+    "EngineeringUse": {"lastAction":"PastActivation"},
+    "AbilityView": {"id":"AbilityId","attack":"Fact<U64>","range":"Fact<U32>","usesRemaining":"Fact<U32>","ammunition":"Fact<AmmunitionState>"},
+    "ComponentDefenseView": {"id":"ComponentId","defense":"Fact<U32>"},
+    "UnitStatsView": {"defense":"Fact<U32>","movementBudget":"Fact<U32>","gevBudget":"Fact<U32>","abilities":"Seq<AbilityView>","components":"Seq<ComponentDefenseView>"}
   }
 }
 ```
@@ -629,12 +635,12 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "TriggerAction": {"ActivateWave":{"waveId":"WaveId"},"RemoveTurnLimit":{},"ChangeTerrain":{"cell":"TerrainCell"}},
     "ClockPolicy": {"NoClock":{},"PerActivation":{"allowance":"DurationMs","timeoutAction":"TimeoutAction","disconnect":"DisconnectPolicy"},"MatchBudget":{"perSeat":"DurationMs","timeoutAction":"TimeoutAction","disconnect":"DisconnectPolicy"}},
     "TargetRef": {"Unit":{"unitId":"UnitId"},"Component":{"unitId":"UnitId","componentId":"ComponentId"},"Treads":{"unitId":"UnitId"},"Hex":{"hex":"Hex"}},
-    "Command": {"Move":{"unitId":"UnitId","destination":"Hex"},"Attack":{"contributions":"Seq<Contribution>","target":"TargetRef"},"EndPhase":{},"Embark":{"cargoId":"UnitId","carrierId":"UnitId","mount":"MountRef"},"Disembark":{"cargoId":"UnitId","destination":"Hex"},"Engineer":{"unitId":"UnitId","job":"EngineeringJob"}},
+    "Command": {"Move":{"unitId":"UnitId","destination":"Hex"},"Attack":{"contributions":"Seq<Contribution>","target":"TargetRef"},"EndPhase":{},"Embark":{"cargoId":"UnitId","carrierId":"UnitId","mount":"MountRef"},"Disembark":{"cargoId":"UnitId","destination":"Hex"},"Engineer":{"unitId":"UnitId","job":"EngineeringJob"},"Ram":{"unitId":"UnitId","targetId":"UnitId"}},
     "SystemCommand": {"TimeExpired":{"token":"TurnToken"}},
     "ResolutionGroup": {"Rolled":{"id":"IdText","die":"U32"},"Automatic":{"id":"IdText","reason":"AutomaticReason"}},
     "CombatEvaluation": {"Crt":{"attack":"U64","defense":"U32","band":"Option<OddsBand>","result":"CrtResult"},"Treads":{"rule":"RuleRef","attack":"U64","success":"Bool","loss":"U32"}},
     "LossCause": {"CarrierLost":{"carrierId":"UnitId"},"BayLost":{"carrierId":"UnitId","bayId":"ComponentId"}},
-    "GameEvent": {"UnitMoved":{"unitId":"UnitId","from":"Hex","to":"Hex","path":"Seq<Hex>","phase":"Phase"},"AttackResolved":{"resolution":"AttackResolution"},"UnitRecovered":{"unitId":"UnitId","activation":"ActivationRef"},"CargoEmbarked":{"cargoId":"UnitId","carrierId":"UnitId","mount":"MountRef","from":"Hex"},"CargoDisembarked":{"cargoId":"UnitId","carrierId":"UnitId","to":"Hex","cause":"Option<LossCause>","mount":"MountRef"},"PhaseChanged":{"before":"TurnStamp","after":"TurnState"},"MatchEnded":{"outcome":"MatchOutcome"},"TerrainChanged":{"cell":"TerrainCell"},"WaveEntered":{"waveId":"WaveId","units":"Seq<UnitId>"},"UnitDisabled":{"effectId":"EffectId","unitId":"UnitId","recovery":"RecoveryState","cause":"EffectCause"},"InfantryReduced":{"effectId":"EffectId","unitId":"UnitId","before":"U32","after":"U32","cause":"EffectCause"},"WeaponDestroyed":{"effectId":"EffectId","unitId":"UnitId","componentId":"ComponentId","cause":"EffectCause"},"TreadsLost":{"effectId":"EffectId","unitId":"UnitId","before":"U32","after":"U32","cause":"EffectCause"},"BayDestroyed":{"effectId":"EffectId","unitId":"UnitId","bayId":"ComponentId","cause":"EffectCause"},"UnitDestroyed":{"effectId":"EffectId","unitId":"UnitId","cause":"EffectCause"},"MaterialChanged":{"unitId":"UnitId","before":"U32","after":"U32","rule":"RuleRef"},"UnitRepaired":{"unitId":"UnitId","change":"RepairChange","rule":"RuleRef"},"WreckRemoved":{"wreckId":"WreckId","rule":"RuleRef"},"TriggerFired":{"triggerId":"TriggerId"},"GoalChanged":{"goalId":"GoalId","status":"GoalStatus"},"WaveDiscarded":{"waveId":"WaveId","rule":"RuleRef"},"TurnLimitChanged":{"limit":"Option<TurnLimitView>"}},
+    "GameEvent": {"UnitMoved":{"unitId":"UnitId","from":"Hex","to":"Hex","path":"Seq<Hex>","phase":"Phase"},"AttackResolved":{"resolution":"AttackResolution"},"UnitRecovered":{"unitId":"UnitId","activation":"ActivationRef"},"CargoEmbarked":{"cargoId":"UnitId","carrierId":"UnitId","mount":"MountRef","from":"Hex"},"CargoDisembarked":{"cargoId":"UnitId","carrierId":"UnitId","to":"Hex","cause":"Option<LossCause>","mount":"MountRef"},"PhaseChanged":{"before":"TurnStamp","after":"TurnState"},"MatchEnded":{"outcome":"MatchOutcome"},"TerrainChanged":{"cell":"TerrainCell"},"WaveEntered":{"waveId":"WaveId","units":"Seq<UnitId>"},"UnitDisabled":{"effectId":"EffectId","unitId":"UnitId","recovery":"RecoveryState","cause":"EffectCause"},"InfantryReduced":{"effectId":"EffectId","unitId":"UnitId","before":"U32","after":"U32","cause":"EffectCause"},"WeaponDestroyed":{"effectId":"EffectId","unitId":"UnitId","componentId":"ComponentId","cause":"EffectCause"},"TreadsLost":{"effectId":"EffectId","unitId":"UnitId","before":"U32","after":"U32","cause":"EffectCause"},"BayDestroyed":{"effectId":"EffectId","unitId":"UnitId","bayId":"ComponentId","cause":"EffectCause"},"UnitDestroyed":{"effectId":"EffectId","unitId":"UnitId","cause":"EffectCause"},"MaterialChanged":{"unitId":"UnitId","before":"U32","after":"U32","rule":"RuleRef"},"UnitRepaired":{"unitId":"UnitId","change":"RepairChange","rule":"RuleRef"},"WreckRemoved":{"wreckId":"WreckId","rule":"RuleRef"},"TriggerFired":{"triggerId":"TriggerId"},"GoalChanged":{"goalId":"GoalId","status":"GoalStatus"},"WaveDiscarded":{"waveId":"WaveId","rule":"RuleRef"},"TurnLimitChanged":{"limit":"Option<TurnLimitView>"},"RamResolved":{"unitId":"UnitId","targetId":"UnitId","rule":"RuleRef","effectIds":"Seq<EffectId>"}},
     "FailureDetails": {"None":{},"Actor":{"unitId":"UnitId"},"Ability":{"unitId":"UnitId","abilityId":"AbilityId"},"Target":{"target":"TargetRef"},"Destination":{"hex":"Hex"},"Cargo":{"cargoId":"UnitId","carrierId":"UnitId"},"Budget":{"unitId":"UnitId","available":"U32","required":"U32"}},
     "ApplyResult": {"Applied":{"step":"RuleStep"},"Rejected":{"rejection":"Rejection"}},
     "PlayerEvent": {"UnitShown":{"unit":"UnitView"},"AttackShown":{"attack":"PublicAttack"},"PhaseShown":{"turn":"TurnState"},"MatchShown":{"outcome":"MatchOutcome"},"TerrainShown":{"cell":"TerrainCell"},"WreckShown":{"wreck":"WreckView"},"GoalShown":{"goal":"GoalView"},"WaveShown":{"wave":"WaveView"},"TurnLimitShown":{"limit":"Fact<Option<TurnLimitView>>"}},
@@ -661,7 +667,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "SimulationCreateResult": {"Created":{"binding":"SimulatorBinding"},"Rejected":{"issues":"Seq<ValidationIssue>"}},
     "DefenseModel": {"Scalar":{"value":"Magnitude"},"ByComponent":{}},
     "ComponentState": {"Weapon":{"id":"ComponentId","life":"ModuleLife","readiness":"Readiness"},"Tool":{"id":"ComponentId","destroyed":"Bool","readiness":"Readiness"},"Bay":{"id":"ComponentId","destroyed":"Bool","readiness":"Readiness"}},
-    "EffectCause": {"DirectAttack":{"attackId":"AttackId"},"Consequential":{"cause":"LossCause","rule":"RuleRef"}},
+    "EffectCause": {"DirectAttack":{"attackId":"AttackId"},"Consequential":{"cause":"LossCause","rule":"RuleRef"},"RuleAction":{"actorId":"UnitId","rule":"RuleRef"}},
     "AgentBehavior": {"RuleBased":{"class":"RuleBasedClass","planner":"StrategyId","mover":"StrategyId","shooter":"StrategyId"},"Trained":{"model":"ModelRef","planner":"StrategyId","mover":"StrategyId","shooter":"StrategyId"}},
     "ToolRequirement": {"NoTool":{},"AtLeast":{"minimum":"U32","eligible":"Seq<ComponentId>"}},
     "EngineeringJob": {"ClearTerrain":{"hex":"Hex"},"BuildPosition":{"hex":"Hex"},"BuildBridge":{"hex":"Hex"},"RepairVehicle":{"targetId":"UnitId","mode":"VehicleRepairMode"},"RepairTreads":{"targetId":"UnitId"},"RepairComponent":{"targetId":"UnitId","componentId":"ComponentId"},"Salvage":{"wreckId":"WreckId"}},
@@ -680,6 +686,10 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
 Die tatsächliche UnitState-Repräsentation bleibt Rules-intern und wird nicht als öffentliches HP-DTO eingefroren.
 Systeme verwenden DefenseModel.ByComponent und ihre Komponentenverteidigung; Treads haben keinen erfundenen D-Wert.
 Jeder WeaponSlot bindet eine konkrete AbilityId; Contribution identifiziert mit UnitId/AbilityId genau ein Einsatzrecht.
+UnitView.stats und die Bewegungs-/Feuer-/Engineering-Verbrauchsangaben sind ebenfalls autoritative Projektionen:
+UI leitet effektives D, Tread-Bewegung oder verfügbare Einsätze nicht selbst aus Regeldefinitionen ab.
+Systeme haben defense=NotApplicable und eigene Komponentenverteidigung; unzulässige GEV-Phase ist NotApplicable,
+nicht ein geratener Nullwert. Fact.Unknown bleibt von beidem getrennt.
 UnitView.activity ist die autoritative projizierte Aktivitäts-/Lebensangabe; der Client berechnet sie nicht aus
 Treads/Slots neu. Sie muss zur sichtbaren condition konsistent sein. Spent gilt nur für verbrauchbare Waffenslots, nicht für Werkzeuge oder Buchten. Intakte Module können noch unbereit sein.
 MovementKind, GEV-Zulassung und Schadensmodell sind unabhängige Daten: z. B. ist U07 kein Tread-System allein wegen
@@ -798,9 +808,10 @@ Host.CheckAdmission(AgentProfile, HostCapabilities) -> ProfileAdmission
 Clock.Now -> monotone Hostzeit; TimeExpired ist ausschließlich eine hostgebundene Systemursache
 ```
 
-Der Katalog enthält auch **ausdrücklich noch nicht regelgeschlossene** Varianten: Engineer/EngineeringJob
+Der Katalog enthält auch **ausdrücklich noch nicht regelgeschlossene** Varianten: Engineer/EngineeringJob und Ram/RamResolved
 (Quellen-/Entscheidungsentwurf [SPEC-G #33](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/33)),
-Hex-/Spotterfeuer, WreckView/Salvage, MissionTrigger und Zeitspiel/HiddenModel. Ein Engine-/Profilmanifest muss deren
+Hex-/Spotterfeuer, WreckView/Salvage, MissionTrigger und Zeitspiel/HiddenModel. Der Engineering-Ist liegt inzwischen in PR #34 zur Prüfung vor; Quellbelege sind noch keine Sollfreigabe.
+Ein Engine-/Profilmanifest muss deren
 konkrete Regelversionen unterstützen und freigegeben haben, bevor Daten/Commands akzeptiert werden.
 Das Vorhandensein eines Tags aktiviert keine Fähigkeit. Fehlt die bestätigte Semantik, bleibt die Variante unfreigegeben;
 keine leere Erfolgsimplementierung, kein Platzhalterhandler und kein generischer JSON-/object-Ausweg.
