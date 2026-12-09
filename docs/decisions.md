@@ -1,6 +1,6 @@
 # Entscheidungsregister
 
-Stand: 2026-12-08. Pfleger für die aktuelle Konsolidierung: Codex.
+Stand: 2026-12-09. Pfleger für die aktuelle Konsolidierung: Codex.
 **CONTRACT-1 konkretisiert den Entwurf; offene Spiel-/Architekturentscheidungen werden nicht eigenmächtig bestätigt.**
 Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
 Freigabe einer Architektur-/Vertragsbaseline erfolgt später mit konkret benanntem Umfang/Commit.
@@ -71,7 +71,7 @@ keine neue Einzelbestätigung bereits beantworteter Aussagen erforderlich.
 | DMG-D1 | Verteidigerfreundliche Klassen 1:2, 1:1, 2:1, 3:1, 4:1; unter 1:2 NE; ab 5:1 X ohne Wurf; OGRE-Tabellenmodell | K1 ist belegte Alt-Abweichung: 1:1 bei physischem W6=5 ergibt im gewählten Modell X. Keine zusätzliche Zellfreigabe, gewünschte GOBLIN-Ausnahmen ausdrücklich benennen. |
 | DMG-D2 | Effektives D nach Typ/Feld; fehlendes effektives D Importfehler, fehlender Modifikator lässt gültiges Grund-D unverändert; positives A gegen bewusstes D0 automatisch X ohne abweichende Sonderregel | Konkrete Typ-/Terrainwerte fehlen; unbekannte IDs/fehlendes Grund-D sind kein Modifikator-Fallback. A=0 gegen D0 offen; Ziehverbrauch jetzt B-24. |
 | DMG-D3 | Versionsgebundene Reproduzierbarkeit aus geschlossenem Start, Seed und vollständigem aktuellem RNG-Stand; keine alte JS-Replaykompatibilität, keine jetzige versionsübergreifende Zusage | Generator inzwischen B-23; technische Verfahren/Checkpoint-/Wireform reviewen. Migration später konkretisieren. |
-| DMG-D4 | Gewöhnliches D deaktiviert, weiteres D zerstört; Infanterie verliert Trupps; Erholung nach Ursache/Zugfolge einschließlich Gelände-Erholungswurf; Goblin-Komponenten statt universeller Gesamt-HP-/Deaktivierungsregel | Genaue Aktivierungs-/Phasengrenzen und Werte aus #22/#23. X zerstört angegriffene Einheit/Komponente; Tread-Sonderregel/Werte/Zerstörungskriterium nicht dokumentiert und nicht erfinden. |
+| DMG-D4 | Gewöhnliches D deaktiviert, weiteres D zerstört; Infanterie verliert Trupps; Erholung nach Ursache/Zugfolge einschließlich Gelände-Erholungswurf; Goblin-Komponenten statt universeller Gesamt-HP-/Deaktivierungsregel | Genaue Aktivierungs-/Phasengrenzen und Werte aus #22/#23. X zerstört angegriffene Einheit/Komponente; Alt-Ist dokumentiert Tread-Regel/Werte/Zerstörungskriterien in WPN R-WPN-003 und UNT R-UNT-005 (#31); ihre v3-Übernahme und die gemeinte bestätigte Sonderregel sind offen, nicht erfinden. |
 | DMG-D5 | Auftrag, ein zusammenfassendes Ereignis pro Angriff und geordnete Änderungsereignisse mit Beteiligten, Waffen, Quoten/Wurf oder Automatikgrund und Folgen vorzuschlagen | Name/Felder, Autorität, Projektion, Replay-/Savegame-Rolle sind technische Entwürfe. B-22 entscheidet sie nicht. |
 | DMG-D6 | Eigenständiger Transportkatalog; Grundvertrag soll Träger, Passagiere und Angriffsfolgen identifizieren können | Konkrete Kapazität, Ein-/Aussteigen, Feuer, Ziele und Schäden aus #24. Ein ausdrücklich transportfreies Erstprofil braucht diese Regeln nicht vorab. |
 
@@ -95,7 +95,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-5 | Eingebetteter autoritativer Host; gleiche logische Session lokal/remote | Entwurf; Loopback-Test geplant |
 | V-6 | Uhr/serieller Ablauf in Runtime, Timeout als Systembefehl, hostbestimmte Pausen | Policy O-4 offen; keine Uhrmessung in Rules |
 | V-7 | Selbsttragender Replay-Startsnapshot mit Mission und effektiven Definitionen | Review #3; Format/Größe/Kanonisierung noch zu prüfen |
-| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | TRN/OBJ/MOV/TER/LOS und FIR/DMG als Spezifikationsstände vorhanden; FIR/DMG-Soll B-22…B-25 bestätigt. Minimale UNT/WPN und ausgewählte Profilableitung vor produktiver Baseline fehlen |
+| V-8 | Stabile Regel-IDs, Profil/Soll/Herkunft/Prüfstatus/Freigabe | TRN/OBJ/MOV/TER/LOS und FIR/DMG als Spezifikationsstände vorhanden; FIR/DMG-Soll B-22…B-25 bestätigt. UNT/WPN-Ist-Kandidaten aus #31 liegen integriert vor; ausgewählte v3-Werte/Regeln und Profilableitung vor produktiver Baseline fehlen |
 | V-9 | Rollen bei Bedarf, zunächst höchstens zwei schreibende Aufgaben | ersetzt frühe Schätzung von 2–4 Schreibern; konkrete Dateien je Auftrag |
 | V-10 | Entwickler und unabhängiger Reviewer verschiedener Anbieter | Prozessnachweis; keine Identitätsgarantie bei gleichem Konto |
 | V-11 | Freigabe mit Person/Datum/Umfang/Stand; später CI-Diffprüfung und Owner-Review | manuell, solange technische Durchsetzung nicht nachgewiesen; Label allein reicht nicht |
@@ -140,8 +140,8 @@ C1-OPEN-01…08 im [Baseline-Kandidaten](contract-baseline.md) und in Issue #17;
 
 | ID | Frage | Zeitpunkt / Empfehlung |
 |---|---|---|
-| O-12 | Welche Einheiten/Waffen/Geländetypen und Sonderregeln umfasst das erste Profil? | C1-OPEN-01/02/03; begrenzter Direktfeuerumfang vorgeschlagen, Goblin/Transport/Rammen nicht still ausschließen. #23 liefert UNT/WPN-Quelldaten. |
-| O-13 | Konkrete Schadens-/Erholungsgrenzen und effektive Typ×Feld-Werte? | C1-OPEN-03; Entwurf #22/PR #30 unabhängig prüfen; keine erfundenen Daten. |
+| O-12 | Welche Einheiten/Waffen/Geländetypen und Sonderregeln umfasst das erste Profil? | C1-OPEN-01/02/03; begrenzter Direktfeuerumfang vorgeschlagen, Goblin/Transport/Rammen nicht still ausschließen. UNT/WPN-Quelldaten aus #23/#31 liegen als integrierte Ist-Kandidaten vor; Auswahl/Übernahme für v3 offen. |
+| O-13 | Konkrete Schadens-/Erholungsgrenzen und effektive Typ×Feld-Werte? | C1-OPEN-03; #22/PR #30 integriert und nachgeprüft; konkrete v3-Werte und ursachenbezogene Übernahme noch festlegen, keine Daten erfinden. |
 | O-14 | Kernzahl, Rollen, Gleichzeitigkeit, Startvalidierung und Zielprüfzeitpunkt? | C1-OPEN-05; B-19 bestätigt nur die Zielart. Vorschlag ein Kern und Prüfung nach atomarem Schritt. |
 | O-15 | Gesamtangriff A=0 zulässig, insbesondere gegen D0? | C1-OPEN-06; Vorschlag solche Angriffe ohne Verbrauch ablehnen, keine neue Pflicht zur Bestätigung von positivem A gegen D0. |
 | O-16 | Konkreter LOS-Algorithmus, Blocker und Bewegungsbelegung/Pfadwahl? | C1-OPEN-04 / O-8; Supercover und gewöhnliche Belegung vorgeschlagen, B-25 bestätigt bereits LOS-Pflicht. |
@@ -187,7 +187,7 @@ Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumen
 | U-18 | BOOT-0 pinnt SDK 10.0.404 ohne Roll-forward; spätere Updates bewusst prüfen, keine Herabstufung aus einem lokalen Installationsstand ableiten |
 | U-19 | Optionale Modellinferenz im Browser, Laufzeit/Format/Größe; nicht nachgewiesen |
 | U-20 | Quellzugriff/Commitbindung je Extraktionsauftrag; #5 verlangt den konkreten Originalcommit |
-| U-21 | CONTRACT-1: SPEC-C2-Nachtrag #28 gezielt nachgeprüft, P2 erledigt. Minimale UNT/WPN und gewählte Profil-/Regeldetails fehlen für produktiven Freeze; B-18…B-20 und B-22…B-25 bestätigt. Technischer Entwurf unabhängig zu reviewen; CT-/FT-Fälle spezifiziert, nicht bereits bestanden |
+| U-21 | CONTRACT-1: SPEC-C2-Nachtrag #28 gezielt nachgeprüft, P2 erledigt. UNT/WPN-Ist aus #31 liegt vor; ausgewählte v3-Werte/Regeln und Profil-/Regeldetails fehlen für produktiven Freeze; B-18…B-20 und B-22…B-25 bestätigt. Technischer Entwurf unabhängig zu reviewen; CT-/FT-Fälle spezifiziert, nicht bereits bestanden |
 
 ## 6. Reviewnachverfolgung
 

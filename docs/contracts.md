@@ -1,6 +1,6 @@
 # Verträge (CONTRACT-1 · Entwurf v3)
 
-Stand: 2026-12-08. **Ausgearbeiteter Baseline-Kandidat zur Prüfung; kein produktiver Freeze und keine fachliche API-Implementierung.**
+Stand: 2026-12-09. **Ausgearbeiteter Baseline-Kandidat zur Prüfung; kein produktiver Freeze und keine fachliche API-Implementierung.**
 Befehle, Events, Definitionen und Sichtbarkeit werden aus dem fachlich freigegebenen Spezifikationskern abgeleitet.
 Signaturen sind Skizzen, nicht kompilierbare API-Zusagen. Entscheidungen/Offenes: [decisions.md](decisions.md).
 Auftrag: [CONTRACT-1 / Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
@@ -35,8 +35,9 @@ neuer Version und Freigabe; Migration als zusammenhängender PR. Gleichzeitige P
 Ein neuerer Entwurf überschreibt sie nicht. Die Beauftragung von CONTRACT-1 ist keine Antwort auf alle offenen Spielregeln.
 FIR/DMG liegen einschließlich SPEC-C2-Nacharbeit #28 integriert vor. Die gezielte Nachprüfung hat den P2-Befund
 zur dokumentierten UI-v2-Zielfreigabe erledigt; Vollkatalog-/Spezialwaffenpfade wurden damit nicht insgesamt geprüft.
-Bestätigte Soll-Aussagen aus #20 und die Auswahl in #17 sind übernommen. Minimale UNT/WPN, konkrete Profilzusammensetzung
-und weitere benannte Fachdetails fehlen für den Freeze;
+Bestätigte Soll-Aussagen aus #20 und die Auswahl in #17 sind übernommen. SPEC-D und UNT/WPN aus SPEC-E liegen
+nach #30/#31 als geprüfte, integrierte Ist-Kandidaten vor. Ihre konkrete Auswahl und Übernahme als v3-Soll,
+Profilzusammensetzung und weitere benannte Fachdetails fehlen für den Freeze;
 die konkrete C#-Vertragsbaseline folgt deren Ableitung. Bereits erteilte Autorisierung bleibt gültig, ohne erneute Grundsatzfreigabe.
 
 ## 1. Assemblies und erlaubte direkte Projektreferenzen
@@ -325,7 +326,7 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 
 | Thema | Vor Finalisierung klären |
 |---|---|
-| Fachlicher Umfang | SPEC-C2-Nacharbeit, minimale UNT/WPN/Profile und verbleibende Auswahl C1-TRN bis C1-RNG; bestätigte #20-/#17-Aussagen nicht erneut öffnen, kein pauschales Abnehmen des Alt-Ist |
+| Fachlicher Umfang | integrierte SPEC-C2-/SPEC-D-/SPEC-E-Stände als Quellen, daraus ausgewählte UNT/WPN/Profile und verbleibende Auswahl C1-TRN bis C1-RNG; bestätigte #20-/#17-Aussagen nicht erneut öffnen, kein pauschales Abnehmen des Alt-Ist |
 | Sicht / Simulator | O-2/O-3, erlaubtes Erinnerungswissen, Annahmen/Informationsfluss und Simulatorgranularität |
 | MatchState | konkrete Abstraktion, Ownership/Fakebarkeit, unveränderte Vorzustände |
 | Session | konkretisierte Cursor-/Seq-/Receipt-/Resync-/Wire-Semantik unabhängig reviewen; Informationsfortschritt bei verdeckter Sicht und Querytypen/-limits/-zulässigkeit vor entsprechender Baseline klären |

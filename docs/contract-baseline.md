@@ -1,6 +1,6 @@
 # CONTRACT-1 · Baseline-Kandidat und fachliche Entscheidungen
 
-Stand: 2026-12-08. Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
+Stand: 2026-12-09. Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
 **Ausarbeitungsstand C1-DRAFT-3; keine produktive Vertragsbaseline.**
 Die Ausarbeitung ist beauftragt. Fachliche Zustimmung, unabhängiges Review und Konformitätsnachweise haben eigene Status.
 Dieser Kandidat enthält konkrete Vorschläge und die unten ausdrücklich bestätigte fachliche Teilwahl;
@@ -8,9 +8,9 @@ er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
 
 ## 1. Grundlage und Abnahmegrenze
 
-- Integrationsbasis nach Synchronisierung: `1e93aac4c56730acc24125b775bc801dd8f6c718`, einschließlich BOOT-0, SPEC-B-Korrektur,
-  CONTRACT-1-Entwurf #19, SPEC-C2 #25/#28 und CI-1 #27. Dieser Nachtrag ändert die beiden Vertragsdokumente und
-  `decisions.md`; die SPEC-Dateien einschließlich Claudes Gelände-/Zugregel-Nacharbeit #22/PR #30 bleiben unberührt.
+- Integrationsbasis nach Synchronisierung: `888acf57dd785f9fff35e8ce795e7a18b75b26fa`, einschließlich BOOT-0, SPEC-B-Korrektur,
+  CONTRACT-1-Entwurf #19, SPEC-C2 #25/#28, CI-1 #27 sowie SPEC-D #30 und SPEC-E #31.
+  Der Vertragsnachtrag ändert die beiden Vertragsdokumente und `decisions.md`; integrierte SPEC-Dateien bleiben unberührt.
   Auftrag/Umfang: [Fortsetzung in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525978671).
 - TRN/OBJ: [SPEC-A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5), Ist-Kandidaten.
 - MOV/TER/LOS: [SPEC-B](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9); Korrektur-PR
@@ -24,8 +24,19 @@ er erhebt weiteres Alt-Ist nicht durch Aufnahme zum Soll.
   P2 zur dokumentierten UI-v2-Standardkette erledigt; nativer Klickfallback ist abgegrenzt.
   Keine neue Browser-/Testausführung und kein Gesamtnachweis aller klassischen, Tastatur-, Vollkatalog- oder Spezialwaffenpfade.
   Kein pauschaler Spezifikations-Freeze. Vorherige Quelle #25 bleibt über die Historie erreichbar.
-- Minimale UNT/WPN und verbindliche Profilzusammensetzung fehlen. VIS/Erinnerung betrifft spätere verdeckte Profile;
-  die erste Baseline ist ausdrücklich offen. Uhrpolicies und tatsächliche Werte/Komponenten bleiben separat offen.
+- Gelände/Erholung: [SPEC-D / PR #30](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/30) integriert,
+  geprüfter Head `4dd77bb68be7aba74ab0278713f11a956ea6a2a8`; [gezielte Nachprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/30#issuecomment-7526719466)
+  erledigt den P2-Befund zur Erholungsdauer. Die enthaltenen TER/TRN-Aussagen bleiben nach ihrem jeweiligen Soll-/Ist-Status zu verwenden.
+- Einheiten/Waffen: [SPEC-E / PR #31](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/31) integriert,
+  geprüfter Head `a66f092350bff4c9d365fa421247433f3716caf5`:
+  [UNT](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/a66f092350bff4c9d365fa421247433f3716caf5/docs/spec/unt.md),
+  [WPN](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/a66f092350bff4c9d365fa421247433f3716caf5/docs/spec/wpn.md).
+  Die [P2-Nachprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/31#issuecomment-7526720005) und
+  [redaktionelle Abschlussprüfung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/31#issuecomment-7527105188) sind erledigt.
+  26 Einheitenzeilen, getrennte Wertesätze, Komponenten- und Transportbezüge sind Ist-Kandidaten; ihre Aufnahme ist keine v3-Wertfreigabe.
+- Aus den vorhandenen UNT/WPN-Ist-Kandidaten fehlen noch die konkrete Auswahl/Bestätigung für v3 und die verbindliche
+  Profilzusammensetzung. VIS/Erinnerung betrifft spätere verdeckte Profile; die erste Baseline ist ausdrücklich offen.
+  Uhrpolicies, gewählte Werte und Komponenten-/Tread-Sonderregeln bleiben separat offen.
 - Neue [fachliche Auswahl in #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603): PCG32, keine Ziehung für die benannten
   automatischen Kampfergebnisse und freie Sichtlinie für direktes Feuer. Diese Antworten sind bestätigt, nicht Vorschläge.
 - Originalquellen: ausschließlich lesend bei `ce3f599fe294bd865315a2cfc7d3529e8e597b8c`.
@@ -60,7 +71,7 @@ ist kein neuer Auftrag nötig; die Teilwahl beantwortet aber nicht automatisch a
 | C1-LOS | **Bestätigt in #17:** direktes Feuer braucht freie Sichtlinie, auch bei offener Information. Technischer Vorschlag: strenges Supercover, nur Zwischenfelder als Gelände-Sichtblocker. | Bestätigte LoS-Pflicht ist nicht gleich bestätigter Pixel-/Supercover-Algorithmus; Algorithmenentscheidung noch benennen. | R-LOS-001/002/003; bewusste GOBLIN-Erweiterung, kein Ableiten der Feuerlinie aus Kartenkenntnis. |
 | C1-COORD | Ganzzahlige axiale Koordinaten für Contracts. Offsetdaten nur beim Import/Export umrechnen; Form/Menge gültiger Kartenfelder explizit. | Offset auch öffentlich spart Umrechnung, bindet APIs aber an dessen Paritätskonvention. | MOV-D1/O-8; int32-Koordinaten, keine implizite Rechteckannahme im axialen Raum. |
 | C1-PATH | `Move(unit, destination)`; Rules bestimmt einen billigsten Pfad, Ausgabe enthält den tatsächlich genommenen Pfad. Lebende nicht eingeschiffte Einheiten blockieren Zwischen- und Zielfeld; Rammen/Transport bleiben eigene Regeln. | Pfad als Absicht oder Durchziehen eigener Einheiten ist möglich, benötigt aber zusätzliche Legalitäts-/Belegungsregeln. | R-MOV-004, R-MOV-005; deterministische Auswahl unten, spätere Kollisions-/Triggerregeln dürfen den Pfad nicht aus bloßer Zieldistanz erraten. |
-| C1-FIRE | **Bestätigt aus #20:** Feuer nach Bewegung bei Zulässigkeit, mehrere Feuerbefehle/Waffen, Zusammenfassen zulässiger Beiträge; OGRE-CRT/Rundung, D0 bei positivem Angriff automatisch X. Vorschlag `Attack(contributions,target)` ersetzt die enge Fire-Skizze. | Ein einfacher Ein-Beitrags-Grundangriff kann Teilumfang sein. Konkrete Teilnehmer, Budgets, Komponenten und Transportregeln sind nicht pauschal mitbestätigt. | FIR/DMG-Soll aus #20, R-FIR-003/004/010, R-DMG-001/002/004; CRT-Zelle 1:1/W6=5 folgt dem gewählten Modell. Minimale UNT/WPN/Profile fehlen. |
+| C1-FIRE | **Bestätigt aus #20:** Feuer nach Bewegung bei Zulässigkeit, mehrere Feuerbefehle/Waffen, Zusammenfassen zulässiger Beiträge; OGRE-CRT/Rundung, D0 bei positivem Angriff automatisch X. Vorschlag `Attack(contributions,target)` ersetzt die enge Fire-Skizze. | Ein einfacher Ein-Beitrags-Grundangriff kann Teilumfang sein. Konkrete Teilnehmer, Budgets, Komponenten und Transportregeln sind nicht pauschal mitbestätigt. | FIR/DMG-Soll aus #20, R-FIR-003/004/010, R-DMG-001/002/004; CRT-Zelle 1:1/W6=5 folgt dem gewählten Modell. UNT/WPN-Ist liegt vor; die v3-Auswahl und Profilfestlegung fehlen. |
 | C1-GOAL-CHECK | Nach jedem akzeptierten atomaren Regelschritt dessen gesamte Regelwirkung auflösen, danach Ziele einmal auf dem entstandenen Zustand prüfen. Ereignisse in genau dieser Reihenfolge ausgeben. | Verzögerung bis Zugende ändert Spielverhalten und muss als solche freigegeben werden. | R-OBJ-002, R-OBJ-004, R-OBJ-010; gilt auch für künftig beauftragte Schadenswege, ohne sie jetzt zu implementieren. |
 | C1-VIS | **Bestätigt:** erste ausführbare Regel-/Vertragsbaseline mit offenem Informationsprofil; beide Sitze kennen ganze Karte und alle Einheiten. Echte RNG-Zukunft und host-interne Diagnosen werden dadurch nicht öffentlich. | Sicht/Tarnung nicht für die erste Baseline gewählt; später eigenes Profil mit VIS/Erinnerung/Abfrage-/Simulationsregeln. | B-18; O-2/O-3 und R-LOS-005, R-LOS-007 bleiben für verdeckte Profile offen. Ein unbestätigtes Erinnerungsmodell blockiert den ausdrücklich offenen Anfangsumfang nicht. |
 | C1-CLOCK | Erste Standalonebaseline ohne Spieluhr; KI-Rechenbudget getrennt. Zeitgesteuerter Multiplayer bleibt vorbereitet, aber kein automatisch zulässiger Timeout-Zug. | Uhr sofort: B-4/O-4 einschließlich Zeitkonto, Phasen, Timeout-Folge und Disconnect verbindlich festlegen. | B-3/B-4/O-4; Uhrpolicy im Startsnapshot, nicht im Client verstecken. |
@@ -96,9 +107,9 @@ Abnahmekriterien fortgeführt. Nur für den tatsächlich gewählten Umfang müss
 
 | ID / Status | Konkreter Vorschlag und benötigte Angabe | Alternative / Folge |
 |---|---|---|
-| C1-OPEN-01 · offen, Profilmenge | Zunächst begrenztes Direktfeuerprofil mit normalen Einheiten und markiertem Zielkern; konkrete Typ-IDs nennen. Goblin-Komponenten, Transport, Rammen/Überrennen, Flächen-/Spezialwaffen und dynamische Wrackwirkung nur nach ausdrücklicher Aufnahme. | Goblin schon im ersten Profil: Komponenten, Treads, Werte und Zerstörungskriterium aus #23 werden davor benötigt. Ein Ausschluss ist noch nicht beschlossen und kürzt nicht das Produktziel. |
-| C1-OPEN-02 · offen, UNT/WPN | Je enthaltenem Typ: Grund-D, Schadensklasse/Ausgangszustand, Erstbewegung, GEV-Zulassung/-Budget; je Waffe/Fähigkeit: Angriff, Reichweite, zulässige Ziele, Munition und erneute Nutzung. Vorschlag: jeder Einsatz nutzt die volle Waffenstärke; jede Waffe höchstens einmal je eigener Aktivierung, Kombination nur mit ausdrücklich zugelassenen Beiträgen auf dasselbe Ziel. | Andere Einsatzbudgets, Teilangriffe und Tread-Ausnahmen ändern Command-/Stateformen und Prüffälle. Kein globales Einmal-Feuern je Einheit, das bestätigte Mehrfachwaffen verhindert. #23 liefert belegte Kandidaten, keine erfundenen Zahlen. |
-| C1-OPEN-03 · offen, Gelände/Erholung | Statische Terrain-IDs und je enthaltenem Einheitentyp Kosten, wirksames D, LOS-Blocker und ggf. Deaktivierungsursachen nennen. Für jede enthaltene Schadensklasse Erholungszeitpunkt/-wurf und Reset-Reihenfolge an konkreten eigenen Aktivierungen bestimmen. #22/PR #30 liefert den gesondert zu prüfenden Entwurf. | Ein erstes Profil ohne Gelände-Deaktivierung kann diese Ursache ausdrücklich ausnehmen; Erholung durch Beschuss bleibt bei enthaltenen gewöhnlichen Einheiten nötig. Fehlender Modifikator bleibt unverändertes gültiges Grund-D, keine Erlaubnis für fehlende Grundwerte. |
+| C1-OPEN-01 · offen, Profilmenge | Zunächst begrenztes Direktfeuerprofil mit normalen Einheiten und markiertem Zielkern; konkrete Typ-IDs nennen. Goblin-Komponenten, Transport, Rammen/Überrennen, Flächen-/Spezialwaffen und dynamische Wrackwirkung nur nach ausdrücklicher Aufnahme. | Goblin schon im ersten Profil: Komponenten, Treads, Werte und Zerstörungskriterium aus #23/#31 davor für v3 auswählen/bestätigen. Ein Ausschluss ist noch nicht beschlossen und kürzt nicht das Produktziel. |
+| C1-OPEN-02 · offen, UNT/WPN | Je enthaltenem Typ: Grund-D, Schadensklasse/Ausgangszustand, Erstbewegung, GEV-Zulassung/-Budget; je Waffe/Fähigkeit: Angriff, Reichweite, zulässige Ziele, Munition und erneute Nutzung. Vorschlag: jeder Einsatz nutzt die volle Waffenstärke; jede Waffe höchstens einmal je eigener Aktivierung, Kombination nur mit ausdrücklich zugelassenen Beiträgen auf dasselbe Ziel. | Andere Einsatzbudgets, Teilangriffe und Tread-Ausnahmen ändern Command-/Stateformen und Prüffälle. Kein globales Einmal-Feuern je Einheit, das bestätigte Mehrfachwaffen verhindert. #23/#31 enthält belegte Ist-Kandidaten; ihre v3-Auswahl steht aus, Zahlen nicht erfinden. |
+| C1-OPEN-03 · offen, Gelände/Erholung | Statische Terrain-IDs und je enthaltenem Einheitentyp Kosten, wirksames D, LOS-Blocker und ggf. Deaktivierungsursachen nennen. Für jede enthaltene Schadensklasse Erholungszeitpunkt/-wurf und Reset-Reihenfolge an konkreten eigenen Aktivierungen bestimmen. #22/PR #30 ist integriert und nachgeprüft; Soll-Übernahme und konkrete Werte/Ursachen bleiben auszuwählen. | Ein erstes Profil ohne Gelände-Deaktivierung kann diese Ursache ausdrücklich ausnehmen; Erholung durch Beschuss bleibt bei enthaltenen gewöhnlichen Einheiten nötig. Fehlender Modifikator bleibt unverändertes gültiges Grund-D, keine Erlaubnis für fehlende Grundwerte. |
 | C1-OPEN-04 · offen, Geometrie/Belegung | Axiale int32-Koordinaten, strenges symmetrisches Supercover mit ausschließlich Terrain-Zwischenfeldblockern; normale lebende Einheiten sperren Zwischen-/Zielfelder, keine gemischte Belegung. Bewegung wählt deterministisch einen billigsten Pfad wie unten vorgeschlagen. | Offset-Vertragskoordinaten, anderes LOS-Verfahren, Durchziehen/Stacking oder Rammen ändern Legalität, Replays und KI-Suche. Die LOS-Pflicht selbst ist bereits bestätigt. |
 | C1-OPEN-05 · offen, Mission/Ende | Genau ein markierter feindlicher Zielkern; Startseite und Angreifer-/Verteidigerrolle explizit. Vorschlag: Angreifer gewinnt nur bei Kernzerstörung und eigener lebender Einheit, sonst bei eigener Auslöschung Verteidigersieg, auch gleichzeitig. Ziele nach vollständigem atomarem Schritt prüfen; ungültig/terminal aufgestellte Starts zurückweisen. | Mehrere Kerne, andere Rollen, Unentschieden oder Prüfung erst am Zugende brauchen andere ausdrückliche Ziel-/Prioritätsregeln. B-19 bestätigt bereits die Zielart, nicht diese Einzelheiten. |
 | C1-OPEN-06 · offen, Angriffsstärke null | Vorschlag: Gesamtangriff A=0 als unzulässigen Angriff abweisen, auch gegen D0; keine Ziehung und kein Aktionsverbrauch. Eine Waffe mit A=0 ist dadurch nicht automatisch ein verbotener Contentwert. | Einen A=0-Angriff als zulässiges NE mit Ressourcenverbrauch behandeln: Gegen D0 ist eine neue ausdrückliche Regel nötig. Positives A gegen D0-X ist bereits bestätigt; A=0 gegen positives D liegt rechnerisch unter 1:2, sofern der Angriff überhaupt zulässig ist. |
@@ -455,9 +466,14 @@ Formulierung ist kein Orakel und keine Berechtigung zur Rules-Implementierung.
 
 ## 8. Nächster Synchronisationspunkt
 
-1. Geprüfte SPEC-C2-Nacharbeit #28 als Quelle verwenden; minimale UNT/WPN/Profile einschließlich konkreter Daten,
-   zulässiger Beiträge und Budgets aus #23 beschaffen. Gelände-/Erholungsentwurf #22/PR #30 gesondert reviewen;
-   bestätigte Grundmuster nicht erneut öffnen. Katalog-/Transportumfang nicht pauschal vorziehen.
+[Claudes unabhängiges Dokumentenreview von PR #29](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/29#issuecomment-7544631357)
+auf `19d0bae` meldet keinen fachlichen Einwand; die drei redaktionellen Quellen-/Statusbefunde sind mit diesem
+Nachtrag adressiert. Das Review führte keine Tests aus und ersetzt weder fachliche Auswahl noch Codebaseline-/Konformitätsnachweise.
+
+
+1. Geprüfte integrierte SPEC-C2-, SPEC-D- und SPEC-E-Stände (#28/#30/#31) als Quellen verwenden; aus den vorhandenen
+   UNT/WPN-Ist-Kandidaten konkrete v3-Daten, zulässige Beiträge und Budgets sowie die relevanten Gelände-/Erholungsregeln
+   auswählen/bestätigen. Bestätigte Grundmuster nicht erneut öffnen; Katalog-/Transportumfang nicht pauschal vorziehen.
 2. C1-OPEN-01…07 in Issue #17 für den tatsächlich gewählten ersten Umfang entscheiden bzw. mit Quellen/Werten schließen;
    C1-OPEN-08 unabhängig technisch reviewen. B-18…B-20 und B-22…B-25 bleiben bestätigt.
 3. Daraus endgültige Befehls-/Event-/Definitions-/Viewformen in `Goblin.Contracts` ausarbeiten, Wire-/Kompatibilitätsmatrix
