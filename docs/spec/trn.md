@@ -53,9 +53,12 @@ Belegarten — Testbelege werden **nicht** vermischt:
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:362-372`; Setzen von `disabledUntil` bei Ergebnis „D“: `:418` (`turn + 1` bei Spielerangriff, `turn + 2` bei Feindangriff).
 - **Beleg:** T-CORE `core-phase.test.mjs:82-118`: Spieler deaktiviert Feindfahrzeug (`disabledUntil` 2), Rücksetzen nur des aktiven Teams, `UnitRecovered` für den Feind zu Beginn seiner nächsten Aktivierung (Zug 2); Feind deaktiviert Spielerfahrzeug (`disabledUntil` 3), `UNIT_DISABLED` in Zug 2, Erholung in Zug 3.
-- **Befund zur Dauer:** Die Offsets `+1`/`+2` sind Datenform: In beiden Fällen entfällt genau die **nächste eigene Aktivierung** des getroffenen Teams, danach erfolgt die Erholung. Eine fachliche Asymmetrie ist damit **nicht** belegt (siehe TRN-D3).
+- **Befund zur Dauer:** Die Offsets `+1`/`+2` sind Datenform: In beiden Fällen entfällt die **erste eigene Aktivierung** des getroffenen Teams nach dem Treffer; die Erholung erfolgt am Beginn der **darauffolgenden** eigenen Aktivierung (Beispiele: Spielerschuss in Runde 1 → Feind noch deaktiviert zu Beginn der Runde 1, erholt zu Beginn der Runde 2; Feindschuss in Runde 1 → Spieler noch deaktiviert zu Beginn der Runde 2, erholt zu Beginn der Runde 3). Eine fachliche Asymmetrie ist damit **nicht** belegt (siehe TRN-D3).
 - **Abweichung:** Klassisches LEGACY ruft `turn++` vor `recoverDisabled('player')` (`game.js:374-376`) und `recoverDisabled('enemy')` am Feindzugbeginn (≈`:433`); relativer Effekt zu CORE nur Code, kein Test.
-- **Offen (Soll):** Soll „deaktiviert“ als „nächste Aktivierung entfällt“ spezifiziert werden (Dauer in Aktivierungen statt Zügen)?
+- **Soll (bestätigt, #20, 08.12.2026) (DMG-D4):** Fristen und Erholung folgen dem O.G.R.E.-Muster (Ursache, Zugfolge); die Beschreibung braucht eindeutige Phasen- und Zuggrenzen. Gelände-Deaktivierung schließt den Erholungswurf zu Beginn des nächsten eigenen Zuges ein (`ter.md` R-TER-007).
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §4.02 Schritt 1: (a) alle vor dem letzten Gegnerzug durch Rammen oder gegnerisches Feuer deaktivierten eigenen Einheiten erholen automatisch; (b) für jede durch Wald, Trümmer oder Sumpf deaktivierte Einheit wird gewürfelt (1–2 bleibt deaktiviert, 3–6 erholt), unabhängig davon, wie lange sie schon deaktiviert ist.
+- **Abweichung Ist ↔ Soll:** Das Ist entspricht im Ergebnis Schritt 1(a): wer vor dem letzten Gegnerzug deaktiviert wurde, erholt automatisch; im Ist entfällt die erste eigene Aktivierung nach dem Treffer, die Erholung folgt am Beginn der darauffolgenden (Offsets `+1`/`+2`, siehe Befund zur Dauer). Der genaue Zeitpunkt je Ursache und die Reihenfolge von Erholung und Zurücksetzen sind eine eigene Ableitung und noch zu beschreiben. Schritt 1(b) (Erholungswurf) und die Rammursache haben keinen Ist-Kandidaten (siehe R-TER-007, R-TRN-010).
+- **Offen (Soll):** Soll „deaktiviert“ als „nächste Aktivierung entfällt“ spezifiziert werden (Dauer in Aktivierungen statt Zügen)? Phasen-/Zuggrenzen des Erholungswurfs im Ablauf (vor Bewegung, vor Rücksetzen?) — TRN-D3 (Rest), K8.
 
 ### R-TRN-004 · Aktion nur für aktives Team in passender Phase
 - **Profil:** CORE.
@@ -108,6 +111,16 @@ Belegarten — Testbelege werden **nicht** vermischt:
 - **Abweichung:** klassischer Feindblock (R-TRN-005). Das ist ein belegter Altunterschied, der als Migrationsfrage zu behandeln ist.
 - **Offen (Soll):** welches Modell im Basisregelwerk gilt (entspricht TRN-D1 als Einordnung, nicht als ungeklärtes aktuelles FULL-Modell).
 
+### R-TRN-010 · Rammen: Ziel und Selbstfolgen, Gegner im selben Feld (Ist-Befund; Umfang offen)
+- **Profil:** LEGACY klassisch (nativ und Katalog-Spezialisten); FULL mit Kollisionsfall; `game-core.mjs` kennt kein Rammen, aber ein Probemodul `src/core/iron-dust-ram-probe.mjs` (`iron-dust-siegebreaker-ram-v1`, T-PROBE; kein CORE-Beleg) setzt das gerammte Ziel ebenfalls auf `hp = 0` (`:100`, `:137`) und meldet den RNG-Zustand unverändert.
+- **Beschreibung:** Rammen ist im Alt-Ist ein Bewegungsbefehl, der das Ziel **ohne Wurf** zerstört. Nativ: Der Ogre in der Bewegungsphase, noch nicht bewegt, zieht auf das Feld eines Feindes (kein `core`-Ziel; Pfad nach Bewegungsreichweite): `unit.hp = 0`, der Angreifer steht danach im Zielfeld, `moved`/`acted` gesetzt, Meldung „RAMMSTOSS: ZIEL ZERSTÖRT“ (`game.js:277`, Funktion `handleHex`). Katalog (`CatalogRam`): nur für die Katalogkennungen `U01`/`U20`, Ziel ist eine feindliche Nicht-Infanterie-Fahrzeugeinheit (`repairClass === 'vehicle'`), nicht eingeschifft, kein `core`, kein System; das Ziel erhält `hp = 0`, Ergebnis `X`; Passagiere des Ziels steigen aus (Drohnen vergehen), der Angreifer steht im Zielfeld (`catalog-specialists-runtime.js:257-266`). FULL: `ramCollision` hält den Zug vor dem Ziel an, wenn die Sichtbarkeit (VIS) eine Kollision ergibt (`catalog-full-runtime.js:853-858`; Einzelheiten nicht gelesen). Eine Selbstdeaktivierung, Treadverlust oder ein Erholungswurf des Rammenden existiert in keinem gelesenen Pfad.
+- **Status:** Ist-Befund; kein Soll; Aufnahme in das erste Profil nicht entschieden.
+- **Herkunft:** siehe Beschreibung, @ `ce3f599`.
+- **Beleg:** Codebeleg gelesen (Probe: Test `tests/core-iron-dust-ram-probe.test.mjs` existiert, nicht im Einzelnen gelesen). Tests mit `CatalogRam` existieren (`tests/catalog-full-boundaries.test.mjs:10`, `tests/catalog-specialists-turn.test.mjs:9`, `tests/full-shared-phases.test.mjs:126`, `tests/full-shared-ui-contract.test.mjs:30`); ihr Inhalt wurde nicht im Einzelnen gelesen.
+- **O.G.R.E.-Vorbild** (Rules 6.2, nur Vorbild/Beleg, keine G.O.B.L.I.N.-Regel): §6.01.2/§6.08 (Ogre endet Bewegung im Feld eines Feindes, der nicht zerstört wird: Angriff wie auf Nachbarfeld, der Feind kann bleiben und den Ogre beschießen), §6.08.1 (deaktivierte Einheit im selben Feld erholt normal), §6.03 und Größentabelle (Treadverlust des Ogre je gerammter Einheit), §6.07.2 (anderes Panzerfahrzeug rammt Ogre: Fahrzeug zerstört, Ogre verliert Treads), §6.07 (Infanterie kann nie rammen oder gerammt werden), §4.02 Schritt 1(a) (durch Rammen deaktivierte Einheiten erholen automatisch). Nicht gelesen: §6.01, §6.02, §6.05, §6.06.
+- **Abweichung:** Das Alt-Ist zerstört das Ziel automatisch, ohne Wurf, ohne Selbstfolgen und ohne dass Gegner im selben Feld verbleiben. O.G.R.E. kennt Rammwürfe/Folgen für den Rammenden und Gegner im selben Feld (§6.08). Die Aussage „Ramm-Selbstdeaktivierung hat keinen Ist-Kandidaten“ (K8) ist damit belegt.
+- **Offen (Soll):** Liegt Rammen im ersten Profil? Wenn ja: Ziel-/Rammerfolgsregel, Selbstfolgen, Gegner im selben Feld (K9; Auswirkung auf die Reichweite-0-Annahme in `fir.md` R-FIR-002) und Einordnung in `mov.md` (nicht Teil von SPEC-D, solange nicht entschieden) — K8-Rest, K9.
+
 ## 3. Randfälle
 
 | Randfall | Stand |
@@ -126,7 +139,7 @@ Belegte Altunterschiede (klassisch vs. FULL, CORE vs. LEGACY) sind **Migrationse
 
 1. **TRN-D1:** Welches Feindphasenmodell gilt im Basisregelwerk (drei Phasen wie der Spieler, belegt in CORE/FULL, oder ein Block, belegt im klassischen LEGACY)?
 2. **TRN-D2:** Zugnummer: Paar- oder Einzelzählung; wer beginnt?
-3. **TRN-D3:** Deaktivierung als „nächste eigene Aktivierung entfällt“ (belegt) — formulieren und bestätigen; keine fachliche Asymmetrie belegt.
+3. **TRN-D3:** Deaktivierung als „erste eigene Aktivierung nach dem Treffer entfällt, Erholung am Beginn der darauffolgenden“ (belegt) — formulieren und bestätigen; keine fachliche Asymmetrie belegt. Soll aus #20 (DMG-D4): Phasen-/Zuggrenzen der Erholung eindeutig beschreiben; Erholungswurf für Gelände (R-TER-007) offen.
 4. **TRN-D4:** Phasenautomatik: Regel oder Client? (beeinflusst `EndPhase`-Vertrag)
 5. **TRN-D5:** Szenario-Zuglimit/Deadline: Basisregel oder Szenarioattribut; Zählung begonnen vs. abgeschlossen. Getrennt von der Multiplayer-Zugzeit (B-4).
 6. **TRN-D6** (= `OBJ-D2`): Zeitpunkt der Siegprüfung — gilt klassisch nur für den klassischen Pfad.
