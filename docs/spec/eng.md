@@ -99,7 +99,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 | Randfall | Stand |
 |---|---|
 | Wald räumen ändert Sichtlinie und Kosten | `terrainTypes`/Deckungsmenge werden im Ist verändert (`:150`); Rules-Zustand des Geländes ist dadurch veränderlich (Snapshot/Replay-Folge, `ter.md` TER-D5) |
-| Forge arbeitet, Werkzeug zerstört | abgelehnt (`READY_TOOL_REQUIRED`); ein repariertes Werkzeug ist erst ab `readyFromTurn` nutzbar (Test: Werkzeug repariert, Forge-Arbeit gesperrt) |
+| Forge arbeitet, Werkzeug zerstört | abgelehnt (`READY_TOOL_REQUIRED`); ein repariertes Werkzeug ist erst ab `readyFromTurn` nutzbar (Code `:100`; der Test prüft nur `[destroyed false, readyFromTurn 2]`) |
 | Eigenes Feld als Terrain-Ziel | nach Code abgelehnt (Akteur besetzt es), Datensatz sagt „own-or-adjacent“ |
 | Reparatur einer Forge durch Feldpioniere | Komponenten-/Tread-Reparatur erlaubt (Systemeinheit), Fahrzeugreparatur nicht (`repairClass` der Forge ist leer) |
 | Verbrauchte Rakete | nicht reparierbar (`spent`/verbrauchbar) |
