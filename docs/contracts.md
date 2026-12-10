@@ -1,9 +1,10 @@
-# Verträge (CONTRACT-1 · Entwurf v8)
+# Verträge (CONTRACT-1 · Entwurf v9)
 
-Stand: 2026-12-10. **C1-DRAFT-8 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
+Stand: 2026-12-10. **C1-DRAFT-9 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `7681cb39f6bb0a9e3e2fed69b783747772c71a77`. Vorgänger [PR #36](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/36) ist integriert.
+@ `4c1a92a6e616a4f847e91f114cd31b2e6d6a2e21`. C1-DRAFT-8/[PR #41](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/41)
+und SPEC-H/PR #38…40 sind integriert. Der Nachtrag konkretisiert ausschließlich technische Geometrie/Pfadordnung.
 [decisions.md](decisions.md) benennt Beschluss und Beleg; der [Baseline-Kandidat](contract-baseline.md)
 führt DP-01…12, MOV/OBJ/TER-REST, erste Spieltestpreise und KI-Phasenbudgets zusammen.
 
@@ -18,7 +19,7 @@ weiterhin unabhängiges C1-OPEN-08-Review. Keine neue Fachfreigabeschleife für 
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (C1-DRAFT-8) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
+| Entwurf (C1-DRAFT-9) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsabgleich und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und jeweils freigegebene Implementierungspakete |
 | Konformität nachgewiesen | echte Implementierungen und Fakes erfüllen die vereinbarten Vertragstests | weitere freigegebene Konsumenten-/Integrationspakete |
 
@@ -227,7 +228,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-59 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-63 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 ## 6. Uhr und Hostreihenfolge
 
@@ -304,8 +305,8 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 | Thema | Konkreter Rest vor Freeze |
 |---|---|
 | FR-01…03 | fachlich beantwortet; Disabling-/Recovery-/Areas-Ableitung und Hostpause-Abgrenzung technisch prüfen, Belege im Kandidaten §8 |
-| Spezifikation | Claude gleicht die gewählten Soll-Regeln gegen die bisherigen Ist-SPEC ab, ohne Quellenstatus umzudeuten |
-| C1-OPEN-08 | unabhängiges Review aller migrierten Felder, Operationsformen, Reihenfolgen, Parser/Wire/PCG/Session/Save/Query; konkrete Schwerpunkte im Kandidaten |
+| Spezifikation | SPEC-H/#37 mit PR #38…40 integriert und nachgeprüft; Quellenstatus unverändert, technischer Konsistenzabgleich weiter erforderlich |
+| C1-OPEN-08 | unabhängiges Review aller migrierten Felder, Operationsformen, Reihenfolgen und technischen Grenzen; C1-GEOM/PATH konkretisiert, PCG-/Byte-/Hash-Teilreview #42 vorbereitet; kein Gesamtabschluss |
 | Versionen | eindeutiger geprüfter Commit, ContractVersion und Content-/Replay-/Rulesversionen samt Matrix vor Freigabe |
 | Nachweise | CT/FT noch nicht ausgeführt; Browser/WASM/Abbruch/Modellressourcen, Preisbalance und Rechner-/Agentenwechsel unbewiesen |
 
@@ -315,11 +316,11 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…59 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…63 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
-## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-8)
+## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-9)
 
 Einziger Feldkatalog dieses Entwurfs für IF-01…08/11; Skizzen ordnen sich ihm unter.
 Keine generischen object-/JSON-Payloads, kein paralleles Fire und kein Fahrzeug-HP-/MatchBudget-/HiddenModel-Ausweichpfad.
@@ -702,6 +703,16 @@ UnitDefinition.setupCost ist stets vorhanden: PerUnit oder PerInitialSquad nur f
 ForceBudget.maximum ist eine ganzzahlige Obergrenze; fehlender Eintrag eines Sitzes bedeutet NoBudget für ihn.
 Alle Anfangs-/Wellen-/Cargo-IDs einmal zählen, keine Rabatte nach späteren Verlusten.
 Grund-D/Preise/Bezüge fehlen: definierter Startfehler, niemals 0/1 einsetzen. NoBudget hebt Definitionsvalidität nicht auf.
+
+**Koordinaten und Gleichstände:** Hex bleibt axial (q,r) aus I32. Der exakte technische Kandidat
+[C1-GEOM](contract-baseline.md#exakte-koordinaten-und-supercover-geometrie-c1-geom) definiert Nachbarn/Distanz,
+ausdrücklichen odd-r-Import mit mathematischem floor und rationale geschlossene Hex-/Segmentberührung.
+Start/Ziel sind keine Zwischenblocker; auch reine Eckberührung und beide Kantenfelder zählen, keine Float-Epsilon.
+[C1-PATH](contract-baseline.md#eindeutiger-automatischer-wegvorschlag-c1-path) definiert als einzige Vorschlagsordnung
+minimalen Eintrittspreis, dann lexikographisch kleinste Folge fester Nachbarindizes. Keine alternative
+Warteschlangenordnung nach Zielkoordinaten als versteckte Gleichstandsregel. Fachliche freie Pfadwahl, Kosten,
+Stopps und konkrete Aktionsvorprüfung bleiben unverändert. CT-60…63 sind technische Prüffallspezifikationen;
+kein ausgeführter produktiver Geometrie-/WASM-Nachweis und keine neue fachliche Baselinefreigabe.
 
 **Weg und Vorschau:** Command.Move.path enthält nur tatsächlich zu betretende Nachbarfelder, ohne Startfeld,
 nichtleer. Ram.path enthält zusätzlich als letztes Feld das deklarierte Zielhex/den kostenpflichtigen Impact;
