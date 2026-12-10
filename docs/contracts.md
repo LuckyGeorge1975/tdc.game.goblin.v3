@@ -1,11 +1,11 @@
-# Verträge (CONTRACT-1 · Entwurf v9)
+# Verträge (CONTRACT-1 · Entwurf v10)
 
-Stand: 2026-12-10. **C1-DRAFT-9 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
+Stand: 2026-12-10. **C1-DRAFT-10 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `ec2502f97e0982bbb942ad38309d7f9238183f7e`. C1-DRAFT-9/[PR #43](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/43)
-ist integriert. Dieser Nachtrag präzisiert die drei P3 aus Claudes positivem Delta-Review: Triggerpriorität,
-Waffenreferenzen und Editorvalidierung. Keine neue Typ-/Fach-/Formatentscheidung.
+@ `5a0d6846b23716ac78fb1f8f7fe9f43b181843be`. PR #43 und #45 sind integriert. C1-DRAFT-10 konkretisiert Runtime-/Hostoperationen,
+Historienepoche/Restore, Annahmereihenfolge und Resume-/Querybindung aus Review #44. Technischer Kandidat,
+keine neue Fach-/Durabilitätszusage; DP-10b bleibt maßgeblich.
 [decisions.md](decisions.md) benennt Beschluss und Beleg; der [Baseline-Kandidat](contract-baseline.md)
 führt DP-01…12, MOV/OBJ/TER-REST, erste Spieltestpreise und KI-Phasenbudgets zusammen.
 
@@ -20,7 +20,7 @@ weiterhin unabhängiges C1-OPEN-08-Review. Keine neue Fachfreigabeschleife für 
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (C1-DRAFT-9) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
+| Entwurf (C1-DRAFT-10) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsabgleich und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und jeweils freigegebene Implementierungspakete |
 | Konformität nachgewiesen | echte Implementierungen und Fakes erfüllen die vereinbarten Vertragstests | weitere freigegebene Konsumenten-/Integrationspakete |
 
@@ -124,11 +124,11 @@ Systemursachen und vollständige Startdaten, nicht nur Animationsereignisse.
 ## 4. KI und sichtbasierte Simulation
 
 ```text
-Agent.Begin(DecisionContext) -> ThinkHandle
+Agent.Begin(DecisionContext) -> AgentBeginResult
 ThinkHandle.Step(ThinkSlice) -> ThinkStatus
 ThinkHandle.BestSoFar -> Option<AgentPlan>; Cancel()
 SimulatorFactory.Create(SimulationRequest) -> SimulationCreateResult
-SimulatorHandle.Legal / Apply -> Modellzustand und hypothetische Ereignisse
+SimulatorHandle.Legal -> SimulationLegalResult; Apply -> SimulationResult
 ```
 
 Host verdrahtet Rules-Simulator und Agent über Contracts; Ai kennt keine konkrete Rules-Assembly.
@@ -140,7 +140,9 @@ Gewählte weiche Phasenbudgets: Gering 250 ms, Mittel 2000 ms, Stark 10000 ms, T
 Ein gemeinsamer Resttopf je Aktivierung/Phase über sämtliche Planungen/Befehle/Neuplanungen.
 Mit Uhr gilt höchstens deren verbleibende Zeit; auch NoClock hat KI-Budget. Keine künstliche Wartezeit,
 kein Reset bei Neuplanung oder Save/Resume; Pause stoppt Suche. RuntimeSave bewahrt den Resttopf.
-ThinkBudget/ThinkSlice-Arbeitszähler und Planlängen sind technische Grenzen, keine weiteren persönlich gewählten Zahlen.
+ThinkBudget begrenzt weiche Dauer/Planlänge, ThinkSlice.workUnits einen einzelnen kooperativen Aufruf.
+Kein separater persistenter Phasen-Arbeitszähler; Runtime misst aktive Suchdauer. Das sind technische Grenzen,
+keine weiteren persönlich gewählten Zahlen.
 
 Runtime treibt kooperative Schritte und lässt die UI dazwischen laufen. Auch Apply/Inferenz muss zum Zeitmodell passen;
 kein hartes Echtzeitversprechen. Gültigen BestSoFar übernehmen, sonst aktuelle legale Phase mit Diagnose beenden.
@@ -156,15 +158,15 @@ Replay nutzt die tatsächlichen Commands. Ressourcen-/Abbruch-/WASM-Nachweise fe
 
 ```text
 IGameSession.JoinAsync(request, ct) -> Joined | RequestRefused | MatchUnavailable
-Joined = ContractVersion + erlaubte Sicht-/Writerinformation (Sitz-/Writerbindung, NextClientSeq, letzter Receipt)
+Joined = ContractVersion + Snapshot mit RuntimeStamp und erlaubter Sicht-/Writerinformation (NextClientSeq, letzter Receipt)
 IGameSession.SubmitAsync(CommandEnvelope, ct) -> Accepted | Rejected | Stale | Conflict | OutOfOrder | RequestRefused | MatchUnavailable
 IGameSession.SubscribeAsync(afterCursor?, ct) -> Subscribed(Subscription) | RequestRefused | MatchUnavailable
-Subscription = optionaler InitialSnapshot + geordneter Update-Strom
-Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr + WriterResumeInfo (nur berechtigt)
-CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
-IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected | RequestRefused | MatchUnavailable
-QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas | LegalActions | ValidateAttack | ValidateMove | ValidateRam)
-QueryResult = StateVersion + ViewHash + sitzgefilterte Variante (AreaResult | LegalActionsResult | AttackLegality | MovementLegality)
+Subscription = optionaler InitialSnapshot + Replay bis C + Synchronized(C, RuntimeStatus, Clock?) + Livefolge
+Snapshot = Cursor + PlayerView(StateVersion) + ViewHash + RuntimeStatus(Stamp) + optionale Host-Uhr + WriterResumeInfo
+CommandEnvelope = MatchId + RuntimeEpochId + SeatId + ClientSeq + ExpectedStateVersion + Command
+IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | StaleRuntime | Rejected | RequestRefused | MatchUnavailable
+QueryEnvelope = MatchId + SeatId + StateVersion + RuntimeStamp + Query   (Query = Areas | LegalActions | ValidateAttack | ValidateMove | ValidateRam)
+QueryResult = StateVersion + RuntimeStamp + ViewHash + sitzgefilterte Variante (AreaResult | LegalActionsResult | AttackLegality | MovementLegality)
 ```
 
 **Konkretisierter Kandidat:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
@@ -179,13 +181,13 @@ benannt und werden in der Signaturskizze nicht mehr unterschlagen. Accepted/Reje
 die übrigen Submit-Antworten verbrauchen keine neue autorisierte ClientSeq. Technische Ausnahmen/Transportabbruch sind
 keine fachlichen Rejected-Ergebnisse.
 
-- Atomarer Start ohne Cursor: Snapshot mit Cursor C plus anschließend lückenlose Updates nach C. Mit gültigem Cursor:
-  Wiederholung danach; außerhalb des Fensters: neuer Snapshot plus anschließender Strom. Snapshot, Anmeldung und
+- Atomarer Start ohne Cursor: Snapshot mit Cursor C; mit gültigem Cursor Wiederholung danach bis zum Schnitt C.
+  Danach immer Synchronized-Barriere mit Runtime-/Uhrstatus, dann Livefolge nach C; außerhalb des Fensters Snapshot-Resync. Snapshot, Anmeldung und
   Pufferung sind ein atomarer Hostvorgang. Puffergrenzen und Überlauf -> expliziter Resync, kein stiller Verlust.
 - Regelupdates tragen Ausgangs-/Ziel-StateVersion und Cursor. Ist ein Regelschritt vollständig unsichtbar, erhält der
   Sitz den erforderlichen Versionsfortschritt ohne verborgene Ereignisinhalte. Verdeckte Profile sind zurückgestellt; vor deren Freigabe ist bereits dieser Informationsfortschritt zu prüfen (O-2/O-3).
 - Uhranzeige ist eine Hostschätzung mit Bezugsstand. Eine frische Anzeige braucht keine zusätzliche Regelversion.
-  Reine Uhrsamples sind im Kandidaten flüchtig, ohne Cursor-/Replayeintrag. Spielwirksame Timeout-Systembefehle sind
+  Reine Uhrsamples sind im Kandidaten flüchtig, ohne Cursor-/Replayeintrag, mit aktuellem RuntimeStamp. Spielwirksame Timeout-Systembefehle sind
   davon getrennte Regelschritte und folgen DP-10.
 - **Abfragepfad (Weg 1, Entscheidung zu Copilot-Review PR #6):** UI-Reichweiten- und Zielabfragen laufen ausschließlich über
   `IGameSession.QueryAsync`. Der Host ruft intern `IRulesEngine.QueryAreas`/`LegalActions` auf dem `MatchState` auf und
@@ -196,7 +198,8 @@ keine fachlichen Rejected-Ergebnisse.
   keine exponentielle Liste sämtlicher Waffenkombinationen vorab erzeugen. Rules nutzt hierfür dieselbe reine Vorprüfung
   wie Apply; Query darf nicht probeweise einen zufallswirksamen Angriff ausführen. AttackLegality nennt Zulässigkeit/
   öffentliche Gründe, keine zukünftigen Würfe. Die konkrete geschlossene Ergebnisform ist Teil der Baseline.
-  - Sie ist an eine `StateVersion` gebunden. Weicht diese vom Hoststand ab, antwortet der Host `StaleQuery` mit aktuellem
+  - Sie ist an `StateVersion` und `RuntimeStamp` gebunden. Bei Stampabweichung `StaleRuntime`; weicht die Version
+    vom Hoststand ab, antwortet der Host `StaleQuery` mit aktuellem
     Stand; die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
   - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
     die der Sitz sehen darf; Ablehnungsdetails werden wie `Rejection` auf Informationslecks geprüft.
@@ -206,10 +209,10 @@ keine fachlichen Rejected-Ergebnisse.
     nach Partieende `MatchEnded`. Keine Aktionsberechtigung, Vormerkung oder zusätzliche KI-Planungszeit durch Areas.
   - `LegalAction` und die Bereichsformen sind Vertragstypen (CONTRACT-1) und enthalten keine verborgenen Daten; sie tragen die typisierte reine Kosten-/Stop-/Angriffsvorschau aus §12.
   - Lokaler Standalone-Host beantwortet direkt im Prozess; Server-Betrieb überträgt dieselbe Form über Transport. Hover-
-    Abfragen dürfen vom Client gedrosselt/gecacht werden (nur im Rahmen der StateVersion); Round-Trip-Kosten im Servermodus
+    Abfragen dürfen vom Client gedrosselt/gecacht werden (nur im Rahmen von Epoche/Sichthash/StateVersion); Round-Trip-Kosten im Servermodus
     sind ein bekannter Nachteil gegenüber Vorberechnung in `PlayerView` (verworfene Alternative) und werden vor Client/Server-
     Baseline gemessen.
-- Idempotenzschlüssel: MatchId, SeatId, ClientSeq. Derselbe Schlüssel und derselbe kanonische Request (einschließlich
+- Idempotenzschlüssel: MatchId, RuntimeEpochId, SeatId, ClientSeq. Derselbe Schlüssel und derselbe kanonische Request (einschließlich
   ExpectedStateVersion und Befehlsinhalt) liefert das ursprüngliche Ergebnis; vor erneuter Versionsprüfung nachschlagen.
   Anderer Request beim selben Schlüssel -> Conflict. Retry verändert den ursprünglichen Request nicht.
 - ClientSeq wird bei Wiederverbindung nicht einfach auf null gesetzt. Fortsetzung, Aufbewahrung der Ergebnisse und
@@ -219,7 +222,7 @@ keine fachlichen Rejected-Ergebnisse.
 - Clientzustandsverlust: Writer-Join liefert explizit NextClientSeq und letzten Receipt am seriellen Annahmeschnitt und
   sperrt vorherige Writerbindungen gegen neue Commits. Auch wartende Requests prüfen diese Bindung erneut. Ein
   ReadOnly-Join verdrängt keinen Writer. Gespeicherte unklare Requests unverändert wiederholen; verlorene Absichten
-  nicht automatisch unter neuer Seq senden. Gewöhnlicher Resync liefert aktuellen Kontrollstand ohne neue Writerbindung.
+  nicht automatisch unter neuer Seq senden. Gewöhnlicher Resync liefert aktuellen Kontrollstand ohne neue Writerbindung innerhalb derselben Runtimeepoche.
   Details/CT-13 im Baseline-Kandidaten; StateVersion/Cursor sind kein Ersatz für diesen Sequenzstand.
 - Session bindet Requests an den berechtigten Sitz, vertraut nicht allein einer vom Client mitgeschickten SeatId.
   Authentifizierung/Netzwerkimplementierung folgen später; die Grenze gilt auch für das lokale API.
@@ -229,7 +232,10 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-70 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-82 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+
+C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-10-Skizzen;
+keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
 
 ## 6. Uhr und Hostreihenfolge
 
@@ -243,10 +249,10 @@ Disconnect läuft weiter. Am seriellen Annahmepunkt now≥deadline zuerst Timeou
 vollständig, keine Clientzeitstempel. TurnToken bindet die eigene Aktivierung und verhindert verspätete Timeouts.
 
 Standalone-Pause am Schrittende stoppt Uhr und KI, Multiplayer kein Spielerpauserecht. Pause ist
-Runtime-Steuerung, kein zusätzlicher Client-Command und kein Regelversionsschritt. Nur autorisierter lokaler Host
-darf sie auslösen; die konkrete Steuer-API ist noch nicht implementiert.
+lokale Runtime-Steuerung gemäß C1-HOST, kein zusätzlicher Client-Command und kein Regelversionsschritt. Nur autorisierter lokaler Host
+darf sie auslösen; die lokale Steuerform steht in C1-HOST, noch nicht implementiert.
 Save allein pausiert nicht. Hostrestore pausiert am letzten konsistenten Save, Ausfallzeit wird nicht bezahlt;
-neue monotone Bezugszeit erst bei Hostfreigabe. Aktuelles ClockSample und RuntimeStatus zeigen auch NoClock-Pause.
+neue monotone Bezugszeit erst bei Hostfreigabe. NoClock-Pause ist über RuntimeStatus sichtbar; NoClock erzeugt kein ClockSample.
 Save/Resume erhält Aktivierungs- und KI-Phasenrest statt neue volle Budgets. Keine Clientdatei ersetzt Serverzustand.
 
 ## 7. Content und Editor
@@ -311,7 +317,7 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 |---|---|
 | FR-01…03 | fachlich beantwortet; Disabling-/Recovery-/Areas-Ableitung und Hostpause-Abgrenzung technisch prüfen, Belege im Kandidaten §8 |
 | Spezifikation | SPEC-H/#37 mit PR #38…40 integriert und nachgeprüft; Quellenstatus unverändert, technischer Konsistenzabgleich weiter erforderlich |
-| C1-OPEN-08 | C1-GEOM/PATH auf f1e1ff1 ohne Blocker geprüft; Teilreview #42 meldet Array-/Hashlücken, hier nachgeführt und erneut zu prüfen; übrige Felder/Operationen/Grenzen weiter offen |
+| C1-OPEN-08 | REV-A/Geometrie/Array-/Hashrahmen unabhängig geprüft; REV-B-R1/S1/S2/S3 und verbundene P3 in C1-RUNTIME/HOST konkretisiert, neue Typ-/Operations-/Epochengrenzen erneut zu prüfen; Wirkungsketten/Rules-private Schemas/Nachweise weiter offen |
 | Versionen | eindeutiger geprüfter Commit, ContractVersion und Content-/Replay-/Rulesversionen samt Matrix vor Freigabe |
 | Nachweise | CT/FT noch nicht ausgeführt; Browser/WASM/Abbruch/Modellressourcen, Preisbalance und Rechner-/Agentenwechsel unbewiesen |
 
@@ -321,11 +327,11 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…70 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…82 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
-## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-9)
+## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-10)
 
 Einziger Feldkatalog dieses Entwurfs für IF-01…08/11; Skizzen ordnen sich ihm unter.
 Keine generischen object-/JSON-Payloads, kein paralleles Fire und kein Fahrzeug-HP-/MatchBudget-/HiddenModel-Ausweichpfad.
@@ -350,7 +356,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
   I64/U64 sind verlustfreie kanonische Dezimalstrings ohne führende Nullen/Pluszeichen/Minusnull.
   IdText folgt dem ID-Muster aus dem Baseline-Kandidaten; Uuid ist nichtleer, Hex64 sind 64 kleine Hexziffern.
   Bytes ist kanonisches Base64 **nur an ausdrücklich hostinternen Grenzen**.
-- Die fünf opaken Typen sind lokale Handle-/Zustandsabstraktionen, keine Wire-Payloads. Eine Wireantwort
+- Die sieben opaken Typen sind lokale Handle-/Zustandsabstraktionen, keine Wire-Payloads. Eine Wireantwort
   Subscribed eröffnet einen gebundenen Stream; der lokale SubscriptionHandle selbst wird nicht serialisiert.
   Bei Remote-Simulation/Agenten ist damit kein neuer Netzvertrag freigegeben.
 - Sammlungs-/Framegrenzen sind explizite RequestLimits des Hosts, keine hier erfundenen Spielwerte.
@@ -394,7 +400,8 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "CargoPolicyId": "IdText",
     "RepairClassId": "IdText",
     "RoleId": "IdText",
-    "RuinId": "IdText"
+    "RuinId": "IdText",
+    "RuntimeEpochId": "Uuid"
   }
 }
 ```
@@ -416,9 +423,9 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "ConditionMode": ["All","Any"],
     "DisconnectPolicy": ["KeepClockRunning"],
     "AgentStopReason": ["Cancelled","BudgetExhausted","NoResult","InvalidPlan","Unavailable","Failed"],
-    "RequestRefusalCode": ["InvalidFrame","UnsupportedContractVersion","UnsupportedVariant","Unauthorized","WriterReplaced","RequestLimitExceeded","MatchPaused"],
+    "RequestRefusalCode": ["InvalidFrame","UnsupportedContractVersion","UnsupportedVariant","Unauthorized","WriterReplaced","RequestLimitExceeded","MatchPaused","HistoryChanged"],
     "RuleFailureCode": ["MatchEnded","InactiveSeat","WrongPhase","ActorUnavailable","AbilityUnavailable","TargetUnavailable","OutOfRange","LineOfSightBlocked","DestinationUnavailable","PathUnavailable","BudgetExceeded","InvalidContributionSet","ProfileActionUnsupported","CargoCapacityExceeded","CargoTypeUnsupported","CargoTimingBlocked","CargoNotReady","ExpiredTurnToken"],
-    "ValidationCode": ["UnsupportedRulesVersion","UnsupportedProfile","UnknownDefinition","DuplicateId","InvalidValue","InvalidMap","InvalidRoster","InvalidObjective","DigestMismatch","HostLimitExceeded","UnsupportedSchemaVersion"],
+    "ValidationCode": ["UnsupportedRulesVersion","UnsupportedProfile","UnknownDefinition","DuplicateId","InvalidValue","InvalidMap","InvalidRoster","InvalidObjective","DigestMismatch","HostLimitExceeded","UnsupportedSchemaVersion","UnsupportedEngineVersion"],
     "StreamEndReason": ["Disposed","Cancelled","MatchUnavailable","ResyncRequired","TransportLost"],
     "CommandKind": ["Move","Attack","EndPhase","Embark","Disembark","Engineer","Ram"],
     "RecipientRole": ["DeclaredTarget","Carrier","Passenger","Component"],
@@ -437,7 +444,8 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "TerrainActionSkipReason": ["GroundChanged"],
     "MissionTerrainTransition": ["ForestToOpen","RubbleToOpen","CraterToOpen","OpenToRubble","BridgeToRiver"],
     "AgentRuntimeReason": ["Planning","PlanReady","BudgetExhausted","NoResult","StalePlan","InvalidPlan","AgentFailed","Paused"],
-    "WaveTerminalStatus": ["Entered","Discarded"]
+    "WaveTerminalStatus": ["Entered","Discarded"],
+    "HostControlRefusalCode": ["Unauthorized","PauseNotAllowed","MatchUnavailable","MatchFinished","HostLimitExceeded","MatchIdUnavailable"]
   }
 }
 ```
@@ -450,7 +458,9 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "SimulationState",
     "SubscriptionHandle",
     "ThinkHandle",
-    "SimulatorHandle"
+    "SimulatorHandle",
+    "HostHandle",
+    "HostControlHandle"
   ]
 }
 ```
@@ -491,7 +501,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "RuleProfile": {"id":"ProfileId","revision":"VersionId","rules":"Seq<RuleRef>","visibility":"RuleRef","phaseOrder":"Seq<Phase>","los":"RuleRef","path":"RuleRef","goalCheck":"RuleRef","clock":"ClockPolicy","commandKinds":"Seq<CommandKind>","triggerOrder":"RuleRef"},
     "StartSnapshot": {"versions":"VersionSet","profile":"RuleProfile","mission":"MissionDefinition","unitDefinitions":"Seq<UnitDefinition>","weapons":"Seq<WeaponDefinition>","systems":"Seq<SystemDefinition>","terrain":"Seq<TerrainDefinition>","digest":"Digest"},
     "Contribution": {"unitId":"UnitId","abilityId":"AbilityId","method":"FireMethod"},
-    "CommandEnvelope": {"matchId":"MatchId","seatId":"SeatId","clientSeq":"U64","expectedStateVersion":"U64","command":"Command"},
+    "CommandEnvelope": {"matchId":"MatchId","runtimeEpoch":"RuntimeEpochId","seatId":"SeatId","clientSeq":"U64","expectedStateVersion":"U64","command":"Command"},
     "DirectEvaluation": {"groupId":"IdText","evaluation":"CombatEvaluation"},
     "Consequence": {"rule":"RuleRef","cause":"LossCause","effectIds":"Seq<EffectId>"},
     "AttackOutcome": {"recipient":"TargetRef","role":"RecipientRole","direct":"Option<DirectEvaluation>","consequences":"Seq<Consequence>","finalEffects":"Seq<EffectId>"},
@@ -503,12 +513,12 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "PublicAttack": {"attackId":"AttackId","target":"Fact<TargetRef>","outcomes":"Fact<Seq<AttackOutcome>>"},
     "Cursor": {"epoch":"EpochId","position":"U64"},
     "ViewUpdate": {"cursor":"Cursor","fromVersion":"U64","toVersion":"U64","viewAfter":"PlayerView","viewHash":"Digest","events":"Seq<PlayerEvent>"},
-    "ClockSample": {"token":"TurnToken","remaining":"DurationMs","running":"Bool"},
+    "ClockSample": {"token":"TurnToken","remaining":"DurationMs","running":"Bool","runtime":"RuntimeStamp"},
     "Snapshot": {"cursor":"Cursor","view":"PlayerView","viewHash":"Digest","clock":"Option<ClockSample>","writerResume":"Option<WriterResumeInfo>","sessionStatus":"Seq<SessionStatus>","runtime":"RuntimeStatus"},
-    "ReceiptRef": {"matchId":"MatchId","seatId":"SeatId","clientSeq":"U64"},
-    "WriterResumeInfo": {"bindingId":"WriterBindingId","nextClientSeq":"U64","lastReceipt":"Option<SubmitReceipt>"},
+    "ReceiptRef": {"matchId":"MatchId","runtimeEpoch":"RuntimeEpochId","seatId":"SeatId","clientSeq":"U64"},
+    "WriterResumeInfo": {"bindingId":"WriterBindingId","nextClientSeq":"U64","lastReceipt":"Option<SubmitReceipt>","runtimeEpoch":"RuntimeEpochId"},
     "JoinRequest": {"matchId":"MatchId","seatId":"SeatId","contractVersion":"VersionId","mode":"JoinMode"},
-    "QueryEnvelope": {"matchId":"MatchId","seatId":"SeatId","stateVersion":"U64","query":"Query"},
+    "QueryEnvelope": {"matchId":"MatchId","seatId":"SeatId","stateVersion":"U64","runtime":"RuntimeStamp","query":"Query"},
     "LegalActionsResult": {"actions":"Seq<Command>","coverage":"ActionCoverage"},
     "ValidationIssue": {"code":"ValidationCode","path":"Seq<PathPart>","inputId":"Option<IdText>","rule":"Option<RuleRef>"},
     "ContentRequest": {"source":"ContentSource","expectedSchema":"VersionId","expectedDigest":"Option<Digest>"},
@@ -518,17 +528,17 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "Checkpoint": {"stateVersion":"U64","stateHash":"Digest"},
     "MatchRecord": {"matchId":"MatchId","versions":"VersionSet","start":"StartSnapshot","rngStart":"RngStart","entries":"Seq<RecordEntry>","checkpoints":"Seq<Checkpoint>"},
     "HostStateImage": {"engineVersion":"VersionId","rulesVersion":"VersionId","stateVersion":"U64","canonicalState":"Bytes","stateHash":"Digest"},
-    "RuntimeClockSave": {"policy":"ClockPolicy","activation":"TurnToken","remaining":"Option<DurationMs>","paused":"Bool"},
+    "RuntimeClockSave": {"policy":"ClockPolicy","activation":"Option<TurnToken>","remaining":"Option<DurationMs>","paused":"Bool"},
     "SeatReceiptLog": {"seatId":"SeatId","nextClientSeq":"U64","receipts":"Seq<ReceiptLogEntry>"},
-    "RuntimeSave": {"matchId":"MatchId","start":"StartSnapshot","state":"HostStateImage","record":"MatchRecord","receiptLogs":"Seq<SeatReceiptLog>","clock":"RuntimeClockSave","rngStart":"RngStart","aiBudgets":"Seq<AiPhaseBudgetSave>","aiAllowances":"Seq<AiPhaseAllowance>","agents":"Seq<SeatAgentBinding>"},
-    "ThinkBudget": {"workUnits":"U64","softDuration":"DurationMs","maximumPlanLength":"U32"},
+    "RuntimeSave": {"matchId":"MatchId","start":"StartSnapshot","state":"HostStateImage","record":"MatchRecord","receiptLogs":"Seq<SeatReceiptLog>","clock":"RuntimeClockSave","rngStart":"RngStart","aiBudgets":"Seq<AiPhaseBudgetSave>","aiAllowances":"Seq<AiPhaseAllowance>","agents":"Seq<SeatAgentBinding>","runtime":"RuntimeStamp"},
+    "ThinkBudget": {"softDuration":"DurationMs","maximumPlanLength":"U32"},
     "ThinkSlice": {"workUnits":"U32","softDuration":"DurationMs"},
     "ModelRef": {"id":"ModelId","version":"VersionId","inputSchema":"VersionId","format":"IdText","digest":"Digest"},
     "AgentProfile": {"id":"ProfileId","behavior":"AgentBehavior"},
     "HostCapabilities": {"platformId":"IdText","ruleBasedMaximum":"RuleBasedClass","features":"Seq<KnownHostFeature>","modelFormats":"Seq<IdText>","modelInputSchemas":"Seq<VersionId>","trainedResourcesVerified":"Bool"},
     "CapabilityFailure": {"profileId":"ProfileId","missingFeatures":"Seq<KnownHostFeature>","model":"Option<ModelRef>","code":"CapabilityFailureCode"},
-    "AgentPlan": {"sourceVersion":"U64","sourceViewHash":"Digest","commands":"Seq<Command>"},
-    "DecisionContext": {"view":"PlayerView","viewHash":"Digest","simulator":"SimulatorHandle","budget":"ThinkBudget","searchSeed":"SearchSeed","profile":"AgentProfile","phaseBudget":"AiPhaseBudgetSave"},
+    "AgentPlan": {"sourceVersion":"U64","sourceViewHash":"Digest","commands":"Seq<Command>","sourceRuntime":"RuntimeStamp"},
+    "DecisionContext": {"view":"PlayerView","viewHash":"Digest","simulator":"SimulatorHandle","budget":"ThinkBudget","searchSeed":"SearchSeed","profile":"AgentProfile","phaseBudget":"AiPhaseBudgetSave","runtime":"RuntimeStamp"},
     "SimulationRequest": {"view":"PlayerView","viewHash":"Digest","assumptions":"SimulationAssumptions","searchSeed":"SearchSeed"},
     "SimulationRoot": {"id":"SimulationId","state":"SimulationState","sourceVersion":"U64","sourceViewHash":"Digest"},
     "SimulationStep": {"state":"SimulationState","events":"Seq<PlayerEvent>"},
@@ -556,7 +566,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "WaveUnit": {"unit":"InitialUnit","entryCandidates":"Seq<Hex>"},
     "AiPhaseBudgetSave": {"seatId":"SeatId","activation":"ActivationRef","phase":"Phase","profileId":"ProfileId","allowance":"DurationMs","remaining":"DurationMs"},
     "AiPhaseAllowance": {"profileId":"ProfileId","allowance":"DurationMs"},
-    "RuntimeStatus": {"paused":"Bool","agents":"Seq<AgentRuntimeStatus>"},
+    "RuntimeStatus": {"stamp":"RuntimeStamp","stateVersion":"U64","paused":"Bool","agents":"Seq<AgentRuntimeStatus>"},
     "AgentRuntimeStatus": {"seatId":"SeatId","reason":"AgentRuntimeReason","phaseBudget":"AiPhaseBudgetSave"},
     "RuinView": {"id":"RuinId","hex":"Hex","sourceUnitId":"UnitId","sourceType":"Fact<UnitTypeId>"},
     "CarrierUse": {"activation":"ActivationRef","droneTransfersConsumed":"U32"},
@@ -565,7 +575,10 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "SeatTroopCount": {"seatId":"SeatId","living":"U32"},
     "GoalProgress": {"coreAlive":"Option<Bool>","troops":"Seq<SeatTroopCount>","outcome":"Option<MatchOutcome>"},
     "SeatAgentBinding": {"seatId":"SeatId","profile":"AgentProfile"},
-    "MovementPreviewCell": {"hex":"Hex","preview":"PathPreview"}
+    "MovementPreviewCell": {"hex":"Hex","preview":"PathPreview"},
+    "RuntimeStamp": {"epoch":"RuntimeEpochId","revision":"U64"},
+    "HostStartRequest": {"matchId":"MatchId","start":"StartSnapshot","rngStart":"RngStart","agents":"Seq<SeatAgentBinding>","aiAllowances":"Seq<AiPhaseAllowance>"},
+    "SeatAdmissionFailure": {"seatId":"SeatId","failure":"CapabilityFailure"}
   }
 }
 ```
@@ -607,12 +620,12 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "JoinMode": {"ReadOnly":{},"Writer":{}},
     "JoinResult": {"Joined":{"snapshot":"Snapshot","contractVersion":"VersionId"},"RequestRefused":{"code":"RequestRefusalCode"},"MatchUnavailable":{}},
     "SubmitResult": {"Receipt":{"receipt":"SubmitReceipt"},"Conflict":{"clientSeq":"U64"},"OutOfOrder":{"nextClientSeq":"U64"},"RequestRefused":{"code":"RequestRefusalCode"},"MatchUnavailable":{}},
-    "StreamItem": {"Snapshot":{"snapshot":"Snapshot"},"Update":{"update":"ViewUpdate"},"Clock":{"sample":"ClockSample"},"ResyncRequired":{},"End":{"reason":"StreamEndReason"},"Status":{"update":"SessionStatusUpdate"},"Runtime":{"status":"RuntimeStatus"}},
+    "StreamItem": {"Snapshot":{"snapshot":"Snapshot"},"Update":{"update":"ViewUpdate"},"Clock":{"sample":"ClockSample"},"End":{"reason":"StreamEndReason"},"Status":{"update":"SessionStatusUpdate"},"Runtime":{"status":"RuntimeStatus"},"Synchronized":{"cursor":"Cursor","runtime":"RuntimeStatus","clock":"Option<ClockSample>"}},
     "SubscribeResult": {"Subscribed":{"handle":"SubscriptionHandle"},"RequestRefused":{"code":"RequestRefusalCode"},"MatchUnavailable":{}},
     "Query": {"Areas":{"request":"AreaRequest"},"LegalActions":{"unitId":"Option<UnitId>"},"ValidateAttack":{"contributions":"Seq<Contribution>","target":"TargetRef"},"ValidateMove":{"unitId":"UnitId","path":"Seq<Hex>"},"ValidateRam":{"unitId":"UnitId","targetId":"UnitId","path":"Seq<Hex>"}},
     "AttackLegality": {"Legal":{"preview":"AttackPreview"},"Illegal":{"rejection":"Rejection"}},
     "QueryPayload": {"Areas":{"result":"AreaResult"},"LegalActions":{"result":"LegalActionsResult"},"AttackLegality":{"result":"AttackLegality"},"MovementLegality":{"result":"MovementLegality"}},
-    "QueryResult": {"Success":{"stateVersion":"U64","viewHash":"Digest","payload":"QueryPayload"},"StaleQuery":{"requested":"U64","actual":"U64"},"Rejected":{"rejection":"Rejection"},"RequestRefused":{"code":"RequestRefusalCode"},"MatchUnavailable":{}},
+    "QueryResult": {"Success":{"stateVersion":"U64","viewHash":"Digest","payload":"QueryPayload","runtime":"RuntimeStamp"},"StaleQuery":{"requested":"U64","actual":"U64"},"Rejected":{"rejection":"Rejection"},"RequestRefused":{"code":"RequestRefusalCode"},"MatchUnavailable":{},"StaleRuntime":{"requested":"RuntimeStamp","actual":"RuntimeStamp"}},
     "PathPart": {"Field":{"name":"String"},"Index":{"value":"U32"}},
     "StartResult": {"Created":{"state":"MatchState"},"StartRejected":{"issues":"Seq<ValidationIssue>"}},
     "ContentSource": {"Embedded":{"id":"ContentId"},"RelativeFile":{"path":"String"},"Https":{"uri":"String"}},
@@ -620,7 +633,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "RecordedCause": {"Client":{"seatId":"SeatId","command":"Command"},"System":{"command":"SystemCommand"}},
     "ReplayResult": {"Verified":{"lastVersion":"U64"},"Mismatch":{"stateVersion":"U64","expected":"Digest","actual":"Digest"},"Rejected":{"issues":"Seq<ValidationIssue>"}},
     "ProfileAdmission": {"Allowed":{},"Rejected":{"failure":"CapabilityFailure"}},
-    "ThinkStatus": {"Running":{},"Completed":{"plan":"Option<AgentPlan>"},"Stopped":{"reason":"AgentStopReason","best":"Option<AgentPlan>"}},
+    "ThinkStatus": {"Running":{"workUsed":"U32"},"Completed":{"plan":"Option<AgentPlan>","workUsed":"U32"},"Stopped":{"reason":"AgentStopReason","best":"Option<AgentPlan>","workUsed":"U32"}},
     "SimulationAssumptions": {"OpenInformation":{}},
     "SimulationResult": {"Applied":{"step":"SimulationStep"},"Rejected":{"rejection":"Rejection"}},
     "SimulationCreateResult": {"Created":{"binding":"SimulatorBinding"},"Rejected":{"issues":"Seq<ValidationIssue>"}},
@@ -643,14 +656,20 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "MovementStop": {"ChosenEnd":{},"Ground":{"hex":"Hex"},"Wreck":{"hex":"Hex"},"Ruin":{"hex":"Hex"}},
     "MovementLegality": {"Legal":{"preview":"PathPreview"},"Illegal":{"rejection":"Rejection"}},
     "AreaRequest": {"Movement":{"unitId":"UnitId","stage":"MovementStage"},"WeaponRange":{"unitId":"UnitId","abilityId":"AbilityId"},"LineOfSight":{"unitId":"UnitId"}},
-    "AreaResult": {"Movement":{"unitId":"UnitId","stage":"MovementStage","origin":"Hex","nominalBudget":"U32","cells":"Seq<MovementPreviewCell>"},"WeaponRange":{"unitId":"UnitId","abilityId":"AbilityId","origin":"Hex","cells":"Seq<Hex>"},"LineOfSight":{"unitId":"UnitId","origin":"Hex","cells":"Seq<Hex>"}}
+    "AreaResult": {"Movement":{"unitId":"UnitId","stage":"MovementStage","origin":"Hex","nominalBudget":"U32","cells":"Seq<MovementPreviewCell>"},"WeaponRange":{"unitId":"UnitId","abilityId":"AbilityId","origin":"Hex","cells":"Seq<Hex>"},"LineOfSight":{"unitId":"UnitId","origin":"Hex","cells":"Seq<Hex>"}},
+    "HostStartResult": {"Created":{"host":"HostHandle","runtime":"RuntimeStatus"},"Invalid":{"issues":"Seq<ValidationIssue>"},"AdmissionFailed":{"failures":"Seq<SeatAdmissionFailure>"},"Refused":{"code":"HostControlRefusalCode"},"Cancelled":{},"Failed":{"diagnosticId":"IdText"}},
+    "HostRestoreResult": {"Restored":{"host":"HostHandle","runtime":"RuntimeStatus","restoredFrom":"RuntimeStamp","savedStateVersion":"U64"},"Invalid":{"issues":"Seq<ValidationIssue>"},"AdmissionFailed":{"failures":"Seq<SeatAdmissionFailure>"},"Refused":{"code":"HostControlRefusalCode"},"Cancelled":{},"Failed":{"diagnosticId":"IdText"}},
+    "HostCaptureResult": {"Captured":{"save":"RuntimeSave"},"Refused":{"code":"HostControlRefusalCode"},"Cancelled":{},"Failed":{"diagnosticId":"IdText"}},
+    "HostControlResult": {"Changed":{"runtime":"RuntimeStatus"},"Unchanged":{"runtime":"RuntimeStatus"},"Refused":{"code":"HostControlRefusalCode"},"Cancelled":{},"Failed":{"diagnosticId":"IdText"}},
+    "AgentBeginResult": {"Started":{"handle":"ThinkHandle"},"Stopped":{"reason":"AgentStopReason"}},
+    "SimulationLegalResult": {"Legal":{"actions":"LegalActionsResult"},"Rejected":{"rejection":"Rejection"}}
   }
 }
 ```
 
 ### Sammlungsordnung und Eindeutigkeit (C1-ORDER)
 
-Jedes der **86 Seq-Felder** des Katalogs ist hier erfasst, auch hinter Fact.Known.
+Jedes der **92 Seq-Felder** des Katalogs ist hier erfasst, auch hinter Fact.Known.
 Ordered erhält die Eingabefolge unverändert; eine andere Permutation bleibt ein anderer kanonischer Wert,
 selbst wenn eine einzelne reine Bedingung zufällig dasselbe Ergebnis hat. Sorted(key) normalisiert nur die
 äußere Liste nach dem ausdrücklich benannten Schlüssel; innere Arrays folgen ihren eigenen Tabellenzeilen.
@@ -753,6 +772,12 @@ vor Baselinefreigabe ebenfalls eine explizite Zeile. Diagnose-/Hostlisten werden
 | AreaResult.Movement.cells | Sorted(hex.r,hex.q) | ein Vorschlag je eindeutigem Zielhex |
 | AreaResult.WeaponRange.cells | Sorted(r,q) | eindeutige Hexkoordinate |
 | AreaResult.LineOfSight.cells | Sorted(r,q) | eindeutige Hexkoordinate |
+| HostStartRequest.agents | Sorted(seatId) | höchstens eine Agentenbindung je SeatId |
+| HostStartRequest.aiAllowances | Sorted(profileId) | genau eine Allowance je gebundenem ProfileId |
+| HostStartResult.Invalid.issues | Ordered | ausgegebene Diagnosereihenfolge |
+| HostStartResult.AdmissionFailed.failures | Sorted(seatId) | höchstens ein zusammengefasster Zulassungsfehler je Sitz |
+| HostRestoreResult.Invalid.issues | Ordered | ausgegebene Diagnosereihenfolge |
+| HostRestoreResult.AdmissionFailed.failures | Sorted(seatId) | höchstens ein zusammengefasster Zulassungsfehler je Sitz |
 
 Doppelte Objektfelder sind ein Formatfehler. Doppelte Sortierschlüssel sind semantische Validierungsfehler
 am konkreten Collection-/Elementpfad (InvalidValue; bei tatsächlichen doppelten IDs DuplicateId, bei ungültigen
@@ -903,9 +928,11 @@ BridgeCollapsed und Wreck/RuinRemoved(reason=BridgeCollapse) dokumentieren Versi
 Environment/MissionAction/RuleAction/DirectAttack/Consequential sind Ursachen, keine doppelten Schadensbefehle.
 
 **Receipt und Projektion:** Host autorisiert Match/Sitz/Writerkontext; Felder allein sind kein Berechtigungsnachweis.
+C1-RUNTIME bestimmt die Stufen und den Restore-Historienschnitt. ReceiptRef.runtimeEpoch entspricht seinem
+Originalrequest; RuntimeStatus.stamp entspricht dem aktuellen Host, alte Receipts werden nicht umgeschrieben.
 WriterBinding gehört nicht zum kanonischen Idempotenzrequest. ReceiptLogEntry enthält exakten Originalrequest und
 Ergebnis; Digest allein reicht nicht. Beitrags-/Pfadreihenfolge gehört zum Requestvergleich.
-Originalreceipt vor erneuter Stale-Prüfung; nur erstmaliges Accepted/Rejected/Stale verbraucht eine Seq.
+Originalreceipt nach aktueller Writerprüfung, vor Pause/Stale; nur erstmaliges Accepted/Rejected/Stale verbraucht eine Seq.
 Conflict/OutOfOrder/RequestRefused/MatchUnavailable nicht. Technischer Abbruch keine neue Rejection-Variante.
 Projector erhält MatchId vom Host; Rules erzeugt keine UUID. ProjectedStep ohne Cursor, Runtime bindet ihn atomar.
 ViewUpdate.viewAfter samt Sichthash ersetzt Sicht; Events werden nicht noch einmal als Regelupdates angewandt.
@@ -925,41 +952,60 @@ RNG-State/Inkrement, Rechte, U07-Zielbindung,
 Ein-/Ausstiegs- und Carrierhistorie, Readiness, ursachenbezogene Erholung, Wellenversuche/Freigaben,
 Once-Fired, aktuelle Zellen/Straßen/Reste und Herkunft/Entfernung. Kein Wiedereintritt versunkener Reste.
 RngState beschreibt diese interne RNG-Form, keine zweite unabhängige Kopie im HostStateImage.
-RuntimeSave umfasst konsistent Start/State/Record/Receipts/Uhr/KI-Reste an demselben seriellen Schnitt.
+RuntimeSave umfasst konsistent Start/State/Record/Receipts/Uhr/KI-Reste und RuntimeStamp an demselben seriellen Schnitt.
+RuntimeSave.runtime ist historisch; Restore erzeugt neuen Stamp mit neuer Epoche/revision0. Ohne neuen Epoche-
+Snapshot darf kein Client die gespeicherte niedrigere Version/NextSeq als gewöhnlichen Retry-Fortschritt übernehmen.
 RuntimeSave.matchId=record.matchId, start=record.start einschließlich Digest/aller normalisierten Felder,
 rngStart=record.rngStart in allen fünf Feldern. Versions- und aktueller Record-/Checkpointstand müssen ebenfalls
 passen. Checkpoint0 ist verpflichtend und bindet RngStart, das außerhalb des Startdigests liegt.
 RngStart.streamId≤9223372036854775807 trotz U64-Wiretyp; größere Werte InvalidValue, kein Abschneiden.
 Keine dieser Startdaten ersetzt den laufenden Generatorstand.
 
-RuntimeClockSave bindet aktuelles Aktivierungstoken und (bei NoClock None) Restzeit; kein Konto je Sitz.
+RuntimeClockSave.activation ist Some(currentToken) nur bei Running, sonst None; remaining ist bei NoClock
+und Finished None, sonst Some(Restzeit). paused beschreibt den Speicherschnitt, Restore startet immer pausiert.
+Kein Konto je Sitz. ClockSample existiert nur für eine laufende Partie mit Uhr und trägt den aktuellen RuntimeStamp.
 AiPhaseBudgetSave bindet Sitz=Aktivierungsbesitzer, Phase und Profil, allowance und remaining;
 0≤remaining≤allowance. RuntimeSave.agents enthält die Sitz-/AgentProfile-Bindung einschließlich ModelRef (Version/Schema/Digest);
 fehlende Bindung bedeutet menschlicher Sitz, doppelte/fremde Bindungen sind ungültig. RuntimeSave.aiAllowances
 enthält die vor Partie gewählten Budgets je eindeutigem gebundenem ProfileId, damit nach
 Phasenwechsel aus dem Restore kein anderer Katalog zufällig neue Budgets liefert.
 Pro KI-Sitz höchstens ein aktueller Phasenrest, keine durch Replan erzeugten Duplikate; zu TurnState passend.
+Bei Finished RuntimeSave.aiBudgets leer; gebundene agents/aiAllowances bleiben erhalten.
 ThinkBudget.softDuration höchstens KI-Phasenrest und bei Uhrbetrieb Aktivierungsrest.
 Verbraucht ist aktive Such-/Planungszeit, Pause nicht. Neuplanungen teilen den Rest.
-Die genauen ThinkSlice-Arbeitszähler/Planlimits sind technische Größen aus C1-OPEN-08.
+ThinkSlice.workUnits ist ein Aufruflimit, ThinkStatus.workUsed berichtet diesen Aufruf; Runtime misst aktive
+Suchdauer. Kein gesondertes Phasen-Workkonto im Save. Konkrete Slice-/Planlimits und Abbruchlatenzen bleiben Nachweisaufgaben.
 Andere Rechner müssen dieselben gebundenen Profile und bei Trainiert die passenden Modelle bereitstellen und erneut
 zulassen. Save lädt keine beliebige Ersatz-KI; fehlendes/abweichendes Modell bleibt Preflightfehler.
 Replay der gespeicherten Befehle braucht das KI-Modell dagegen nicht als versteckten Regelinput.
 
-Save erfasst nur abgeschlossene Schritte, kann bei laufender Suche deren Prozess stoppen und Rest erfassen.
-Suche wird nicht serialisiert, nach Restore neu gestartet; Restzeit und Spielzustand bleiben erhalten.
+Save erfasst nur abgeschlossene Regelschritte und kann am sicheren Think-Schnitt Suche stoppen/Rest erfassen;
+im laufenden Host danach mit gleichem Rest neu planen, ohne Spieluhrpause. Keine Suche serialisieren.
+Restore startet pausiert und plant nach Hostfreigabe aus demselben Rest neu (C1-HOST).
 Inkonsistente Versionen/Bezüge/Reststände vor Veröffentlichung ablehnen, keine halb benutzbare Partie.
 Restore pausiert, neue monotone Bezugszeit erst bei Hostfreigabe. Alte Writer/Streams können nicht weitercommitten;
 neue Epoch/Snapshot möglich, alte Receipts bleiben exakt abrufbar. Sichere Persistenz-/Authentifizierungs-I/O folgt separat.
 Pause/RuntimeStatus/ClockSample gehören nicht zum Regelhash oder Regelreplay; tatsächliches TimeExpired dagegen schon.
-RuntimeStatus nur freigegebene Statusdaten, Agentenstatus für eigenen Sitz, keine Suchseeds/Privatdiagnosen.
-NoClock-Pause muss ebenfalls sichtbar sein. Flüchtige Statussamples ersetzen keinen Save.
+Snapshot.runtime.stateVersion=Snapshot.view.stateVersion; clock.Some.runtime=runtime.stamp,
+writerResume.Some.runtimeEpoch=runtime.stamp.epoch. Die Synchronized-Barriere bindet denselben Schnittcursor.
+HostStartRequest.agents/aiAllowances folgen denselben Sitz-/Profil-/Allowance-Bindungen wie RuntimeSave.
+RuntimeSave.clock.policy=start.profile.clock; bei Uhrbetrieb verbleibende Zeit≤allowance und Token zum TurnState.
+AiPhaseBudgetSave.allowance muss zur gebundenen AiPhaseAllowance des ProfileId passen, keine neue Allowance beim Laden.
+Receipt.request-Identität muss der vollständigen Originalrequest-Identität entsprechen; Accepted verweist auf den
+passenden Record-Regelschritt mit derselben Seite/Befehl/Resultversion. Historische Receipts bleiben historisch.
+
+RuntimeStatus nur freigegebene Statusdaten mit aktuellem Stamp/StateVersion, Agentenstatus für eigenen Sitz,
+keine Suchseeds/Privatdiagnosen; bei Finished keine laufenden Agenten-/Phasenbudgetstände.
+NoClock-Pause ist über RuntimeStatus sichtbar, nicht über ein ClockSample. Flüchtige Statussamples ersetzen keinen Save.
 
 Checkpoint0 bindet Initialisierung, weitere jeden akzeptierten Schritt/Endzustand. Quellenänderung nach Aufnahme
 verändert Replay nicht; passende Engine/Rules bleibt notwendig, keine alte JavaScript-Kompatibilität zugesagt.
 Unbekannte Tags/Felder/Versionen, fehlende Definitionen oder Digestabweichung definiert ablehnen.
 
 ### Operationen mit sämtlichen Ergebnissen
+
+Lokale Host-/Agenten-/Simulationshandles sind kein serialisierter Session-Netzvertrag. C1-HOST normiert
+Autorisierung, Bindung, sichere Schnitte, Fehler und Abbruch; C1-RUNTIME die Submit-/Restore-/Resume-Reihenfolge.
 
 ```text
 Rules.CreateMatch(StartSnapshot, RngStart) -> StartResult
@@ -977,16 +1023,20 @@ Runtime bindet Cursor am atomaren Commit an ProjectedStep -> ViewUpdate
 Session.Join(JoinRequest, autorisierter Kontext) -> JoinResult
 Session.Submit(CommandEnvelope, Writerkontext) -> SubmitResult
 Session.Query(QueryEnvelope, Sitzkontext) -> QueryResult
-Session.Subscribe(Cursor?, Sitzkontext) -> SubscribeResult; Handle liefert StreamItem bis explizitem Ende
+Session.Subscribe(Cursor?, Sitzkontext) -> SubscribeResult; Handle liefert StreamItem (Snapshot/Replay, Synchronized, Livefolge, terminales End)
 Content.Load(ContentRequest, RequestLimits) -> ContentResult
 Rules.ValidateStart(StartSnapshot) -> ValidationIssue[]
 Replay.Verify(MatchRecord) -> ReplayResult
 Rules.Serialize(MatchState) -> HostStateImage; Deserialize(HostStateImage, StartSnapshot) -> StartResult (nur Host)
-Agent.Begin(DecisionContext) -> ThinkHandle; Step(ThinkSlice) -> ThinkStatus; BestSoFar -> Option<AgentPlan>; Cancel()
+Agent.Begin(DecisionContext) -> AgentBeginResult; Step(ThinkSlice) -> ThinkStatus; BestSoFar -> Option<AgentPlan>; Cancel()
 SimulatorFactory.Create(SimulationRequest) -> SimulationCreateResult
-SimulatorHandle.Legal(SimulationState) -> LegalActionsResult; Apply(SimulationState, Command) -> SimulationResult
+SimulatorHandle.Legal(SimulationState) -> SimulationLegalResult; Apply(SimulationState, Command) -> SimulationResult
+Host.Create(HostStartRequest, HostCapabilities, RequestLimits, HostControlHandle, ct) -> HostStartResult
+Host.Restore(RuntimeSave, HostCapabilities, RequestLimits, HostControlHandle, ct) -> HostRestoreResult
+Host.CaptureSave(HostHandle, HostControlHandle, ct) -> HostCaptureResult
+Host.Pause / Release(HostHandle, HostControlHandle, ct) -> HostControlResult
 Host.CheckAdmission(AgentProfile, HostCapabilities) -> ProfileAdmission
-Clock.Now -> monotone Hostzeit; TimeExpired ist ausschließlich eine hostgebundene Systemursache
+Clock.Now -> DurationMs (monotone Hostzeit); TimeExpired ist ausschließlich eine hostgebundene Systemursache
 ```
 
 Alle Resultformen sind unten/oben typisiert; keine technische Ausnahme wird als Spielzug ausgegeben.
