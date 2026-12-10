@@ -511,7 +511,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "HostStateImage": {"engineVersion":"VersionId","rulesVersion":"VersionId","stateVersion":"U64","canonicalState":"Bytes","stateHash":"Digest"},
     "RuntimeClockSave": {"policy":"ClockPolicy","activation":"TurnToken","remaining":"Option<DurationMs>","paused":"Bool"},
     "SeatReceiptLog": {"seatId":"SeatId","nextClientSeq":"U64","receipts":"Seq<ReceiptLogEntry>"},
-    "RuntimeSave": {"matchId":"MatchId","start":"StartSnapshot","state":"HostStateImage","record":"MatchRecord","receiptLogs":"Seq<SeatReceiptLog>","clock":"RuntimeClockSave","rngStart":"RngStart","aiBudgets":"Seq<AiPhaseBudgetSave>","aiAllowances":"Seq<AiPhaseAllowance>"},
+    "RuntimeSave": {"matchId":"MatchId","start":"StartSnapshot","state":"HostStateImage","record":"MatchRecord","receiptLogs":"Seq<SeatReceiptLog>","clock":"RuntimeClockSave","rngStart":"RngStart","aiBudgets":"Seq<AiPhaseBudgetSave>","aiAllowances":"Seq<AiPhaseAllowance>","agents":"Seq<SeatAgentBinding>"},
     "ThinkBudget": {"workUnits":"U64","softDuration":"DurationMs","maximumPlanLength":"U32"},
     "ThinkSlice": {"workUnits":"U32","softDuration":"DurationMs"},
     "ModelRef": {"id":"ModelId","version":"VersionId","inputSchema":"VersionId","format":"IdText","digest":"Digest"},
@@ -554,7 +554,8 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "PathPreview": {"path":"Seq<Hex>","entryCost":"U32","end":"Hex","stop":"MovementStop","risks":"Seq<TerrainRiskPreview>"},
     "TerrainRiskPreview": {"hex":"Hex","recovery":"Bool","disablingFaces":"Seq<U32>"},
     "SeatTroopCount": {"seatId":"SeatId","living":"U32"},
-    "GoalProgress": {"coreAlive":"Option<Bool>","troops":"Seq<SeatTroopCount>","outcome":"Option<MatchOutcome>"}
+    "GoalProgress": {"coreAlive":"Option<Bool>","troops":"Seq<SeatTroopCount>","outcome":"Option<MatchOutcome>"},
+    "SeatAgentBinding": {"seatId":"SeatId","profile":"AgentProfile"}
   }
 }
 ```
@@ -742,12 +743,17 @@ RngStart entspricht MatchRecord.rngStart, ersetzt niemals laufenden Generatorsta
 
 RuntimeClockSave bindet aktuelles Aktivierungstoken und (bei NoClock None) Restzeit; kein Konto je Sitz.
 AiPhaseBudgetSave bindet Sitz=Aktivierungsbesitzer, Phase und Profil, allowance und remaining;
-0≤remaining≤allowance. RuntimeSave.aiAllowances enthält die vor Partie gewählten Profile/Budgets, damit nach
+0≤remaining≤allowance. RuntimeSave.agents enthält die Sitz-/AgentProfile-Bindung einschließlich ModelRef (Version/Schema/Digest);
+fehlende Bindung bedeutet menschlicher Sitz, doppelte/fremde Bindungen sind ungültig. RuntimeSave.aiAllowances
+enthält die vor Partie gewählten Budgets je eindeutigem gebundenem ProfileId, damit nach
 Phasenwechsel aus dem Restore kein anderer Katalog zufällig neue Budgets liefert.
 Pro KI-Sitz höchstens ein aktueller Phasenrest, keine durch Replan erzeugten Duplikate; zu TurnState passend.
 ThinkBudget.softDuration höchstens KI-Phasenrest und bei Uhrbetrieb Aktivierungsrest.
 Verbraucht ist aktive Such-/Planungszeit, Pause nicht. Neuplanungen teilen den Rest.
 Die genauen ThinkSlice-Arbeitszähler/Planlimits sind technische Größen aus C1-OPEN-08.
+Andere Rechner müssen dieselben gebundenen Profile und bei Trainiert die passenden Modelle bereitstellen und erneut
+zulassen. Save lädt keine beliebige Ersatz-KI; fehlendes/abweichendes Modell bleibt Preflightfehler.
+Replay der gespeicherten Befehle braucht das KI-Modell dagegen nicht als versteckten Regelinput.
 
 Save erfasst nur abgeschlossene Schritte, kann bei laufender Suche deren Prozess stoppen und Rest erfassen.
 Suche wird nicht serialisiert, nach Restore neu gestartet; Restzeit und Spielzustand bleiben erhalten.

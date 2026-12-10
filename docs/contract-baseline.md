@@ -552,7 +552,9 @@ Die gewählten Informations-, Fallback-, Uhr-/Pause- und Budgetregeln stehen ges
 DecisionContext/Simulator erhalten nur PlayerView, eigene Modellzustände/Suchzufallsquelle und Budget, niemals echte
 RNG-Zukunft. Runtime prüft Planbindung und jeden übernommenen Command erneut.
 ThinkSlice kooperativ, kein hartes Unterbrechbarkeitsversprechen. Eigene Suchzeit je Phase aggregieren, keine
-Neuzuteilung bei Neuplanung/Resume. RuntimeSave enthält AiPhaseBudgetSave und die gebundenen AiPhaseAllowance-Werte.
+Neuzuteilung bei Neuplanung/Resume. RuntimeSave enthält AiPhaseBudgetSave, gebundene AiPhaseAllowance-Werte und SeatAgentBinding mit vollständigem
+AgentProfile/ModelRef. Auf anderem Rechner dieselben Profile/Modelle erneut prüfen, kein stiller Ersatz;
+Befehlsreplay benötigt dagegen kein KI-Modell als Regelinput.
 Timeout nur TimeExpired mit aktuellem TurnToken, EndActivation. Keine MatchBudget-/Forfeit-/EndPhase-Timeoutvariante.
 Pause/ClockSample/RuntimeStatus ändern keine Regelversion oder Replayfolge; TimeExpired dagegen schon.
 Die genauen Wirksamkeits-/Restore-Schnitte sind Teil C1-OPEN-08, reale Implementierung/Nachweise folgen getrennt.
