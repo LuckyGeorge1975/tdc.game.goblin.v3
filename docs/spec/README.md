@@ -1,8 +1,11 @@
 # Regelspezifikation: Aufbau und Prüfablauf
 
-Stand: 2026-12-08. Status: **Verfahren zur Freigabe**. [TRN](trn.md) und [OBJ](obj.md) enthalten belegte
-Ist-Kandidaten aus SPEC-A / Issue #5, noch keine fachlich freigegebenen Soll-Regeln. Weitere Bereiche folgen gemäß
-dem jeweiligen Auftrag; SPEC-B / Issue #9 umfasst MOV/TER/LOS.
+Stand: 2026-12-10. Status: **Verfahren zur Freigabe**. Die Bereichsdateien in diesem Ordner
+([TRN](trn.md), [OBJ](obj.md), [MOV](mov.md), [TER](ter.md), [LOS](los.md), [FIR](fir.md), [DMG](dmg.md),
+[UNT](unt.md), [WPN](wpn.md), [TRP](trp.md), [ENG](eng.md)) enthalten belegte **Ist-Kandidaten** (SPEC-A…G) und,
+seit der Soll-Nachführung (Issue #37, SPEC-H), zusätzlich die vom Auftraggeber in Issue #17 gewählten
+**„Soll (gewählt, …)“-Zeilen** mit Link auf den jeweiligen Einzelbeleg. Beides sind **keine freigegebenen Regeln**;
+der Prüfstatus bleibt „Ist-Kandidat“ bzw. „Soll gewählt“.
 Reihenfolge und Bestätigungsstatus von B-5: [Plan](../plan.md), [Entscheidungen](../decisions.md).
 
 ## Zweck

@@ -1,6 +1,6 @@
 # SPEC-A · Sieg- und Niederlagebedingungen — Ist-Kandidaten (OBJ)
 
-Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“, keiner ist eine Soll-Regel. Revision 2 (nach Codex-/Copilot-Review zu PR #7).
+Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“. Der Ist-Text ist keine Soll-Regel; seit C1-DRAFT-7 tragen die Kandidaten zusätzlich „Soll (gewählt, Auftraggeber, …)“-Zeilen mit Link auf den #17-Einzelbeleg (DP-08a…e, OBJ-REST-01/02, FR-01; Nachführung: Issue #37, SPEC-H3). Auch diese Soll-Zeilen sind nicht „freigegeben“; Ist-Text, Herkunft und Beleg bleiben unverändert. Revision 2 (nach Codex-/Copilot-Review zu PR #7).
 
 - **Gepinnte Quelle:** `LuckyGeorge1975/tdc.game.goblin` @ `ce3f599fe294bd865315a2cfc7d3529e8e597b8c` (read-only). Pfade/Zeilen beziehen sich auf diesen Stand.
 - **Profile und Belegarten (CORE, LEGACY klassisch, FULL; T-CORE, T-PROBE, T-VM, T-FULL, Code):** siehe `docs/spec/trn.md` §1. Testbelege werden nicht vermischt: T-PROBE belegt nur die Probe, T-VM begrenzt LEGACY (extrahierte Funktionen), nichts davon belegt den allgemeinen CORE.
@@ -21,7 +21,9 @@ Zwei Profile, **getrennt** beschrieben:
 
 - **Status:** Ist-Kandidat (je Profil).
 - **Abweichung:** Bei mehreren Kernen unterscheiden sich CORE (alle zählen) und LEGACY (nur der erste).
-- **Offen (Soll):** Kern als Einheitenmerkmal oder Szenarioziel; Verhalten bei mehreren Kernen.
+- **Soll (gewählt, Auftraggeber, [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591)):** Zwei ausdrückliche Rollen **Angreifer/Verteidiger**, unabhängig von Mensch/KI; die Mission legt fest, welche Seite beginnt. **Genau ein ausdrücklich markierter Verteidigerkern** ist das Ziel (keine stillschweigende Auswahl des ersten aus mehreren Kernen). Der Angreifer muss den Zielkern zerstören und mindestens eine eigene lebende Truppe behalten. Ein lediglich **deaktivierter Kern gilt nicht als zerstört**. Konkrete andere Zielarten und Mehrkernmissionen sind dadurch nicht freigegeben (siehe R-OBJ-005).
+- **Abweichung Ist ↔ Soll:** Das Soll verlangt den ausdrücklich markierten **einen** Kern: Das ist weder das CORE-Verhalten (alle feindlichen Kerne zählen) noch das LEGACY-Verhalten (der **erste** gefundene Kern). Rollen Angreifer/Verteidiger sind im Ist nicht als Rollenpaar belegt (Alt-Ist kennt Spieler/Feind).
+- **Offen (Soll):** Abbildung als Missions-/Zieldefinition (technisch, Vertrag); Kern als Einheitenmerkmal gegen Szenarioziel.
 
 ### R-OBJ-002 · Zeitpunkt der Siegprüfung (CORE)
 - **Profil:** CORE.
@@ -29,7 +31,9 @@ Zwei Profile, **getrennt** beschrieben:
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:430` (einziger Aufruf von `updateVictory`), `:149`.
 - **Beleg:** T-CORE `core-game.test.mjs:28` (Ende nach Schuss). `GAME_ENDED`/Zustandsfreiheit im allgemeinen CORE: **nur Codebeleg**; die B3a-Probe (T-PROBE `core-iron-dust-rest-ogre-defeat.test.mjs:81-92`) belegt dasselbe nur für die Probe.
-- **Offen (Soll):** Ramm-/Transport-/andere Zerstörungswege: im CORE-Code löst nur der Schusspfad die Prüfung aus; Test fehlt.
+- **Soll (gewählt, Auftraggeber, [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591)):** Geprüft wird nach **jedem vollständig abgeschlossenen Regelschritt**, einschließlich aller direkten Schäden, Folgeverluste und Notausstiege; **nicht** mitten in einer Wirkungskette und **nicht nur im Schusspfad**. Die Zerstörung des letzten Transporters ist keine vorschnelle Niederlage, wenn seine Infanterie beim vollständig ausgewerteten Notausstieg überlebt.
+- **Abweichung Ist ↔ Soll:** Das Ist (CORE) prüft nur nach dem Schusspfad; Ramm-/Transport-/andere Zerstörungswege sind im Soll eingeschlossen.
+- **Offen (Soll):** Reihenfolge von Missionsereignissen und Prüfung an Aktivierungsgrenzen (technisch, unabhängig reviewen).
 
 ### R-OBJ-003 · Niederlage: alle Spielereinheiten zerstört
 - **Profil:** CORE, LEGACY (`requiresPlayerSurvival`).
@@ -38,7 +42,9 @@ Zwei Profile, **getrennt** beschrieben:
 - **Herkunft:** CORE `game-core.mjs:88-93`; LEGACY `game.js:106` (`requiresPlayerSurvival && !playerAlive ? false`).
 - **Beleg:** LEGACY: T-VM `core-iron-dust-objective-probe.test.mjs:117-136` (gleichzeitiger Verlust → `outcome:false`; nur Ogre-Verlust bei lebenden Spielereinheiten → `null`). Probe-Fixture (T-PROBE, **nicht** CORE): `core-iron-dust-rest-ogre-defeat.test.mjs:81-92` — Ogre ist die einzige lebende Spielereinheit, der Angriffszyklus zerstört Laufwerke und alle Waffen (`:49-63`), erwartet wird `winner:'enemy'`; `:94` weitere Spieler halten das Spiel offen. Das belegt den Fall „einzige Einheit hilflos“ für die B3a-Probe. Allgemeiner CORE: nur Codebeleg (`:88-93`).
 - **Abweichung:** CORE liefert bei gleichzeitigem Ende den Feind als Sieger (Spieler tot), LEGACY `false`: im Zweiteam-Kernspiel dasselbe Ergebnis in unterschiedlicher Datenform, **kein** belegter Regelkonflikt. Ein Unentschieden gibt es nur im Vernichtungsziel (R-OBJ-005).
-- **Offen (Soll):** Ob „hilflos, aber nicht zerstört“ allgemein als verloren gilt, ist Soll (OBJ-D4); die Probe zeigt nur, dass dort alle Systeme zerstört → Einheit tot.
+- **Soll (gewählt, Auftraggeber, [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591)):** **Für das Überleben zählen Truppen:** Fahrzeuge, Infanterie, Drohnen und Goblin-Systeme, auch deaktiviert, eingeschifft oder bewegungsunfähig. **Gebäude (Command Hub, Command Core, Relay Node) reichen allein nicht aus** (bestätigt für Gebäude auch durch [FR-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588030430): keine Truppe für Überleben/Vernichtung). **Bloße Handlungsunfähigkeit** löst keine automatische Niederlage aus; keine versteckte Erreichbarkeitsanalyse als Niederlagebedingung. Sind Zielkern **und** alle Angreifertruppen im selben Schritt zerstört, gewinnt der **Verteidiger** (kein Unentschieden).
+- **Abweichung Ist ↔ Soll:** (1) Das Ist (`hp > 0` beliebiger Spielereinheiten, auch Gebäude) wird im Soll durch die **Truppenmenge** ersetzt; (2) gleichzeitiger Verlust: Ist CORE Feind siegt / LEGACY `false`, Soll **Verteidigersieg** (im Zweiteam-Kernspiel dasselbe Ergebnis, jetzt als Rollenregel formuliert); (3) „hilflos, aber nicht zerstört“ gilt im Soll **nicht** als verloren (OBJ-D4 entschieden).
+- **Offen (Soll):** technische Form der Truppenzählung und Rollenzuordnung (Vertrag).
 
 ### R-OBJ-004 · Zeitpunkt der Siegprüfung (klassisches LEGACY)
 - **Profil:** LEGACY (klassisch). **Nicht** für FULL gültig (R-OBJ-010).
@@ -47,7 +53,9 @@ Zwei Profile, **getrennt** beschrieben:
 - **Herkunft:** `game.js:283` (`checkVictory`), `:370-371`; `combat-feedback.js:60-75,78-110`; `ogre-runtime.js:58-73`.
 - **Beleg:** T-VM `core-iron-dust-enemy-phase-probe.test.mjs:30-110` stubbt `checkVictory` (Feindaktionen ohnehin nicht abgedeckt) — daher **kein** Beleg für Siegprüfung im Feindzug; nur Codebeleg.
 - **Abweichung:** CORE prüft nach jedem Schuss (R-OBJ-002); klassisches LEGACY am Feindzugende; Folge laut Code: Feindeinheiten könnten nach dem Verlust des letzten Spielers weiter handeln (nicht per Test bestätigt).
-- **Offen (Soll):** OBJ-D2.
+- **Soll (gewählt, Auftraggeber, [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591)):** siehe R-OBJ-002: geprüft wird nach jedem vollständig abgeschlossenen Regelschritt, nicht erst am Feindzugende; Feindeinheiten handeln nach Spielende nicht weiter.
+- **Abweichung Ist ↔ Soll:** Das klassische LEGACY prüft nach Spielerschüssen und am Feindzugende; das Soll ersetzt das durch die schrittbezogene Prüfung für beide Seiten.
+- **Offen (Soll):** technische Abbildung (Endzustandswachen, OBJ-D2 für Details).
 
 ### R-OBJ-005 · Zielarten `core`, `core-and-escort`, `eliminate-opponent`
 - **Profil:** LEGACY (`objectiveVersion === 1`), FULL.
@@ -59,7 +67,9 @@ Zwei Profile, **getrennt** beschrieben:
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game.js:84-95`, `:96-111`.
 - **Beleg:** `eliminate-opponent`: T-FULL `full-elimination-goal.test.mjs:27-98` (symmetrisches Streitkräfteziel für beide Seiten, Kerne ordinär, deaktivierte lebende Einheiten zählen, Endzustandswachen), `:142` (Ablehnung asymmetrischer Limits/Wellen: `Unsupported elimination objective combination`); `draw`: T-FULL `full-shared-phases.test.mjs:157-176`. `core-and-escort`: T-FULL `full-draft-core-deadline.test.mjs:64-144` mit Fixture `tests/fixtures/full-draft-core-deadline.v3.json` (Kernzerstörung bei verbleibender Eskorte beendet das Spiel nicht; finaler Sieg ohne verbleibende Eskorte). Kombination mit ausstehenden Wellen: kein Testbeleg gelesen.
-- **Offen (Soll):** Welche Zielarten gehören ins Basisregelwerk, welche sind Szenarioziele? Das Unentschieden ist die einzige belegte Ergebnisform neben Sieg/Niederlage.
+- **Soll (gewählt, Auftraggeber, [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591) / [OBJ-REST-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585611259) / [OBJ-REST-02](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585778708)):** **Pro Mission genau eine** von drei Zielarten, keine frei kombinierbaren Siegformeln: (1) **bestätigte Kernmission** (R-OBJ-001); (2) **Kern und Verteidiger vernichten** (Altbezeichnung `core-and-escort`; meint Gegnervernichtung zusätzlich zum Kern, keinen bewegten Eskortauftrag): der Angreifer gewinnt nur, wenn der markierte Kern zerstört ist, keine gegnerische Truppe mehr lebt und mindestens eine eigene überlebt; ist der Angreifer ausgelöscht, gewinnt der Verteidiger auch bei erfülltem Angriffsziel; (3) **symmetrische Vernichtung** (`eliminate-opponent`): beide Seiten gleiches Ziel, Sieg bei vollständiger Vernichtung der gegnerischen Truppen und eigener überlebender Truppe; im selben vollständig aufgelösten Regelschritt beide ausgelöscht → **Unentschieden**. Truppen: Fahrzeuge, Infanterie, aufgestellte oder eingeschiffte Drohnen, Goblin-Plattformen; deaktiviert, bewegungsunfähig oder ohne Munition zählt als lebend; Gebäude/Wracks/Ruinen halten die Streitmacht nicht allein im Spiel. **Vernichtungsmissionen** brauchen beim Start auf beiden Seiten mindestens eine tatsächlich vorhandene Truppe (reine Reserveaufstellung ungültig).
+- **Abweichung Ist ↔ Soll:** (1) Der Ist-`eliminate-opponent` zählt Kommandokerne als gewöhnliche Streitkräfte und deaktivierte Einheiten als lebend; das Soll zählt **Truppen** (keine Gebäude). (2) Kern plus Verteidiger: das Ist zählt **ausstehende Wellen** als lebende Feinde; das Soll **nicht** (siehe R-OBJ-006). (3) `learning` und `objectiveVersion` sind im Soll nicht vorgesehen. Die Ablehnung asymmetrischer Limits/Wellen im Ist-`eliminate-opponent` (`full-elimination-goal.test.mjs:142`) hat im Soll kein Gegenstück (siehe R-OBJ-008).
+- **Offen (Soll):** geschlossene Zielarten und genau eine je Mission im Vertrag (C1-DRAFT-7 enthält die geschlossenen Zielarten als Entwurf; die unabhängige technische Abnahme, C1-OPEN-08, steht aus); Szenarioziele darüber hinaus sind nicht gewählt.
 
 ### R-OBJ-006 · Rangfolge der Ergebnisse (LEGACY/FULL)
 - **Profil:** LEGACY, FULL.
@@ -67,7 +77,9 @@ Zwei Profile, **getrennt** beschrieben:
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game.js:99-107`.
 - **Beleg:** T-VM `core-iron-dust-objective-probe.test.mjs:117-136` (Niederlage vor Sieg); `draw`: T-FULL `full-shared-phases.test.mjs:157-176`. Stufe (1) Vorrang von `terminalOutcome`: nur Code.
-- **Offen (Soll):** Gilt dieselbe Rangfolge im Basisregelwerk? Zählen ausstehende Wellen als lebende Feinde (im Code ja, `pending`)?
+- **Soll (gewählt, Auftraggeber, [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591) / [DP-08c](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7558828121) / [OBJ-REST-02](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585778708)):** Ergebnispriorität der Kernmission: Zielkern lebt und mind. eine Angreifertruppe lebt → läuft weiter; Kern zerstört, Angreifer lebt → Angreifersieg; Kern lebt, Angreifer alle zerstört → Verteidigersieg; **beide zerstört → Verteidigersieg**. **Ausstehende, freigegebene oder wegen belegter Eintrittsfelder wartende Verstärkungen zählen nicht als lebende Truppen** (für alle drei Zielarten); letzte eigene Truppe verloren → Niederlage trotz Reserve; eine beendete Mission wird durch eine spätere Welle nicht wiedergeöffnet; Kern plus letzte Verteidigertruppe zerstört → Angreifersieg bei eigener Überlebender, auch bei angekündigter Verteidigerreserve; symmetrische Vernichtung bei gleichzeitiger beidseitiger Auslöschung bleibt Unentschieden.
+- **Abweichung Ist ↔ Soll:** Der Ist-Code zählt ausstehende Wellen (`pending`) als lebende Feinde: das Soll **nicht** (bewusste Abweichung, [OBJ-REST-02](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585778708)). Die Ist-Rangfolge (Endergebnis, `draw`, Niederlage, Sieg) entspricht dem Soll im Muster „Niederlage schlägt gleichzeitigen Sieg“ in der Kernmission.
+- **Offen (Soll):** Prüfreihenfolge an Start und Aktivierungsbeginn (technisch, unabhängig reviewen).
 
 ### R-OBJ-007 · Lernziel `learning` (Trainingsprofil)
 - **Profil:** `TRAINING_FIELD_TEST_v1` — nicht Teil dieser Aufgabe.
@@ -80,7 +92,9 @@ Zwei Profile, **getrennt** beschrieben:
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `catalog-full-runtime.js:204-212`, `:889`, `:927-932`.
 - **Beleg:** T-FULL `full-draft-core-deadline.test.mjs:121-163` (Deadline-Entfernung vor terminalem Sieg, Log `v2.full.limit.removed`; deaktivierter Kern lässt Limit aktiv; Niederlage am zweiten Feindzugende).
-- **Offen (Soll):** Basisregel oder Szenarioattribut? (= TRN-D5)
+- **Soll (gewählt, Auftraggeber, [DP-08b](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7558636086) / [OBJ-REST-02](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585778708) / [DP-08d](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7559480984)):** Das Missionslimit ist eine **explizite Missionswahl**: kein Limit oder maximal N vollständige Runden (N positive ganze Zahl, kein verstecktes Standardlimit); beide Seiten haben gleich viele mögliche Aktivierungen, die Grenze ist das Ende beider Aktivierungen der Runde. **Folge nach Runde N** ohne reguläres Ergebnis: Kernmission und Kern plus Verteidiger → **Verteidigersieg**; symmetrische Vernichtung → **Unentschieden**. Reihenfolge an der Grenze: letzten Regelschritt samt Folgen und Missionsereignissen abschließen → reguläre Sieg-/Niederlagebedingungen prüfen → nur wenn die Mission noch läuft und das Limit aktiv ist: Limitfolge vor Runde N+1. Ein ausdrücklich definiertes **limitaufhebendes Missionsereignis** (DP-08d) wirkt vor der Limitprüfung; ein bloß deaktivierter Kern hebt nichts auf; Kernverlust allein hebt das Limit nicht auf. Ausstehende Wellen verlängern das Limit nicht; das Limit zählt Spielrunden, keine Sekunden (Echtzeituhr: `trn.md`).
+- **Abweichung Ist ↔ Soll:** Der Ist-Pfad prüft das Limit am Feindzugende (`enemyEnd`) und entfernt es durch einen `deadlineEvent`, sobald der Gegnerkern **tot** ist; das Soll nutzt gemeinsame vollständige Runden und hebt das Limit **nicht** automatisch bei Kernverlust auf, sondern nur durch ein ausdrücklich definiertes Ereignis.
+- **Offen (Soll):** technische Form (`MissionDefinition`/`TurnLimitView`); Szenarioattribut gegen Basisregel entschieden: Missionswahl (= TRN-D5).
 
 ### R-OBJ-009 · Spielende friert den Zustand ein; Replay
 - **Profil:** CORE, FULL.
@@ -97,6 +111,21 @@ Zwei Profile, **getrennt** beschrieben:
 - **Beleg:** T-FULL `full-elimination-goal.test.mjs:73-98` (unmittelbares Spielende nach finalem `CatalogFire` für beide Seiten); `full-draft-core-deadline.test.mjs:121-163` (Deadline-Entfernung vor finalem Sieg und Limit-Niederlage). Phasenende-Prüfung: nur Code.
 - **Offen (Soll):** OBJ-D2.
 
+### R-OBJ-011 · Missionsereignisse und gezielte Geländeeffekte (nur Soll)
+- **Profil:** nicht als eigener Ist-Kandidat erfasst (Alt-Bezüge: `deadlineEvent`, R-OBJ-008; Wellen: `trn.md` R-TRN-008); Soll-Eintrag.
+- **Status:** Soll (gewählt), kein eigener Ist-Kandidat.
+- **Soll (gewählt, Auftraggeber, [DP-08d](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7559480984)):** **Zulässige Bedingungen:** Beginn oder Ende einer benannten eigenen Aktivierung; eine bestimmte Einheit wurde zerstört (eine noch nicht eingetroffene zählt nicht); eine bestimmte Welle ist abgeschlossen (eingetroffen oder endgültig ausgefallen, ausdrücklich zu wählen); mehrere Bedingungen ausdrücklich mit „alle müssen gelten“ oder „mindestens eine muss gelten“. **Wirkungen:** eine bereits definierte Verstärkungswelle freigeben, das Missionsrundenlimit aufheben. **Jedes Missionsereignis höchstens einmal**, gleichzeitig passende in fester Missionsreihenfolge; Wirkungen können weitere einmalige Ereignisse auslösen, danach wird das Missionsergebnis geprüft; Laden/Fortsetzen löst erledigte Ereignisse nicht erneut aus; im offenen Informationsprofil sind Missionsregeln vorab für beide Seiten sichtbar. Kein allgemeines Skriptsystem, keine wiederholbaren Ereignisse.
+- **Soll (gewählt, Auftraggeber, [TER-REST-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585909658)):** Begrenzter **Missionskatalog** einmaliger Geländeeffekte: Wald → offen, Trümmer → offen, Krater → offen, offen → Trümmer, Brücke → Fluss; betroffenes Feld und erwarteter Ausgangstyp sind festgelegt; ist das Feld inzwischen anders verändert, entfällt genau diese Geländeaktion mit sichtbarer Begründung; Nicht-Brücken-Änderungen sind auch unter Einheiten zulässig (nur Geländeänderung, kein direkter Schaden); vorhandene Wracks/Ruinen bleiben erhalten; Missionswirkung ohne Pionier und ohne Materialverbrauch. Folgen eines besetzten Brückeneinsturzes: `trp.md`/`ter.md`.
+- **Abweichung Ist ↔ Soll:** nicht bestimmbar (kein Ist-Kandidat); der Ist-`deadlineEvent` ist die einzige belegte Verwandtschaft (R-OBJ-008).
+- **Offen (Soll):** Zeitliche Prüfung, Zustandsrepräsentation und persistierte Einmaligkeit (technisch, unabhängig reviewen); die Reihenfolge der Freigaben am Aktivierungsbeginn.
+
+### R-OBJ-012 · Optionales Kräftebudget (nur Soll)
+- **Profil:** nicht als Ist-Kandidat erfasst (Alt: `forceBudgetWeight`, `unt.md` R-UNT-002); Soll-Eintrag.
+- **Status:** Soll (gewählt), kein Ist-Kandidat.
+- **Soll (gewählt, Auftraggeber, [DP-08e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7559581798)):** Explizite Missionswahl: **kein Kräftebudget** oder **Kräftebudget je Seite** (Grenzen dürfen zwischen Angreifer und Verteidiger verschieden sein). Das Budget ist **Aufstellungs-/Missionsvalidierung**, kein laufendes Punktekonto und keine Nachkauf-/Respawnmöglichkeit. Bei aktivem Budget zählen **Startaufstellung und sämtliche geplanten Verstärkungen** (auch nur bedingt freigegebene Wellen); jede Einheit genau einmal; eingeschiffte Infanterie/Drohnen zählen zusätzlich zum Träger; Verluste und endgültig ausgefallene Wellen erstatten keine Punkte; jeder mitgezählte Typ braucht einen festgelegten Aufstellungswert (fehlend = Fehler, kein 0/1); Editor und Spielstart verwenden dieselbe Rechnung; überbudgetierte Aufstellungen werden abgelehnt, nicht gekürzt. **Aufstellungswerte:** erste Spieltestpreise für alle 26 Typen liegen vor ([PTS-03](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7586566705) und `unt.md` R-UNT-001); lebende Truppen und Aufstellungskosten sind verschiedene Mengen.
+- **Abweichung Ist ↔ Soll:** Das Ist kennt typkonstante Gewichte `forceBudgetWeight` (für die vier Systemplattformen fehlend); die Mechanik (Start + Reserven + Cargo, keine Erstattung) ist im Ist nicht als Regel belegt.
+- **Offen (Soll):** Bruchdarstellung/Versionsbindung, Referenzprüfung und Validatorform (technisch); Balance der Preise nicht belegt.
+
 ## 2. Randfälle
 
 | Randfall | Stand |
@@ -104,19 +133,19 @@ Zwei Profile, **getrennt** beschrieben:
 | Gleichzeitiger Verlust Spieler und Feindkern | CORE: Feind siegt (Codebeleg `:91`); LEGACY: `false` (T-VM `:117-136`); gleiches Ergebnis in verschiedener Form |
 | Spieler ausgelöscht, Feindkern lebt | LEGACY: T-VM; B3a-Probe: T-PROBE `rest-ogre-defeat:81-92`; allgemeiner CORE: nur Codebeleg |
 | Kern fällt, andere Feinde leben | LEGACY: T-VM `objective-probe:107-115`; CORE: nur Codebeleg |
-| Mehrere feindliche Kerne | CORE: alle zählen; LEGACY: nur der erste (Codebelege), unterschiedlich |
-| Zielverlust durch Ramm-/Transportweg | unbelegt (CORE-Prüfung nur im Schusspfad) |
+| Mehrere feindliche Kerne | CORE: alle zählen; LEGACY: nur der erste (Codebelege), unterschiedlich. **Soll:** genau ein markierter Kern ([DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591)) |
+| Zielverlust durch Ramm-/Transportweg | unbelegt (CORE-Prüfung nur im Schusspfad). **Soll:** Prüfung nach jedem vollständigen Regelschritt ([DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591)) |
 | Spielende nach Phasenwechsel ohne Schuss | CORE keine Prüfung, Test fehlt; FULL Prüfung nach GEV (nur Code) |
 | Gleichzeitige Auslöschung beider Seiten | `draw` nur bei `eliminate-opponent`, T-FULL `full-shared-phases:157-176` |
 | Konkurrenz Kern-Ziel und Szenario-Zuglimit | FULL: Deadline-Entfernung vor Sieg; Limit-Niederlage am Feindzugende (T-FULL `full-draft-core-deadline:121-163`) |
 
 ## 3. Entscheidungen, die Verträge blockieren
 
-Belegte Altunterschiede (CORE vs. LEGACY, klassisch vs. FULL) sind Migrationseinordnung. Offene Soll-Fragen:
+Belegte Altunterschiede (CORE vs. LEGACY, klassisch vs. FULL) sind Migrationseinordnung. Stand der Soll-Nachführung (10.12.2026): fachlich entschieden OBJ-D1…D6; offen bleibt die technische Abbildung (Vertrag, C1-OPEN-08).
 
-1. **OBJ-D1:** Zielarten im Basisregelwerk (nur Kern; Eskorte; Vernichtung mit `draw`)?
-2. **OBJ-D2** (= TRN-D6): Welche regelwirksamen Aktionen und Übergänge lösen im Soll eine Siegprüfung aus? Ist: CORE nach aufgelösten Schüssen; klassisches LEGACY nach Spielerschüssen und am Feindzugende; natives FULL nach `CatalogFire` beider Seiten und zusätzlich nach GEV. Andere Schadenswege sind nicht vollständig geprüft. Keine pauschale Ist-Aussage „nach jedem Ereignis“ oder „FULL nur am Zugende“ (R-OBJ-002/004/010).
-3. **OBJ-D3:** Mehrere Kerne: alle (CORE) oder erster (LEGACY)? *(ersetzt die frühere Frage nach „Niederlage vs. Feind siegt“, die im Zweiteam-Kernspiel dasselbe Ergebnis meint.)*
-4. **OBJ-D4:** Gilt „nicht handlungsfähig, aber nicht zerstört“ als verloren?
-5. **OBJ-D5:** Zählen ausstehende Wellen/Verstärkung als lebende Feinde?
-6. **OBJ-D6** (= TRN-D5): Szenario-Zuglimit/Deadline als Regel oder Szenarioattribut — getrennt von Multiplayer-Zugzeit (B-4).
+1. **OBJ-D1:** Zielarten im Basisregelwerk. **Entschieden durch** [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591), [OBJ-REST-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585611259): genau eine von drei Zielarten je Mission (Kernmission, Kern plus Verteidiger, symmetrische Vernichtung mit Unentschieden); Szenarioziele darüber hinaus nicht gewählt.
+2. **OBJ-D2** (= TRN-D6): Zeitpunkt der Siegprüfung. **Entschieden durch** [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591): nach jedem vollständig abgeschlossenen Regelschritt; technische Abbildung offen.
+3. **OBJ-D3:** Mehrere Kerne. **Entschieden durch** [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591): genau ein ausdrücklich markierter Verteidigerkern; Mehrkernmissionen nicht freigegeben.
+4. **OBJ-D4:** „nicht handlungsfähig, aber nicht zerstört“. **Entschieden durch** [DP-08a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7557338591): gilt nicht automatisch als verloren; es zählen Truppen, Gebäude reichen allein nicht ([FR-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588030430)).
+5. **OBJ-D5:** Ausstehende Wellen/Verstärkung. **Entschieden durch** [DP-08c](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7558828121) und [OBJ-REST-02](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585778708): zählen nicht als lebende Truppen, für alle drei Zielarten.
+6. **OBJ-D6** (= TRN-D5): Szenario-Zuglimit/Deadline. **Entschieden durch** [DP-08b](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7558636086) und [OBJ-REST-02](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585778708): ausdrückliche Missionswahl (kein Limit oder N vollständige Runden), getrennt von der Zeit (B-4/DP-10).
