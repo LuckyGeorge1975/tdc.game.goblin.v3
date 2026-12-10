@@ -8,7 +8,8 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 ## 1. Grundlage und Abnahmegrenze
 
 Basis main @ `4c1a92a6e616a4f847e91f114cd31b2e6d6a2e21`, einschließlich C1-DRAFT-8/PR #41 und SPEC-H/PR #38…40.
-C1-DRAFT-9 konkretisiert die technische Koordinaten-/Supercoverform und vereinheitlicht automatische Wegvorschläge.
+C1-DRAFT-9 konkretisiert Koordinaten/Supercover und automatische Wegvorschläge; nach Review #42 sind zusätzlich
+Arrayordnungen, kanonische Byte-/Hashrahmen und positive Eintrittskosten explizit nachgeführt.
 Die bestätigten FR-01…03 bleiben integriert; kein produktiver Freeze oder Implementierungsauftrag.
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
 Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md; decisions.md bleibt unverändert, weil
@@ -565,12 +566,14 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
   als fehlender Teil der alten Startdaten und kein automatisches Wiederbeleben historischer Engines.
 - Hostzeit ist Diagnose, kein Replayeingang. Timeouts werden nur als freigegebene Systemursache aufgezeichnet. Export
   von Host-Replaydaten ist nicht die Spielersicht; bei verdeckter Information braucht die Herausgabe eigene Berechtigung.
-- Kanonische Bytes: UTF-8 ohne BOM/Abschlusszeile; feste Schemafelder, Objektkeys ordinal sortiert, keine Whitespace-
-  Dekoration, Ganzzahlen dezimal ohne Exponent/Minusnull. Strings enthalten gültige Unicode-Skalarwerte; keine stille
+- Kanonische Bytes: UTF-8 ohne BOM/Abschlusszeile; feste Schemafelder, Objektkeys nach vorzeichenlosen UTF-8-Bytes
+  sortiert, keine Whitespace-Dekoration, Ganzzahlen dezimal ohne Exponent/Minusnull. Strings enthalten gültige
+  Unicode-Skalarwerte; keine stille
   Normalisierung. Anführungszeichen U+0022 werden als Backslash plus Anführungszeichen geschrieben, Backslash U+005C
   als zwei Backslashes; Kontrollzeichen U+0000–U+001F als Backslash, `u00` und zwei kleine Hexziffern. Andere Zeichen als UTF-8.
-  Ungeordnete Definitionen nach ID, Kartenfelder nach `(r,q)` sortieren; Befehls-/Ereignis-/Pfadarrays behalten ihre Ordnung.
-  Doppelte IDs/Felder und nicht eindeutige Eingaben werden verworfen statt durch letzte Werte ersetzt.
+  Jede Arrayordnung und jeder eindeutige Sortierschlüssel sind feldspezifisch in contracts.md C1-ORDER definiert;
+  Befehls-/Ereignis-/Pfad-/Trigger-/Wellen-/Slotfolgen nicht heuristisch umsortieren. Doppelte IDs/Felder/Schlüssel
+  werden verworfen statt durch letzte Werte ersetzt. Wire-/Token-/Hashdetails und Vergleichsbytes: C1-CANON unten.
 - Digest: SHA-256 über Domäne plus kanonische Daten. Getrennte Domänen `goblin.start.v1`, `goblin.state.v1`,
   `goblin.view.v1`; jeweils genau ein LF nach dem Domänennamen. StateHash enthält alle regelwirksamen internen Daten,
   ViewHash ausschließlich die erlaubte Projektion ohne flüchtige Uhr-/UI-Werte. Start-/Rulesversion bestimmen das Schema.
@@ -590,6 +593,108 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
   und den Regeln abschließen; unerwarteter Rechenüberlauf bleibt technischer Fehler.
 - C1-GEOM/C1-PATH unten konkretisieren exakt Koordinaten, Berührungen und die einzige automatische
   Pfad-Gleichstandsregel. Keine Bildschirm-/Float- oder Dictionary-Iteration als ungeschriebener Eingang.
+
+### Kanonische Bytes und Hashbindung (C1-CANON)
+
+**Technischer Kandidat zu Review #42, keine produktive Serializer-/Sicherheitszusage.**
+Kanonisierung arbeitet erst nach erfolgreichem Parsing, Schema- und Referenzprüfung. Unbekannte Felder/Tags,
+doppelte Objektkeys, ungültige Unicode-Skalarwerte und doppelte Collection-Schlüssel nicht still reparieren.
+Die vollständige äußere Arrayordnung steht pro Feld in
+[contracts.md C1-ORDER](contracts.md#sammlungsordnung-und-eindeutigkeit-c1-order).
+
+**Wire gegenüber Kanonform:** Normale JSON-Nachrichten dürfen syntaktisch zulässigen Whitespace und beliebige
+Objektkey-Reihenfolge verwenden. Parser dürfen bei Unions kein zuerst auftretendes kind verlangen; z. B. kann es
+nach cells stehen. Die flache Form mit genau einem kind-Tag bleibt erhalten; ein normales Record-Feld namens kind
+(wie MovementCostEntry.kind) wird nicht als Union missdeutet. Geparste gleiche Strings sind unabhängig von der
+zulässigen JSON-Escape-Schreibweise gleich; keine Unicode-Normalisierung. Kanonische Ausgabe für Hashing,
+Idempotenzvergleich und ausdrücklich kanonische Hostbytes hat **alle** Objektkeys nach vorzeichenlosen UTF-8-Bytes
+sortiert, keine Dekorationsleerzeichen, genau die vorgegebene String-/Zahlform und feldspezifische Arrayordnung.
+Eine normale Wire-Nachricht wird vor dem Vergleich normalisiert; Ordered-Arrays werden dabei nie vertauscht.
+Dies erlaubt keine unbekannten Felder, stillen Defaults oder nachträgliche Änderung eines Originalrequests.
+
+**Zahlform:** I32-Token haben genau die Form 0, eine positive Ziffer 1…9 gefolgt von Dezimalziffern oder ein Minus
+vor einer solchen positiven Zahl; U32 nur die nichtnegative Form. Zusätzlich gelten die jeweiligen Wertebereiche.
+1.0, 1e0, -0, +1 und führende Nullen werden **abgelehnt**, nicht zu 1/0 normalisiert.
+I64/U64 bleiben die bereits definierten kanonischen Dezimalstrings; kein Zahlen-/String-Cast.
+Bei JSON-Strukturlücken/ungültiger Tokenschreibweise Formatfehler, bei semantisch ungültigen Content-/Startwerten
+ValidationIssue am Feldpfad. Dadurch wird kein fachlicher Submit-Fehler als Transportfehler umetikettiert.
+
+**Escape-Prüfstring:** Die Skalarfolge
+a, U+0022, b, U+005C, c, U+0001, U+001F, U+007F, é, U+2028, 😀
+hat als kanonischer JSON-String genau die folgenden UTF-8-Bytes (Hex, ohne BOM oder Abschluss-LF):
+
+```text
+22 61 5c 22 62 5c 5c 63 5c 75 30 30 30 31 5c 75 30 30 31 66 7f c3 a9 e2 80 a8 f0 9f 98 80 22
+```
+
+DEL/U+2028/Nicht-ASCII werden hier nicht zusätzlich escaped. Das ist eine Encoderfixture, kein neuer Freitext
+im StartSnapshot. Für einen reinen Keyvergleich kommt U+FFEE (ef bf ae) vor U+1F600 (f0 9f 98 80);
+eine UTF-16-Code-Unit-Ordnung würde anders entscheiden. Die derzeit erlaubten Schema-Keys/IDs sind ASCII,
+also wird dadurch keine Nicht-ASCII-ID freigegeben.
+
+**Exakte Hash-Eingänge:** D(domain,body)=SHA256(UTF8(domain) ‖ 0a ‖ body), Ausgabe 64 kleine Hexziffern.
+Kein BOM, CR oder weiterer Abschlussumbruch; body muss die für seinen Typ vorgeschriebene Kanonform haben.
+
+| Digest | Exakter Body |
+|---|---|
+| StartSnapshot.digest | kanonischer StartSnapshot ohne genau sein oberstes Feld digest |
+| HostStateImage.stateHash | die **unveränderten Bytes HostStateImage.canonicalState**, nach den folgenden Headerprüfungen |
+| ViewHash | kanonische vollständige PlayerView, kein Snapshot-/Clock-/Runtime-/ViewHash-Umschlag |
+
+Die Domänen sind unverändert goblin.start.v1, goblin.state.v1 und goblin.view.v1.
+
+**HostStateImage.canonicalState:** Kein beliebiges Byteformat. Die Bytes sind das kanonische UTF-8-JSON eines
+geschlossenen Rules-Formatumschlags goblin.rules-state.v1 mit genau diesen Feldern:
+
+| Feld | Inhalt / Prüfung |
+|---|---|
+| format | exakt goblin.rules-state.v1 |
+| engineVersion | VersionId, gleich HostStateImage.engineVersion und StartSnapshot.versions.engine |
+| rulesVersion | VersionId, gleich HostStateImage.rulesVersion und StartSnapshot.versions.rules |
+| stateVersion | U64-Dezimalstring, gleich HostStateImage.stateVersion |
+| startDigest | Digest, gleich dem erfolgreich geprüften StartSnapshot.digest |
+| data | der vollständige Rules-private Zustand im geschlossenen Schema des genannten Engine-/Rulesversionspaares |
+
+Alle sechs Felder liegen **innerhalb der gehashten Bytes**; stateHash selbst liegt außerhalb.
+Rules.Serialize erzeugt den kanonischen Umschlag; Rules.Deserialize verlangt kanonische Bytes, prüft Hash,
+Formatkennung, alle Gleichheiten und das private Zustandsschema **vor** einer nutzbaren Created-Antwort.
+Nur eine äußere stateVersion von 7 auf 8 zu ändern ist deshalb ungültig, auch wenn Bytes/Hash gleich blieben;
+ein innerer Versionswechsel verändert den Hashbody und muss zusätzlich zum äußeren Image passen.
+Änderung von data, Format oder startDigest verändert ebenfalls den Hashbody.
+Unbekanntes Format/Schema oder fehlende/zusätzliche Headerfelder definiert ablehnen; kein Fallback auf rohe
+Serializerbytes. Fachliche Arrayfolgen innerhalb data nicht heuristisch nach IDs sortieren.
+
+data gehört zu MatchState, bleibt hostintern und ist **kein generisches Wire-/Client-JSON-Erweiterungsfeld**.
+Jede akzeptierte konkrete Engine-/Rulesversion muss ihr geschlossenes privates Schema samt Arrayordnungen,
+vollständigen regelwirksamen Feldern/RNG und Versionierung definieren; ein nicht unterstütztes Paar wird abgelehnt.
+Das gemeinsame Dokument legt Hashrahmen/Deckung fest, nicht eine zweite interne Rules-Repräsentation.
+Ein anderer Rules-/Fake-intern verwendeter Zustand ist keine Zusage identischer Bytes zwischen verschiedenen
+Engineversionen. Seine korrekte Serialisierung und vollständige private Schemaabdeckung bleiben ausstehende
+Implementierungs-/Konformitätsnachweise, kein bestandener CT allein durch diesen Text.
+
+**RngStart und Save-Kohärenz:** RngStart liegt außerhalb StartSnapshot und ist daher nicht im Startdigest.
+Der verpflichtende Checkpoint0 bindet nach Rules-Initialisierung den tatsächlichen Generatoranfang an Start und
+Versionsstand; ohne diesen Checkpoint ist ein Record nicht gültig. Aktuelle Checkpoints ersetzen Checkpoint0 nicht.
+RuntimeSave.matchId=record.matchId; RuntimeSave.start=record.start einschließlich Digest und aller normalisierten
+Felder; RuntimeSave.rngStart=record.rngStart in **allen fünf Feldern**. Doppelte VersionSet-Felder, aktuelles
+HostStateImage und passender Record-/Checkpointstand müssen ebenfalls zusammenpassen.
+Bei Abweichung keine Teilpartie veröffentlichen. RngStart.streamId muss trotz U64-Wiretyp ≤9223372036854775807
+sein; Werte ab 2^63 sind InvalidValue, kein Abschneiden. Laufenden RNG nie aus Seed neu initialisieren.
+
+**Integrität, keine Authentizität:** Digests/Checkpoints erkennen einen Widerspruch zu den behaupteten Bytes,
+keinen berechtigten Absender. Wer Daten und alle Digests/Checkpoints gemeinsam neu berechnet, wird durch reine
+Hashprüfung nicht authentifiziert; Authentifizierung/vertrauenswürdige Persistenz sind getrennte Hostaufgaben.
+
+**Domänen-Bytefixtures:** Nur für den Präfix-/Hashaufbau mit exakt dem künstlichen Body {} (7b7d), **kein gültiger
+Start-/State-/View-Datensatz**. Die Hashwerte sind unabhängig mit SHA-256 nachgerechnet:
+
+| Domäne | D(Domäne, UTF8({})) |
+|---|---|
+| goblin.start.v1 | 1bbb1fa18d14d56a9781ff673bac67891a26a2bd600e8c5c1462f3db2b5d0680 |
+| goblin.state.v1 | 7fa2a1059f6b55b9378334bcbe7fc1b24be8d9993615d451e7a5bf09b57a1c91 |
+| goblin.view.v1 | e75274d982c318901ba1276541ea285022bebf5b6be7072c14d4489115ec2cdb |
+
+Echte komplette Start-/Save-/Viewfixtures benötigen gültige gebundene Definitionen und bleiben TEST-1-Arbeit.
 
 ### Exakte Koordinaten und Supercover-Geometrie (C1-GEOM)
 
@@ -730,6 +835,18 @@ Gesonderte Abbildungsfixture mit vorgegebenen Rohwörtern 0,3,4 → ein W6-Ergeb
 Wort 4294967295 → W6=4. Diese Fixture prüft die Abbildung, keine behauptete PCG-Zufallsfolge.
 Save/Load nach Rohschritt 3 muss mit Rohwert 4 (`83d2f293`) und danach derselben Folge fortsetzen.
 
+Zusätzliche echte PCG-Rejection-Vektoren aus [Claudes unabhängigem Teilreview #42](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/42#issuecomment-7591648614),
+hier erneut unabhängig mit BigInt-Modulorechnung bestätigt:
+
+| Seed / StreamId | State nach Initialisierung (Hex) | Rohwerte 1…3 (Hex) | Erster logischer W6 |
+|---|---|---|---|
+| 166426116 / 54 | 8000380009eae14a | 00000003, c8b84375, dbd01987 | 2 nach zwei Rohziehungen |
+| 1739563282 / 54 | 800020000de864c0 | 00000000, d5ee6ff0, cd366011 | 5 nach zwei Rohziehungen |
+
+In beiden Fällen wird das erste Wort verworfen und das zweite akzeptiert, ohne Reinitialisieren oder Zählerreset.
+Partiesaves bleiben an vollständig abgeschlossene Regelschritte gebunden. Die bisherigen drei Vektoren enthalten keine Verwerfung;
+sie bleiben zusammen mit der synthetischen 0,3,4-Fixture gültig. Mathematische Werte, kein C#-Nachweis.
+
 Der alte LCG mit alternierender Würfelparität ist damit nur Alt-Ist, nicht die Produktquelle. Seine früheren Vektoren
 werden nicht als Konformitätsnachweis für PCG32 weitergeführt. Die konkreten Zahlen oben bestimmen keine Waffenwerte,
 keine unbestätigten Sonderregeln und keinen Leistungsnachweis für Browser/WASM.
@@ -776,7 +893,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-17 | Serialisierung von Seq 9007199254740993 und uint64-Maximum | Verlustfreier Loopback als Dezimalstrings; Überlauf/ungültige Schreibweise abgelehnt. |
 | CT-18 | Unbekannte Vertrags-/Replay-/Rulesversion oder Wirevariante | Stabile Versions-/Formatablehnung vor Ausführung; kein stiller Default. |
 | CT-19 | Eingabe-Listen/Bytes nach Snapshot/Schritt verändern | Bereits ausgegebener Vorzustand und Snapshot bleiben gleich. |
-| CT-20 | Gleichwertige Definitionsmengen anders anordnen; oberstes `digest` ändern/entfernen | Identische Hash-Body-Bytes ohne oberstes digest, kein null-/Leerwert-Platzhalter; andere Felder bleiben gebunden. Pfad-/Eventreihenfolge wird nicht weg-sortiert. |
+| CT-20 | Sorted-Definitionslisten aus C1-ORDER anders anordnen; oberstes `digest` ändern/entfernen | Identische Hash-Body-Bytes ohne oberstes digest, kein null-/Leerwert-Platzhalter; andere Felder bleiben gebunden. Ordered-Arrays (auch Pfade/Events/Trigger/Wellen/Slots) nicht weg-sortieren. |
 | CT-21 | Editor-Mission aufnehmen, Quelldateien/Katalog ändern oder entfernen | Replay nur aus geschlossenem Startsnapshot identisch; passende Engineversion vorausgesetzt. |
 | CT-22 | Snapshot/Digest oder Checkpoint manipuliert | Ablehnung bzw. klar benannte Abweichung an der betroffenen Version; kein behaupteter erfolgreicher Replaylauf. |
 | CT-23 | Gewählte PCG32-Form mit den drei Seed-/Streampaaren oben | Initialzustand, Rohwerte und Folgezustände stimmen; Initialisierung/W6-Abbildung eindeutig. Kein Nachweis durch alte LCG-Vektoren. |
@@ -790,7 +907,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-31 | PCG-Save/Load nach Rohschritt 3; Seed/Stream-Grenzen, gerades Inkrement | Exakte Fortsetzung statt Reinitialisierung; ungültige Parameter definiert abgelehnt. |
 | CT-32 | Angriff mit zwei Beiträgen und mehreren Outcomereferenzen serialisieren | Geschlossene Ziel-/Beitrags-/Wurfvarianten, IDs und Reihenfolge erhalten; ein Regelschritt/eine Zusammenfassung, keine doppelte Schadensanwendung. |
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
-| CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
+| CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum; echte PCG-Verwerfungen zusätzlich CT-66 | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
 | CT-36 | TransportTiming und Buchtbereitschaft an einer gewählten Aktivierungsgrenze, Snapshot/Save/Load/Query | Transferhistorie und Ready/From/Destroyed unterscheidbar und verlustfrei erhalten; Load/Query setzt nichts zurück. Nur die ausdrücklich gewählte Regel bestimmt Gleichzug-/Feuerzulässigkeit und passende Cargo-Codes. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
@@ -822,6 +939,14 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-61 | Sämtliche C1-GEOM-Vektoren jeweils vorwärts/rückwärts; Blocker nur am Start/Ziel bzw. auf genau einem Rand-/Ecknachbarn | Identische Zwischenfeldmenge; beide Randnachbarn zählen, auch reiner Punktschnitt L=U. Endpunkte allein sperren nicht, A=B ohne Zwischenfelder; keine Float-/Zoomabhängigkeit. |
 | CT-62 | Rationaler C1-GEOM-Vergleich mit einer unabhängigen exakten Polygon-/Segmentprüfung, gemeinsame gültige I32-Translation und weit auseinanderliegende I32-Endpunkte | Unveränderte Berührungsentscheidung bei Translation; keine gerundeten Bruchgrenzen oder 64-Bit-Kreuzproduktüberläufe. Normale Karte/Zielvorprüfung bleibt erforderlich, keine neue Karte durch die Diagnosefixture. |
 | CT-63 | C1-PATH-Gegenfall (0,0)→(−1,2), gleich teure Wege, wechselnde Karten-/Nachbar-Aufzählung; positiver gewichteter Graph mit Stoppfeldern | Vorschlag Kosten 2 mit Indexfolge [1,2], nicht [2,1]; allgemeines Minimum nach (Kosten,Indexfolge). Kein Expandieren eines betretenen Stoppfelds, Start darf heraus. Manueller anderer legaler Weg bleibt unverändert; Budget-/Belegungs-/RNG-Regeln weiterhin CT-43/57. |
+
+| CT-64 | Jedes Seq-Feld gegen C1-ORDER; Sorted-Listen permutieren/doppelte Schlüssel, Ordered-Listen vertauschen; entryCosts.kind/defense.unitTypeId wiederholen | Alle 86 Felder explizit abgedeckt. Sorted-Permutationen gleicher Elemente gleiche kanonische Bytes, doppelte Schlüssel vor Hashen ablehnen. Ordered-Folge erhalten und bei geänderten Elementpositionen verschiedene Bytes; auch Trigger/Wellen/Slots nicht nach ID sortieren. |
+| CT-65 | Gültiges HostStateImage mit C1-CANON-Header; nur äußere stateVersion ändern, inneren Header/data/Startdigest ändern, unbekanntes Format oder nichtkanonische Bytes | Äußerer Headerwiderspruch ohne nutzbare Partie abgelehnt; innere Änderung ändert Hashbody, Hash/Start-/Versionsabgleich erforderlich. Exakt domain+LF+canonicalState, keine Selbstreferenz. Kein Ersatz privater Rules-Schemaprüfung durch Digestgleichheit. |
+| CT-66 | PCG-Rejection-Vektoren 166426116/54 und 1739563282/54 aus frisch initialisiertem Generator | Erstes Wort 3 bzw. 0 verworfen; W6=2 bzw. 5 nach genau zwei Rohziehungen/einem logischen Wurf. Keine neue Seedinitialisierung oder Partie-Speichergrenze innerhalb eines laufenden W6. |
+| CT-67 | C1-CANON-Escape-Skalarfolge, reine UTF-8-Keyordnung, Unionkind an späterer Keyposition; I32/U32-Token 1.0/1e0/-0/+1 | Exakte vorgegebene Encoderbytes, keine Unicode-Normalisierung; Parser erkennt flache Union unabhängig von Keyposition. Nichtganzzahlige/unkanonische Zahlformen ablehnen, kein Cast. Testfixture erzeugt kein neues Freitext-Snapshotfeld. |
+| CT-68 | Künstlicher Body {} und drei Domänen; BOM/CRLF/zweites LF/Abschlussumbruch gezielt hinzufügen | Exakte drei C1-CANON-SHA256-Werte nur für definierte Präfixbytes. Abweichende Bytes andere Digests; {} ist weiterhin kein gültiger Start-/State-/View-Datensatz. Neuberechnete Digests sind kein Authentizitätsnachweis. |
+| CT-69 | EntryCost.Cost.value=0 in Content/Start, außerdem1 und gewählte positive Werte | 0 liefert InvalidValue am Feldpfad und keine Teilpartie/RNG-Wirkung; weder Aufrunden noch Impassable-Fallback. Gültige positive Kosten erfüllen weiterhin Budget-/Stoppregeln. |
+| CT-70 | RuntimeSave und record mit unterschiedlichem matchId/start/rngStart, fehlendem Checkpoint0 oder streamId≥2^63 | Inkonsistente Gesamtdaten vor Veröffentlichung ablehnen; Startdigest bindet RngStart ausdrücklich nicht, verpflichtender Checkpoint0/Startvalidierung bleiben nötig. Großes U64 ist kein erlaubter Stream und wird nicht gekürzt. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -901,9 +1026,11 @@ Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregel
 Codex konsolidiert den beauftragten Vertragsentwurf; dieser Nachtrag ändert nur contracts.md und contract-baseline.md.
 SPEC-H / Issue #37 ist mit PR #38…40 integriert und nachgeprüft. [Claude-Review zu PR #41](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/41#issuecomment-7589182154)
 bestätigt FR-01…03 fachlich ohne Blocker, ausdrücklich keine technische Gesamtabnahme.
-[Teilreview C1-REV-A / Issue #42](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/42) bereitet parallel
-Claudes **lesende** unabhängige Prüfung von PCG/W6/kanonischen Bytes/Hashes auf Basis 4c1a92a vor; keine Behauptung,
-dass der Reviewer bereits begonnen hat. Geometrie/Pfad dieses Nachtrags bleiben separat unabhängig zu prüfen.
+[Teilreview C1-REV-A / Issue #42](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/42#issuecomment-7591648614)
+ist auf Basis 4c1a92a durchgeführt: PCG/W6 bestätigt, B1/B2 (Arrayordnung/Schlüssel) und H1 (Hashbody/Versionsbindung)
+als technische Lücken hier nachgeführt; ergänzende P3 zu Bytes/Vektoren/Stream-/Savegrenzen übernommen.
+Claudes [Geometrie-/Pfadreview auf f1e1ff1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/43#issuecomment-7591649224)
+hat keinen Blocker; Cost.value=0 jetzt explizit abgelehnt. Neues Delta unabhängig nachprüfen, keine Selbstabnahme.
 Feld-/Operations-/Schritt-/Session-/Save-/Deadline-/Query-/Budgetprüfung ist damit nicht erledigt.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
