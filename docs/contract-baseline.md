@@ -1,17 +1,19 @@
-# Vertragsbaseline – Konsolidierter Kandidat C1-DRAFT-8
+# Vertragsbaseline – Konsolidierter Kandidat C1-DRAFT-9
 
 Stand: 2026-12-10. **Fachliche Beschlüsse konsolidiert, technische Formen zur unabhängigen Prüfung.**
 Kein produktiver Freeze, keine ContractVersion, keine Code-/Mergefreigabe.
 Auftrag [CONTRACT-1 #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17);
-Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-8).
+Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-9).
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `7681cb39f6bb0a9e3e2fed69b783747772c71a77`, einschließlich gemergtem C1-DRAFT-7/PR #36.
-C1-DRAFT-8 führt die bestätigten FR-01…03 nach; kein produktiver Freeze oder Implementierungsauftrag.
+Basis main @ `4c1a92a6e616a4f847e91f114cd31b2e6d6a2e21`, einschließlich C1-DRAFT-8/PR #41 und SPEC-H/PR #38…40.
+C1-DRAFT-9 konkretisiert Koordinaten/Supercover und automatische Wegvorschläge; nach Review #42 sind zusätzlich
+Arrayordnungen, kanonische Byte-/Hashrahmen und positive Eintrittskosten explizit nachgeführt.
+Die bestätigten FR-01…03 bleiben integriert; kein produktiver Freeze oder Implementierungsauftrag.
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
-Schreibumfang genau contracts.md, contract-baseline.md und decisions.md; keine SPEC-, Architektur-, Arbeitsmodell-,
-CI-, Setup- oder Produktänderung. Claude kann den Soll-/Ist-Abgleich der SPEC getrennt übernehmen.
+Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md; decisions.md bleibt unverändert, weil
+keine neue Fachentscheidung getroffen wird. Keine SPEC-, Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
 [SPEC-B #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) mit Korrektur #16,
@@ -25,6 +27,8 @@ Original ausschließlich read-only @ `ce3f599fe294bd865315a2cfc7d3529e8e597b8c`:
 [Einheiten-/Target-Daten](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/assets/unit-art/rules/unit-profiles.v1.json),
 [Terrain](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/terrain-rules.js).
 Keine neue Behauptung einer Buchprüfung oder unveränderten OGRE-/Altspielparität.
+SPEC-H-Sollnachführung aus [#37](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/37), PR #38…40, ist in der
+Basis integriert und nach Korrekturen von Codex nachgeprüft. Das ersetzt keine unabhängige technische C1-OPEN-08-Abnahme.
 
 FIR-/DMG-Soll [#20](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/20) und B-18…25 bleiben gültig:
 offene Information, drei Phasen/freiwilliges Ende, Kernziel, PCG32, benannte automatische Ergebnisse ohne Ziehung,
@@ -43,14 +47,14 @@ Ein späteres kleines Implementierungspaket darf schrittweise liefern, aber kein
 
 C1-OPEN-01…07 (Typen/Waffen/Gelände, Schaden/Transport, Belegung/LoS, Ziele, A0, Uhr/RNG) sind im in §9 belegten
 Umfang beantwortet. Ihre alten Frageformulierungen sind keine erneut erforderlichen Freigaben.
-**FR-01…03 sind fachlich beantwortet** (Belege in §8/§9). Rest: unabhängiges C1-OPEN-08, SPEC-Nachführung
-und benannter Baseline-Freeze nach Review. Es wird keine Vollständigkeit des gesamten künftigen Spiels behauptet.
+**FR-01…03 sind fachlich beantwortet** (Belege in §8/§9). Rest: unabhängiges C1-OPEN-08,
+Konsistenz des integrierten SPEC-/Vertragsstands und benannter Baseline-Freeze nach Review. Es wird keine Vollständigkeit des gesamten künftigen Spiels behauptet.
 
 ## 3. Abhängigkeit der Vertragsfamilien
 
 | Familie | Ausgewählter Umfang / technische Form | Rest vor Freeze |
 |---|---|---|
-| IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | O-8 Koordinaten-/Importvorschlag technisch prüfen; nichtstandardisierte Startzustände kein stiller Default |
+| IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | exakter Koordinaten-/Importkandidat C1-GEOM unabhängig prüfen; nichtstandardisierte Startzustände kein stiller Default |
 | IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | Disabling-/Combat-/Projektionsableitung und vollständige Typ-/Effektprüfung |
 | IF-03 Rules/Projektion | atomarer ganzer Schritt, reine Vorprüfung, eindeutige Ursachen/Verbrauch | Grenzordnung/Start, Symmetrie und Stopps C1-OPEN-08 |
 | IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | Areas-Geometrie vs aktuelle Aktionen/Hostpause, Wire-/Aufbewahrungs-/Abbruch-/Saveprüfung unabhängig |
@@ -73,7 +77,7 @@ Keine generischen Payloads als Ersatz für unvollständiges Design. Zurückgeste
 Der einzige vollständige Katalog steht in contracts.md §12. Die folgenden Zuordnungen konkretisieren die Migration,
 statt eine zweite konkurrierende API zu definieren.
 
-| Gegenstand | C1-DRAFT-8-Form | Wichtigste Invariante |
+| Gegenstand | C1-DRAFT-9-Form | Wichtigste Invariante |
 |---|---|---|
 | Gewählter Weg | Command.Move.path; ValidateMove/ValidateRam; PathPreview | ohne Start, vollständig legal; Ram inkl. Impact mit Endposition davor |
 | Gelände/Objekte | TerrainCell.road, TerrainDefinition.ground; WreckView/RuinView | Straße Overlay, Reste keine lebende Einheit und kein Ersatzgrundgelände |
@@ -91,12 +95,10 @@ einreichen und prüfen. Entspricht den in DP-04 gewählten getrennten Angriffen/
 vorbereiten. Dadurch kein ungeklärter Batch mit nutzlosen Würfen nach Treads 0. CRT-Kombination bleibt eine Attacke
 mit mehreren Beiträgen, U07-Ausnahme erlaubt zwei einzelne A3-Tread-Angriffe. Unabhängig reviewen.
 
-**Technisch zu prüfende feste Ordnung:** Kartenfelder (r,q), IDs ordinal. Axiale Nachbarn in der Reihenfolge
-(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1); Zentrum vor Nachbarn, Units im Feld nach UnitId.
-Gleich günstige automatische Wege lexikographisch nach dieser Nachbarfolge, gewählte andere legale Wege unverändert.
-Erholungswürfe nach UnitId; Systemkomponenten behalten Definitionsreihenfolge.
-Dies ist eine reproduzierbare Koordinaten-/Ordnungsabbildung, keine Behauptung einer persönlich bestätigten
-Wire-/C#-Detailentscheidung. Supercover muss exakte Kantenfälle ohne Float-Epsilon und richtungssymmetrisch lösen.
+**Technisch zu prüfende feste Ordnung:** Kartenfelder (r,q), IDs ordinal. Axiale Nachbarordnung und exaktes
+Supercover: C1-GEOM (§5); automatische Wege ausschließlich C1-PATH (§5), gewählte andere legale Wege unverändert.
+Zentrum vor Nachbarn, Units im Feld nach UnitId; Erholungswürfe nach UnitId, Systemkomponenten behalten
+Definitionsreihenfolge. Diese technischen Ordnungen sind keine persönlich bestätigten Wire-/C#-Detailentscheidungen.
 
 Wellen in Missionsreihenfolge, innerhalb Welle vollständige konfliktfreie Belegung suchen: erster vollständiger
 Kandidatenindex-Vektor in Definitionsreihenfolge, der für alle ausgeschifften Einheiten passt.
@@ -460,7 +462,7 @@ available/required sind deren ganzzahlige Einheiten, kein Kräftebudgetgewicht. 
 ausgewählten Regelversion festgelegt, nicht aus R-ENG-Dokumentnummern geraten. Queries und Apply müssen denselben
 versionierten Ablehnungsgrund liefern; abgelehnte Aktionen verändern weder Material/Verbrauch/Gelände noch RNG.
 
-Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-8 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
+Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-9 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
 Akteurs-/Träger-/Fähigkeits-/Zielreferenzen und zulässige Grenzangaben enthalten; interne Altcode-Texte werden nicht als
 Datenlast weitergereicht. Mehrere gleichzeitig zutreffende Gründe erzeugen weiterhin keine öffentliche Prüfpriorität.
 Lade-/Absitz-/Feuerfristen, Kapazitäten und Feuer an Bord folgen den Einzelbeschlüssen in DP-07.
@@ -564,12 +566,14 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
   als fehlender Teil der alten Startdaten und kein automatisches Wiederbeleben historischer Engines.
 - Hostzeit ist Diagnose, kein Replayeingang. Timeouts werden nur als freigegebene Systemursache aufgezeichnet. Export
   von Host-Replaydaten ist nicht die Spielersicht; bei verdeckter Information braucht die Herausgabe eigene Berechtigung.
-- Kanonische Bytes: UTF-8 ohne BOM/Abschlusszeile; feste Schemafelder, Objektkeys ordinal sortiert, keine Whitespace-
-  Dekoration, Ganzzahlen dezimal ohne Exponent/Minusnull. Strings enthalten gültige Unicode-Skalarwerte; keine stille
+- Kanonische Bytes: UTF-8 ohne BOM/Abschlusszeile; feste Schemafelder, Objektkeys nach vorzeichenlosen UTF-8-Bytes
+  sortiert, keine Whitespace-Dekoration, Ganzzahlen dezimal ohne Exponent/Minusnull. Strings enthalten gültige
+  Unicode-Skalarwerte; keine stille
   Normalisierung. Anführungszeichen U+0022 werden als Backslash plus Anführungszeichen geschrieben, Backslash U+005C
   als zwei Backslashes; Kontrollzeichen U+0000–U+001F als Backslash, `u00` und zwei kleine Hexziffern. Andere Zeichen als UTF-8.
-  Ungeordnete Definitionen nach ID, Kartenfelder nach `(r,q)` sortieren; Befehls-/Ereignis-/Pfadarrays behalten ihre Ordnung.
-  Doppelte IDs/Felder und nicht eindeutige Eingaben werden verworfen statt durch letzte Werte ersetzt.
+  Jede Arrayordnung und jeder eindeutige Sortierschlüssel sind feldspezifisch in contracts.md C1-ORDER definiert;
+  Befehls-/Ereignis-/Pfad-/Trigger-/Wellen-/Slotfolgen nicht heuristisch umsortieren. Doppelte IDs/Felder/Schlüssel
+  werden verworfen statt durch letzte Werte ersetzt. Wire-/Token-/Hashdetails und Vergleichsbytes: C1-CANON unten.
 - Digest: SHA-256 über Domäne plus kanonische Daten. Getrennte Domänen `goblin.start.v1`, `goblin.state.v1`,
   `goblin.view.v1`; jeweils genau ein LF nach dem Domänennamen. StateHash enthält alle regelwirksamen internen Daten,
   ViewHash ausschließlich die erlaubte Projektion ohne flüchtige Uhr-/UI-Werte. Start-/Rulesversion bestimmen das Schema.
@@ -587,9 +591,204 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
 - Ganzzahlige Regelrechnung mit expliziten Grenzen und Überlaufprüfung; RNG-Modulo ist die ausdrücklich benannte Ausnahme.
   Kein Float-/Dictionary-Iterationsverhalten als unausgesprochene Regel. Grenzen und konkrete Fachdaten erst mit UNT/WPN
   und den Regeln abschließen; unerwarteter Rechenüberlauf bleibt technischer Fehler.
-- C1-PATH konkretisiert die Auswahl: Dijkstra-Warteschlange nach `(Kosten,r,q)`, Nachbarn nach `(r,q)` untersuchen;
-  einen bereits gefundenen gleich teuren Pfad behalten. Startkosten 0, Eintrittskosten der Folgezellen addieren.
-  Das ist eine deterministische Empfehlung, keine behauptete Gleichheit mit jeder Legacy-Pfadauswahl.
+- C1-GEOM/C1-PATH unten konkretisieren exakt Koordinaten, Berührungen und die einzige automatische
+  Pfad-Gleichstandsregel. Keine Bildschirm-/Float- oder Dictionary-Iteration als ungeschriebener Eingang.
+
+### Kanonische Bytes und Hashbindung (C1-CANON)
+
+**Technischer Kandidat zu Review #42, keine produktive Serializer-/Sicherheitszusage.**
+Kanonisierung arbeitet erst nach erfolgreichem Parsing, Schema- und Referenzprüfung. Unbekannte Felder/Tags,
+doppelte Objektkeys, ungültige Unicode-Skalarwerte und doppelte Collection-Schlüssel nicht still reparieren.
+Die vollständige äußere Arrayordnung steht pro Feld in
+[contracts.md C1-ORDER](contracts.md#sammlungsordnung-und-eindeutigkeit-c1-order).
+
+**Wire gegenüber Kanonform:** Normale JSON-Nachrichten dürfen syntaktisch zulässigen Whitespace und beliebige
+Objektkey-Reihenfolge verwenden. Parser dürfen bei Unions kein zuerst auftretendes kind verlangen; z. B. kann es
+nach cells stehen. Die flache Form mit genau einem kind-Tag bleibt erhalten; ein normales Record-Feld namens kind
+(wie MovementCostEntry.kind) wird nicht als Union missdeutet. Geparste gleiche Strings sind unabhängig von der
+zulässigen JSON-Escape-Schreibweise gleich; keine Unicode-Normalisierung. Kanonische Ausgabe für Hashing,
+Idempotenzvergleich und ausdrücklich kanonische Hostbytes hat **alle** Objektkeys nach vorzeichenlosen UTF-8-Bytes
+sortiert, keine Dekorationsleerzeichen, genau die vorgegebene String-/Zahlform und feldspezifische Arrayordnung.
+Eine normale Wire-Nachricht wird vor dem Vergleich normalisiert; Ordered-Arrays werden dabei nie vertauscht.
+Dies erlaubt keine unbekannten Felder, stillen Defaults oder nachträgliche Änderung eines Originalrequests.
+
+**Zahlform:** I32-Token haben genau die Form 0, eine positive Ziffer 1…9 gefolgt von Dezimalziffern oder ein Minus
+vor einer solchen positiven Zahl; U32 nur die nichtnegative Form. Zusätzlich gelten die jeweiligen Wertebereiche.
+1.0, 1e0, -0, +1 und führende Nullen werden **abgelehnt**, nicht zu 1/0 normalisiert.
+I64/U64 bleiben die bereits definierten kanonischen Dezimalstrings; kein Zahlen-/String-Cast.
+Bei JSON-Strukturlücken/ungültiger Tokenschreibweise Formatfehler, bei semantisch ungültigen Content-/Startwerten
+ValidationIssue am Feldpfad. Dadurch wird kein fachlicher Submit-Fehler als Transportfehler umetikettiert.
+
+**Escape-Prüfstring:** Die Skalarfolge
+a, U+0022, b, U+005C, c, U+0001, U+001F, U+007F, é, U+2028, 😀
+hat als kanonischer JSON-String genau die folgenden UTF-8-Bytes (Hex, ohne BOM oder Abschluss-LF):
+
+```text
+22 61 5c 22 62 5c 5c 63 5c 75 30 30 30 31 5c 75 30 30 31 66 7f c3 a9 e2 80 a8 f0 9f 98 80 22
+```
+
+DEL/U+2028/Nicht-ASCII werden hier nicht zusätzlich escaped. Das ist eine Encoderfixture, kein neuer Freitext
+im StartSnapshot. Für einen reinen Keyvergleich kommt U+FFEE (ef bf ae) vor U+1F600 (f0 9f 98 80);
+eine UTF-16-Code-Unit-Ordnung würde anders entscheiden. Die derzeit erlaubten Schema-Keys/IDs sind ASCII,
+also wird dadurch keine Nicht-ASCII-ID freigegeben.
+
+**Exakte Hash-Eingänge:** D(domain,body)=SHA256(UTF8(domain) ‖ 0a ‖ body), Ausgabe 64 kleine Hexziffern.
+Kein BOM, CR oder weiterer Abschlussumbruch; body muss die für seinen Typ vorgeschriebene Kanonform haben.
+
+| Digest | Exakter Body |
+|---|---|
+| StartSnapshot.digest | kanonischer StartSnapshot ohne genau sein oberstes Feld digest |
+| HostStateImage.stateHash | die **unveränderten Bytes HostStateImage.canonicalState**, nach den folgenden Headerprüfungen |
+| ViewHash | kanonische vollständige PlayerView, kein Snapshot-/Clock-/Runtime-/ViewHash-Umschlag |
+
+Die Domänen sind unverändert goblin.start.v1, goblin.state.v1 und goblin.view.v1.
+
+**HostStateImage.canonicalState:** Kein beliebiges Byteformat. Die Bytes sind das kanonische UTF-8-JSON eines
+geschlossenen Rules-Formatumschlags goblin.rules-state.v1 mit genau diesen Feldern:
+
+| Feld | Inhalt / Prüfung |
+|---|---|
+| format | exakt goblin.rules-state.v1 |
+| engineVersion | VersionId, gleich HostStateImage.engineVersion und StartSnapshot.versions.engine |
+| rulesVersion | VersionId, gleich HostStateImage.rulesVersion und StartSnapshot.versions.rules |
+| stateVersion | U64-Dezimalstring, gleich HostStateImage.stateVersion |
+| startDigest | Digest, gleich dem erfolgreich geprüften StartSnapshot.digest |
+| data | der vollständige Rules-private Zustand im geschlossenen Schema des genannten Engine-/Rulesversionspaares |
+
+Alle sechs Felder liegen **innerhalb der gehashten Bytes**; stateHash selbst liegt außerhalb.
+Rules.Serialize erzeugt den kanonischen Umschlag; Rules.Deserialize verlangt kanonische Bytes, prüft Hash,
+Formatkennung, alle Gleichheiten und das private Zustandsschema **vor** einer nutzbaren Created-Antwort.
+Nur eine äußere stateVersion von 7 auf 8 zu ändern ist deshalb ungültig, auch wenn Bytes/Hash gleich blieben;
+ein innerer Versionswechsel verändert den Hashbody und muss zusätzlich zum äußeren Image passen.
+Änderung von data, Format oder startDigest verändert ebenfalls den Hashbody.
+Unbekanntes Format/Schema oder fehlende/zusätzliche Headerfelder definiert ablehnen; kein Fallback auf rohe
+Serializerbytes. Fachliche Arrayfolgen innerhalb data nicht heuristisch nach IDs sortieren.
+
+data gehört zu MatchState, bleibt hostintern und ist **kein generisches Wire-/Client-JSON-Erweiterungsfeld**.
+Jede akzeptierte konkrete Engine-/Rulesversion muss ihr geschlossenes privates Schema samt Arrayordnungen,
+vollständigen regelwirksamen Feldern/RNG und Versionierung definieren; ein nicht unterstütztes Paar wird abgelehnt.
+Das gemeinsame Dokument legt Hashrahmen/Deckung fest, nicht eine zweite interne Rules-Repräsentation.
+Ein anderer Rules-/Fake-intern verwendeter Zustand ist keine Zusage identischer Bytes zwischen verschiedenen
+Engineversionen. Seine korrekte Serialisierung und vollständige private Schemaabdeckung bleiben ausstehende
+Implementierungs-/Konformitätsnachweise, kein bestandener CT allein durch diesen Text.
+
+**RngStart und Save-Kohärenz:** RngStart liegt außerhalb StartSnapshot und ist daher nicht im Startdigest.
+Der verpflichtende Checkpoint0 bindet nach Rules-Initialisierung den tatsächlichen Generatoranfang an Start und
+Versionsstand; ohne diesen Checkpoint ist ein Record nicht gültig. Aktuelle Checkpoints ersetzen Checkpoint0 nicht.
+RuntimeSave.matchId=record.matchId; RuntimeSave.start=record.start einschließlich Digest und aller normalisierten
+Felder; RuntimeSave.rngStart=record.rngStart in **allen fünf Feldern**. Doppelte VersionSet-Felder, aktuelles
+HostStateImage und passender Record-/Checkpointstand müssen ebenfalls zusammenpassen.
+Bei Abweichung keine Teilpartie veröffentlichen. RngStart.streamId muss trotz U64-Wiretyp ≤9223372036854775807
+sein; Werte ab 2^63 sind InvalidValue, kein Abschneiden. Laufenden RNG nie aus Seed neu initialisieren.
+
+**Integrität, keine Authentizität:** Digests/Checkpoints erkennen einen Widerspruch zu den behaupteten Bytes,
+keinen berechtigten Absender. Wer Daten und alle Digests/Checkpoints gemeinsam neu berechnet, wird durch reine
+Hashprüfung nicht authentifiziert; Authentifizierung/vertrauenswürdige Persistenz sind getrennte Hostaufgaben.
+
+**Domänen-Bytefixtures:** Nur für den Präfix-/Hashaufbau mit exakt dem künstlichen Body {} (7b7d), **kein gültiger
+Start-/State-/View-Datensatz**. Die Hashwerte sind unabhängig mit SHA-256 nachgerechnet:
+
+| Domäne | D(Domäne, UTF8({})) |
+|---|---|
+| goblin.start.v1 | 1bbb1fa18d14d56a9781ff673bac67891a26a2bd600e8c5c1462f3db2b5d0680 |
+| goblin.state.v1 | 7fa2a1059f6b55b9378334bcbe7fc1b24be8d9993615d451e7a5bf09b57a1c91 |
+| goblin.view.v1 | e75274d982c318901ba1276541ea285022bebf5b6be7072c14d4489115ec2cdb |
+
+Echte komplette Start-/Save-/Viewfixtures benötigen gültige gebundene Definitionen und bleiben TEST-1-Arbeit.
+
+### Exakte Koordinaten und Supercover-Geometrie (C1-GEOM)
+
+**Technischer Kandidat zu O-8/DP-05a, kein neuer Fachbeschluss.** Dieser Abschnitt konkretisiert das gewählte
+symmetrische strenge Supercover; unveränderte Sichtblocker/Start-/Zielausnahmen aus §9 und SPEC gelten zusätzlich.
+Der aktuelle Wire-Typ Hex bleibt (q,r) aus zwei I32; keine Pixelkoordinaten, neue Wirefelder oder Float-Epsilon.
+
+**Axial und Import:** s=−q−r ist eine nur rechnerische dritte Koordinate, kein weiteres Wirefeld.
+Nachbarn in der festen Indexordnung 0…5: (1,0),(0,1),(−1,1),(−1,0),(0,−1),(1,−1).
+Hexdistanz A↔B = max(|dq|,|dr|,|dq+dr|); Differenzen/Summen vor der Rechnung in einen ausreichend breiten
+Ganzzahltyp heben. Die Distanz ist nicht der Bewegungspreis: Wegkosten und Aktionsbudgets bleiben getrennt.
+
+Für einen ausdrücklich als **odd-r offset** deklarierten Import: r=row, q=col−floor(row/2);
+zurück: row=r, col=q+floor(r/2). floor rundet auch bei negativen Zeilen gegen −∞ (nicht gegen 0);
+z. B. (col,row)=(0,−1) ↔ (q,r)=(1,−1), (0,1) ↔ (0,1), (0,2) ↔ (−1,2).
+Zwischenrechnungen verbreitern, danach I32-Grenzen prüfen; unpassende Werte nicht abschneiden.
+Andere Offset-/Pixel-/Altdatenformate nicht still als odd-r behandeln. Das ist eine Importabbildung,
+keine Zusage, beliebige historische Missionen bereits semantisch übernehmen zu können.
+
+**Exakte Berührungsprüfung pro Zwischenhex H:** Die folgende ganzzahlige Einbettung stellt dieselben regelmäßigen
+Hexfelder dar: Mittelpunkt C(q,r)=(2q+r,3r), Hex-Ecken relativ dazu
+(1,1),(0,2),(−1,1),(−1,−1),(0,−2),(1,−1).
+Die Achsenskalierung ist nur eine invertierbare geometrische Abbildung, keine Bildschirmgröße.
+Ein Punkt relativ zu C(H) gehört zum **geschlossenen** Hexpolygon genau dann, wenn
+|x|≤1, |y+x|≤2 und |y−x|≤2.
+
+Für A≠B prüfe das geschlossene Mittelpunktsegment P(t)=C(A)+t·(C(B)−C(A)), 0≤t≤1.
+H ist berührt, wenn das folgende rationale Intervall nicht leer wird:
+
+1. Beginne L=0/1, U=1/1. Für jede der sechs Halbräume n·(P−C(H))≤k
+   mit (n,k)=((1,0),1),((−1,0),1),((1,1),2),((−1,−1),2),((1,−1),2),((−1,1),2):
+   a=n·(C(A)−C(H)), b=n·(C(B)−C(A)).
+2. b=0 und a>k: kein Schnitt; b=0 und a≤k: keine neue Grenze.
+   b>0: U=min(U,(k−a)/b). b<0: L=max(L,(a−k)/(−b)).
+   Nenner bleiben positiv; rationale Werte durch exakte Kreuzprodukte vergleichen, nicht durch Division mit Rundung.
+3. Sobald L>U: kein Schnitt. Sonst zählt der Schnitt **auch bei L=U** (reine Eckberührung).
+   Ein Verlauf auf einer gemeinsamen Kante zählt beide Nachbarpolygone.
+4. Entferne A und B aus der Zwischenfeldmenge; A=B hat keine Zwischenfelder.
+   Kein Start-/Zielblocker allein sperrt die Linie. Die Sichtprüfung wendet die gewählten Blocker auf die übrige
+   Menge an; A→B und B→A erhalten dieselbe Menge. Eine ausgegebene Feldmenge wird eindeutig nach (r,q) geordnet,
+   ohne daraus eine neue Wurf-/Wirkungsreihenfolge abzuleiten.
+
+Die Funktion ist geometrisch pro Hex definiert. Einfache Referenzprüfung kann alle endlich vorgegebenen
+Kartenfelder prüfen; eine spätere schnellere Kandidatenerzeugung muss dieselbe Menge liefern.
+Vorprüfung zulässiger Karte/Ziele bleibt getrennt; dies erfindet keine Sichtregel für nicht vorhandene Kartenfelder.
+Für I32-Eingaben reichen verbreiterte Ganzzahlkoordinaten und vorzeichenbehaftete 128-Bit-Kreuzprodukte;
+eine reine 64-Bit-Multiplikation kann überlaufen. Gleichwertige beliebig genaue Ganzzahlrechnung ist zulässig.
+Kein stiller Wraparound oder Epsilon. Ressourcenlimits vor der Ausführung prüfen; kein stilles Weglassen von Blockern.
+Das ist kein Komplexitäts-/WASM-Leistungsnachweis.
+
+**Vergleichsfälle** (Zwischenfelder jeweils nach (r,q), nicht entlang des Strahls):
+
+| A | B | Erwartete Zwischenfelder |
+|---|---|---|
+| (0,0) | (3,0) | (1,0), (2,0) |
+| (0,0) | (1,1) | (1,0), (0,1); beide Randnachbarn zählen |
+| (0,0) | (2,2) | (1,0), (0,1), (1,1), (2,1), (1,2) |
+| (0,−3) | (1,1) | (0,−2), (1,−2), (0,−1), (1,−1), (0,0), (1,0); H=(1,−2) nur bei t=1/3 berührt |
+| (0,0) | (0,0) | leer |
+
+Jeden Fall umkehren; schon ein gewählter Zwischenblocker genügt, freies Zwischenfeld nicht.
+Die Zahlen sind mathematische Referenzfälle, **keine bestandenen produktiven Rules-/Querytests**.
+
+### Eindeutiger automatischer Wegvorschlag (C1-PATH)
+
+**Technischer Kandidat, kein Eingriff in die freie manuelle Pfadwahl.** Ein Wegvorschlag minimiert zuerst
+die Summe der positiven Eintrittskosten. Unter gleich teuren vollständigen Wegen gewinnt die **lexikographisch
+kleinste Folge der Nachbarindizes 0…5 aus C1-GEOM**, verglichen als Ganzzahlen; bei einer echten Präfixbeziehung
+ist die kürzere Folge kleiner. Das ist eine einzige Regel für Vorschau/automatischen Vorschlag, kein Wechsel
+zwischen Lexikographie und einer anderen Warteschlangenordnung nach Zielkoordinaten.
+
+Reproduzierbare Referenz: Dijkstra mit Warteschlangenschlüssel (Gesamtkosten, vollständige Indexfolge).
+Pro Feld beste Kosten und Indexfolge speichern; bei gleichen Kosten eine lexikographisch kleinere Folge
+übernehmen, nicht den zufällig zuerst eingetragenen Vorgänger. Veraltete Warteschlangeneinträge überspringen.
+Positive Eintrittskosten sind Voraussetzung; ein kostenfreier Übergang darf nicht still in diesen Kandidaten gelangen.
+Nachbar- oder Dictionary-Aufzählungsreihenfolge verändert das Ergebnis nicht.
+Felder außerhalb der Karte, unpassierbares Gelände und lebende Belegung nach den gewählten Regeln sperren;
+die eigene Startbelegung nicht. Kosten in verbreiterten Ganzzahlen addieren und vor Übernahme mit dem
+zutreffenden Budget vergleichen, kein Überlauf oder garantierter Mindestschritt.
+
+Ein zu betretendes erzwungenes Stoppfeld darf Ziel sein, wird aber nicht als Zwischenfeld weiter expandiert;
+ein Startfeld mit Wrack/Ruine darf verlassen werden. Straßen/Gefahren/Reste und Stufenzulassung bleiben
+nach den gewählten Regeln wirksam. Kein Gefahrenwurf in der Wegsuche. Die reine Areas-Vorschau nutzt ihr
+nominales Budget; ein ausführbarer Befehl dagegen aktuelle Rechte und das aktuelle Aktionsbudget.
+Ein vom Spieler bestätigter anderer legaler Weg wird unverändert geprüft/ausgeführt, weder auf den Vorschlag
+umgeleitet noch still gekürzt. Rammen bleibt eine eigene konkrete Pfadprüfung inklusive Impact, kein automatisch
+ausgelöster Move- oder Zielvorschlags-Sonderfall.
+
+**Unterscheidender Gegenfall:** Start (0,0), Ziel (−1,2), alle nötigen Felder frei/offen mit Kosten 1:
+Vorschlag [(0,1),(−1,2)], Indexfolge [1,2], Kosten 2.
+Der ebenfalls legale Weg [(−1,1),(−1,2)], Indexfolge [2,1], Kosten 2 bleibt manuell zulässig, ist aber nicht der
+automatische Vorschlag. Die frühere alleinige Dijkstra-Reihenfolge (Kosten,r,q) mit Behalten des ersten
+gleich teuren Vorgängers würde den zweiten Weg wählen und widersprach der bereits beschriebenen
+lexikographischen Nachbarfolge. Diese konkurrierende Empfehlung wird ersetzt, kein paralleler Altpfad.
 
 ### Gewählte Zufallsquelle und technische PCG-Konkretisierung
 
@@ -635,6 +834,18 @@ W6-Vergleich aus jeweils frisch initialisiertem Zustand: Seed 42/Stream 54 → 4
 Gesonderte Abbildungsfixture mit vorgegebenen Rohwörtern 0,3,4 → ein W6-Ergebnis 5 nach drei Rohziehungen;
 Wort 4294967295 → W6=4. Diese Fixture prüft die Abbildung, keine behauptete PCG-Zufallsfolge.
 Save/Load nach Rohschritt 3 muss mit Rohwert 4 (`83d2f293`) und danach derselben Folge fortsetzen.
+
+Zusätzliche echte PCG-Rejection-Vektoren aus [Claudes unabhängigem Teilreview #42](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/42#issuecomment-7591648614),
+hier erneut unabhängig mit BigInt-Modulorechnung bestätigt:
+
+| Seed / StreamId | State nach Initialisierung (Hex) | Rohwerte 1…3 (Hex) | Erster logischer W6 |
+|---|---|---|---|
+| 166426116 / 54 | 8000380009eae14a | 00000003, c8b84375, dbd01987 | 2 nach zwei Rohziehungen |
+| 1739563282 / 54 | 800020000de864c0 | 00000000, d5ee6ff0, cd366011 | 5 nach zwei Rohziehungen |
+
+In beiden Fällen wird das erste Wort verworfen und das zweite akzeptiert, ohne Reinitialisieren oder Zählerreset.
+Partiesaves bleiben an vollständig abgeschlossene Regelschritte gebunden. Die bisherigen drei Vektoren enthalten keine Verwerfung;
+sie bleiben zusammen mit der synthetischen 0,3,4-Fixture gültig. Mathematische Werte, kein C#-Nachweis.
 
 Der alte LCG mit alternierender Würfelparität ist damit nur Alt-Ist, nicht die Produktquelle. Seine früheren Vektoren
 werden nicht als Konformitätsnachweis für PCG32 weitergeführt. Die konkreten Zahlen oben bestimmen keine Waffenwerte,
@@ -682,7 +893,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-17 | Serialisierung von Seq 9007199254740993 und uint64-Maximum | Verlustfreier Loopback als Dezimalstrings; Überlauf/ungültige Schreibweise abgelehnt. |
 | CT-18 | Unbekannte Vertrags-/Replay-/Rulesversion oder Wirevariante | Stabile Versions-/Formatablehnung vor Ausführung; kein stiller Default. |
 | CT-19 | Eingabe-Listen/Bytes nach Snapshot/Schritt verändern | Bereits ausgegebener Vorzustand und Snapshot bleiben gleich. |
-| CT-20 | Gleichwertige Definitionsmengen anders anordnen; oberstes `digest` ändern/entfernen | Identische Hash-Body-Bytes ohne oberstes digest, kein null-/Leerwert-Platzhalter; andere Felder bleiben gebunden. Pfad-/Eventreihenfolge wird nicht weg-sortiert. |
+| CT-20 | Sorted-Definitionslisten aus C1-ORDER anders anordnen; oberstes `digest` ändern/entfernen | Identische Hash-Body-Bytes ohne oberstes digest, kein null-/Leerwert-Platzhalter; andere Felder bleiben gebunden. Ordered-Arrays (auch Pfade/Events/Trigger/Wellen/Slots) nicht weg-sortieren. |
 | CT-21 | Editor-Mission aufnehmen, Quelldateien/Katalog ändern oder entfernen | Replay nur aus geschlossenem Startsnapshot identisch; passende Engineversion vorausgesetzt. |
 | CT-22 | Snapshot/Digest oder Checkpoint manipuliert | Ablehnung bzw. klar benannte Abweichung an der betroffenen Version; kein behaupteter erfolgreicher Replaylauf. |
 | CT-23 | Gewählte PCG32-Form mit den drei Seed-/Streampaaren oben | Initialzustand, Rohwerte und Folgezustände stimmen; Initialisierung/W6-Abbildung eindeutig. Kein Nachweis durch alte LCG-Vektoren. |
@@ -696,7 +907,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-31 | PCG-Save/Load nach Rohschritt 3; Seed/Stream-Grenzen, gerades Inkrement | Exakte Fortsetzung statt Reinitialisierung; ungültige Parameter definiert abgelehnt. |
 | CT-32 | Angriff mit zwei Beiträgen und mehreren Outcomereferenzen serialisieren | Geschlossene Ziel-/Beitrags-/Wurfvarianten, IDs und Reihenfolge erhalten; ein Regelschritt/eine Zusammenfassung, keine doppelte Schadensanwendung. |
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
-| CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
+| CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum; echte PCG-Verwerfungen zusätzlich CT-66 | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
 | CT-36 | TransportTiming und Buchtbereitschaft an einer gewählten Aktivierungsgrenze, Snapshot/Save/Load/Query | Transferhistorie und Ready/From/Destroyed unterscheidbar und verlustfrei erhalten; Load/Query setzt nichts zurück. Nur die ausdrücklich gewählte Regel bestimmt Gleichzug-/Feuerzulässigkeit und passende Cargo-Codes. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
@@ -706,7 +917,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-41 | Vollständiges viewAfter plus PlayerEvents, danach alter Receipt und ClockSample | Client ersetzt Sicht genau am Schnitt; Ereignisse führen keine zweite Regelberechnung aus. Alte Receipts/ClockSamples setzen Version/Sicht nicht zurück. |
 | CT-42 | Entfernte Tags RestoreHealth/HealthRestored/MatchBudget/ExplicitHiddenModel und unbekannte Engineeringjobs; Materialmangel/Werkzeugbedarf; technisches Requestlimit | Alte/unerlaubte Tags vor Wirkung als UnsupportedVariant ablehnen, kein versteckter HP-/Profilfallback. Materialmangel = BudgetExceeded, Werkzeugbedarf = AbilityUnavailable mit RuleRef, kein CargoNotReady. Keine Ressourcen-/RNG-Wirkung. Voller Vorrat allein sperrt Bergung ausdrücklich nicht. |
 
-| CT-43 | Move/Ram mit konkret gewähltem Weg; billigere Alternativroute, Stopp vor dem angefragten Ende, Budget1/Kosten2 | Weg erhalten oder vollständig ablehnen, nie umleiten/abschneiden; kein Eintritt/Wurf bei Ablehnung. Ram-Ende ist Vorgänger bei kostenpflichtigem Impact. |
+| CT-43 | Move/Ram mit konkret gewähltem Weg; billigere Alternativroute, Stopp vor dem angefragten Ende, Budget1/Kosten 2 | Weg erhalten oder vollständig ablehnen, nie umleiten/abschneiden; kein Eintritt/Wurf bei Ablehnung. Ram-Ende ist Vorgänger bei kostenpflichtigem Impact. |
 | CT-44 | Terrainwurf bei Eintritt, automatische Erholung, fehlgeschlagene Gelände-Erholung; mehrere Einheiten erholen | Nur nötige logische Würfe in stabiler Reihenfolge; automatischer Fall ohne Ziehung, Fehlschlag kein zweites D. |
 | CT-45 | Gebäude-/Fahrzeugverlust, Ruin-/Wrack-ID, Entfernen und Save/Load | Unterschiedliche Objekte/Herkunft; dieselbe ID entfernt nicht nochmals bergbar, keine Wiederkehr beim Restore. |
 | CT-46 | BridgeToRiver mit intaktem Goblin, Disabled-U12 samt Ladung und vorhandenen Resten | Umwelt-Ganzverlust ohne gefälschte Slot-X; U12/Ladung bleiben, Reste sinken ohne Ertrag, kein RNG. |
@@ -724,6 +935,19 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-58 | Zustand wechselt während gecachter Vorschau; viele/übergroße Areas-Abfragen, laufende aktive Uhr/KI | Cache nach Sicht/Version/Inhalt/Stufe binden; aktuell geprüfter Schnitt oder StaleQuery, keine erfundenen Zukunftsdaten. Hostlimits definiert ablehnen, kein stilles Kürzen und kein Uhrstopp/zusätzliches Planbudget. |
 | CT-59 | Host pausiert: frischer Submit oder LegalActions/Validate*-Query vs gespeicherter identischer Submit-Retry und Areas | Neue Wirkung/Aktionsquery RequestRefused.MatchPaused ohne Seq-Verbrauch, ursprünglicher Retry liefert exakten Receipt ohne zweite Wirkung; reine Areas weiter erlaubt. Kein Pausezustand in Rules/Regelhash. |
 
+| CT-60 | Axialdistanz/Nachbarn und ausdrücklich odd-r importierte Koordinaten einschließlich row=−1,1,2 sowie I32-Grenzen | Sechs definierte Nachbarn, Distanz symmetrisch; floor bei negativer Zeile. Gültiger Import/Export rundläuft exakt; außerhalb I32 definierter Fehler statt Abschneiden/Wraparound. |
+| CT-61 | Sämtliche C1-GEOM-Vektoren jeweils vorwärts/rückwärts; Blocker nur am Start/Ziel bzw. auf genau einem Rand-/Ecknachbarn | Identische Zwischenfeldmenge; beide Randnachbarn zählen, auch reiner Punktschnitt L=U. Endpunkte allein sperren nicht, A=B ohne Zwischenfelder; keine Float-/Zoomabhängigkeit. |
+| CT-62 | Rationaler C1-GEOM-Vergleich mit einer unabhängigen exakten Polygon-/Segmentprüfung, gemeinsame gültige I32-Translation und weit auseinanderliegende I32-Endpunkte | Unveränderte Berührungsentscheidung bei Translation; keine gerundeten Bruchgrenzen oder 64-Bit-Kreuzproduktüberläufe. Normale Karte/Zielvorprüfung bleibt erforderlich, keine neue Karte durch die Diagnosefixture. |
+| CT-63 | C1-PATH-Gegenfall (0,0)→(−1,2), gleich teure Wege, wechselnde Karten-/Nachbar-Aufzählung; positiver gewichteter Graph mit Stoppfeldern | Vorschlag Kosten 2 mit Indexfolge [1,2], nicht [2,1]; allgemeines Minimum nach (Kosten,Indexfolge). Kein Expandieren eines betretenen Stoppfelds, Start darf heraus. Manueller anderer legaler Weg bleibt unverändert; Budget-/Belegungs-/RNG-Regeln weiterhin CT-43/57. |
+
+| CT-64 | Jedes Seq-Feld gegen C1-ORDER; Sorted-Listen permutieren/doppelte Schlüssel, Ordered-Listen vertauschen; entryCosts.kind/defense.unitTypeId wiederholen | Alle 86 Felder explizit abgedeckt. Sorted-Permutationen gleicher Elemente gleiche kanonische Bytes, doppelte Schlüssel vor Hashen ablehnen. Ordered-Folge erhalten und bei geänderten Elementpositionen verschiedene Bytes; auch Trigger/Wellen/Slots nicht nach ID sortieren. |
+| CT-65 | Gültiges HostStateImage mit C1-CANON-Header; nur äußere stateVersion ändern, inneren Header/data/Startdigest ändern, unbekanntes Format oder nichtkanonische Bytes | Äußerer Headerwiderspruch ohne nutzbare Partie abgelehnt; innere Änderung ändert Hashbody, Hash/Start-/Versionsabgleich erforderlich. Exakt domain+LF+canonicalState, keine Selbstreferenz. Kein Ersatz privater Rules-Schemaprüfung durch Digestgleichheit. |
+| CT-66 | PCG-Rejection-Vektoren 166426116/54 und 1739563282/54 aus frisch initialisiertem Generator | Erstes Wort 3 bzw. 0 verworfen; W6=2 bzw. 5 nach genau zwei Rohziehungen/einem logischen Wurf. Keine neue Seedinitialisierung oder Partie-Speichergrenze innerhalb eines laufenden W6. |
+| CT-67 | C1-CANON-Escape-Skalarfolge, reine UTF-8-Keyordnung, Unionkind an späterer Keyposition; I32/U32-Token 1.0/1e0/-0/+1 | Exakte vorgegebene Encoderbytes, keine Unicode-Normalisierung; Parser erkennt flache Union unabhängig von Keyposition. Nichtganzzahlige/unkanonische Zahlformen ablehnen, kein Cast. Testfixture erzeugt kein neues Freitext-Snapshotfeld. |
+| CT-68 | Künstlicher Body {} und drei Domänen; BOM/CRLF/zweites LF/Abschlussumbruch gezielt hinzufügen | Exakte drei C1-CANON-SHA256-Werte nur für definierte Präfixbytes. Abweichende Bytes andere Digests; {} ist weiterhin kein gültiger Start-/State-/View-Datensatz. Neuberechnete Digests sind kein Authentizitätsnachweis. |
+| CT-69 | EntryCost.Cost.value=0 in Content/Start, außerdem1 und gewählte positive Werte | 0 liefert InvalidValue am Feldpfad und keine Teilpartie/RNG-Wirkung; weder Aufrunden noch Impassable-Fallback. Gültige positive Kosten erfüllen weiterhin Budget-/Stoppregeln. |
+| CT-70 | RuntimeSave und record mit unterschiedlichem matchId/start/rngStart, fehlendem Checkpoint0 oder streamId≥2^63 | Inkonsistente Gesamtdaten vor Veröffentlichung ablehnen; Startdigest bindet RngStart ausdrücklich nicht, verpflichtender Checkpoint0/Startvalidierung bleiben nötig. Großes U64 ist kein erlaubter Stream und wird nicht gekürzt. |
+
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
@@ -736,7 +960,7 @@ FR-01…03 sind ausdrücklich gewählt; die neuen CT-/FT-Fälle folgen diesem So
 | FT-03 | DP-06 | Gegnerfeuer-D überspringt genau nächste eigene Aktivierung; zweites D zerstört; Gelände-Erholung1/2 bleibt,3…6 aktiv. |
 | FT-04 | DP-08/OBJ | Gegenüberstellung CT-53: Kern fällt, beide Seiten behalten Truppe → Core Angreifersieg, CoreAndDefenders läuft weiter. Bei gleichzeitigem eigenem Totalverlust priorisieren beide Kernziele Verteidiger; Elimination beidseitig leer: Draw. |
 | FT-05 | DP-02/MOV | Alle Kosten-/D-Zeilen, Straßenoverlay und Wasserzugang; stationäres Landobjekt darf platziert werden trotz NoMove. |
-| FT-06 | DP-05/MOV | Gleich teure Wege frei wählen, eigene Einheiten kein Durchzug; M1/Kosten2 abweisen; erstes Stoppfeld muss Wegende sein. |
+| FT-06 | DP-05/MOV | Gleich teure Wege frei wählen, eigene Einheiten kein Durchzug; M1/Kosten 2 abweisen; erstes Stoppfeld muss Wegende sein. |
 | FT-07 | DP-05/12 | Supercover richtungssymmetrisch und Kantenkontakt; Start/Ziel nicht blockierend; Gebäude/Ruine blockiert, Wrack nicht. |
 | FT-08 | B-22/DP-04 | A2/D3 klasse1:2;1:1/W6=5 X; effektives D aus gewählter Gelände-/Objektdeckung, kein Alt-Tabellenfehler. |
 | FT-09 | DP-08/12 | Explosion/Notausstieg/Einsturz/Missionskette vollständig vor Ziel/Limit; Schützentod unterbricht nicht. |
@@ -783,7 +1007,8 @@ Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregel
 1. Feld-/Uniongraph, Primitive/Option/Fact/Tags, tatsächliche Operationseingänge und vollständige Ergebnisformen;
    U07-Rechte/Zielbindung, Carrier-/Engineeringverbrauch und Starts/Cargo/Wave-IDs; insbesondere Disabling statt
    Vehicle-Tag, Building-Kategorie und geordnete Combat-Erholung samt Fahrzeug-Reparaturausnahme.
-2. Axial-/Import-/Supercover-/Grenzfälle, Nachbar-/Würfel-/Erholungsordnung, strikt gewählte Wege/Stopps/Ram-Impact;
+2. Exakter Axial-/Import-/Supercover-Kandidat C1-GEOM und einzige automatische Gleichstandsregel C1-PATH mit
+   CT-60…63; Nachbar-/Würfel-/Erholungsordnung, strikt gewählte Wege/Stopps/Ram-Impact;
    keine verdeckte neue Regel durch Gleichstand/Ausführung.
 3. Gesamte direkte Wirkung → Ladungs-/Umwelt-/Reste-Folgen → Once-Kette → Ziel → aktives Limit;
    Start und Aktivierungsbeginn inklusive Wellen/Erholung ohne Refire, vorzeitigen Sieg oder Zusatz-Eintritt.
@@ -798,13 +1023,16 @@ Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregel
 
 ### Arbeitsteilung und Freigabegrenze
 
-Codex konsolidiert nur die drei Vertragsdokumente; Claude kann parallel **lesend** den neuen PR unabhängig prüfen.
-Die SPEC-Sollnachführung ist in [SPEC-H / Issue #37](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/37)
-getrennt beauftragt: Claude bearbeitet dort genannte Dateien unter docs/spec/ mit Einzelbelegen und expliziten
-Ist-/Soll-Differenzen (H1/H2/H3). Keine Änderungen an Contracts/decisions/Ownership.
-Um neue doppelte Regelquellen zu vermeiden, müssen SPEC und diese Ableitung vor Baselinefreigabe zusammenpassen.
-Issue #37 nennt Eigentümer, genaue Dateien und Abnahme; Codex reviewt die SPEC-Nachträge. Keine eigenmächtige
-Feature-/Implementierungsfreigabe und keine parallelen Änderungen im fremden Schreibbereich.
+Codex konsolidiert den beauftragten Vertragsentwurf; dieser Nachtrag ändert nur contracts.md und contract-baseline.md.
+SPEC-H / Issue #37 ist mit PR #38…40 integriert und nachgeprüft. [Claude-Review zu PR #41](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/41#issuecomment-7589182154)
+bestätigt FR-01…03 fachlich ohne Blocker, ausdrücklich keine technische Gesamtabnahme.
+[Teilreview C1-REV-A / Issue #42](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/42#issuecomment-7591648614)
+ist auf Basis 4c1a92a durchgeführt: PCG/W6 bestätigt, B1/B2 (Arrayordnung/Schlüssel) und H1 (Hashbody/Versionsbindung)
+als technische Lücken hier nachgeführt; ergänzende P3 zu Bytes/Vektoren/Stream-/Savegrenzen übernommen.
+Claudes [Geometrie-/Pfadreview auf f1e1ff1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/43#issuecomment-7591649224)
+hat keinen Blocker; Cost.value=0 jetzt explizit abgelehnt. Neues Delta unabhängig nachprüfen, keine Selbstabnahme.
+Feld-/Operations-/Schritt-/Session-/Save-/Deadline-/Query-/Budgetprüfung ist damit nicht erledigt.
+Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
 FR-01…03 sind entschieden. Danach C1-OPEN-08 nacharbeiten, SPEC abgleichen und geprüften Commit/Umfang/ContractVersion
 als Baseline ausdrücklich freigeben.

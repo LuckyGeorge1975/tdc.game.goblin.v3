@@ -1,9 +1,11 @@
-# Verträge (CONTRACT-1 · Entwurf v8)
+# Verträge (CONTRACT-1 · Entwurf v9)
 
-Stand: 2026-12-10. **C1-DRAFT-8 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
+Stand: 2026-12-10. **C1-DRAFT-9 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `7681cb39f6bb0a9e3e2fed69b783747772c71a77`. Vorgänger [PR #36](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/36) ist integriert.
+@ `4c1a92a6e616a4f847e91f114cd31b2e6d6a2e21`. C1-DRAFT-8/[PR #41](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/41)
+und SPEC-H/PR #38…40 sind integriert. Der Nachtrag konkretisiert technische Geometrie/Pfadordnung,
+feldspezifische Arrayordnung sowie kanonische Bytes und Hashbindung nach unabhängigem Review #42.
 [decisions.md](decisions.md) benennt Beschluss und Beleg; der [Baseline-Kandidat](contract-baseline.md)
 führt DP-01…12, MOV/OBJ/TER-REST, erste Spieltestpreise und KI-Phasenbudgets zusammen.
 
@@ -18,7 +20,7 @@ weiterhin unabhängiges C1-OPEN-08-Review. Keine neue Fachfreigabeschleife für 
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (C1-DRAFT-8) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
+| Entwurf (C1-DRAFT-9) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsabgleich und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und jeweils freigegebene Implementierungspakete |
 | Konformität nachgewiesen | echte Implementierungen und Fakes erfüllen die vereinbarten Vertragstests | weitere freigegebene Konsumenten-/Integrationspakete |
 
@@ -227,7 +229,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-59 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-70 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 ## 6. Uhr und Hostreihenfolge
 
@@ -304,8 +306,8 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 | Thema | Konkreter Rest vor Freeze |
 |---|---|
 | FR-01…03 | fachlich beantwortet; Disabling-/Recovery-/Areas-Ableitung und Hostpause-Abgrenzung technisch prüfen, Belege im Kandidaten §8 |
-| Spezifikation | Claude gleicht die gewählten Soll-Regeln gegen die bisherigen Ist-SPEC ab, ohne Quellenstatus umzudeuten |
-| C1-OPEN-08 | unabhängiges Review aller migrierten Felder, Operationsformen, Reihenfolgen, Parser/Wire/PCG/Session/Save/Query; konkrete Schwerpunkte im Kandidaten |
+| Spezifikation | SPEC-H/#37 mit PR #38…40 integriert und nachgeprüft; Quellenstatus unverändert, technischer Konsistenzabgleich weiter erforderlich |
+| C1-OPEN-08 | C1-GEOM/PATH auf f1e1ff1 ohne Blocker geprüft; Teilreview #42 meldet Array-/Hashlücken, hier nachgeführt und erneut zu prüfen; übrige Felder/Operationen/Grenzen weiter offen |
 | Versionen | eindeutiger geprüfter Commit, ContractVersion und Content-/Replay-/Rulesversionen samt Matrix vor Freigabe |
 | Nachweise | CT/FT noch nicht ausgeführt; Browser/WASM/Abbruch/Modellressourcen, Preisbalance und Rechner-/Agentenwechsel unbewiesen |
 
@@ -315,11 +317,11 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…59 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…70 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
-## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-8)
+## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-9)
 
 Einziger Feldkatalog dieses Entwurfs für IF-01…08/11; Skizzen ordnen sich ihm unter.
 Keine generischen object-/JSON-Payloads, kein paralleles Fire und kein Fahrzeug-HP-/MatchBudget-/HiddenModel-Ausweichpfad.
@@ -334,11 +336,13 @@ Records nennen sämtliche Felder. Unionobjekte werden flach als `{"kind":"Case",
 die hier benannten Case-Schreibweisen sind exakt. Unbekannte Felder, Tags und Enumwerte werden abgelehnt,
 nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. Generische Konstruktionen:
 
-- `Seq<T>`: geordnete Liste; `Option<T>`: None oder Some(value:T), niemals implizites JSON-null.
+- `Seq<T>`: Liste mit expliziter feldspezifischer Ordered-/Sorted-Semantik aus C1-ORDER unten;
+  keine implizite Mengendeutung. `Option<T>`: None oder Some(value:T), niemals implizites JSON-null.
 - `Fact<T>`: Known(value:T), Unknown oder NotApplicable. Unknown ist kein 0-/Leerwert.
   Das ist eine Darstellungsform, keine Freigabe neuer VIS-Regeln. Im offenen Anfangsprofil sind anwendbare
   freigegebene Fakten Known; echte RNG-/Hostdaten sind unabhängig davon nie PlayerView.
-- Primitive: Bool, String, I32/U32 und I64/U64. I32/U32 sind exakte JSON-Zahlen im jeweiligen Bereich;
+- Primitive: Bool, String, I32/U32 und I64/U64. I32/U32 sind JSON-Ganzzahltoken im jeweiligen Bereich;
+  Dezimalpunkt/Exponent, Pluszeichen, führende Nullen und -0 werden abgelehnt, nicht normalisiert.
   I64/U64 sind verlustfreie kanonische Dezimalstrings ohne führende Nullen/Pluszeichen/Minusnull.
   IdText folgt dem ID-Muster aus dem Baseline-Kandidaten; Uuid ist nichtleer, Hex64 sind 64 kleine Hexziffern.
   Bytes ist kanonisches Base64 **nur an ausdrücklich hostinternen Grenzen**.
@@ -640,12 +644,130 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
 }
 ```
 
+### Sammlungsordnung und Eindeutigkeit (C1-ORDER)
+
+Jedes der **86 Seq-Felder** des Katalogs ist hier erfasst, auch hinter Fact.Known.
+Ordered erhält die Eingabefolge unverändert; eine andere Permutation bleibt ein anderer kanonischer Wert,
+selbst wenn eine einzelne reine Bedingung zufällig dasselbe Ergebnis hat. Sorted(key) normalisiert nur die
+äußere Liste nach dem ausdrücklich benannten Schlüssel; innere Arrays folgen ihren eigenen Tabellenzeilen.
+Eingangsreihenfolge einer Sorted-Liste ist beliebig, doppelte Schlüssel werden **vor** Normalisierung/Hashen
+abgelehnt, niemals entfernt oder durch den letzten Wert ersetzt. Es gibt keine heuristische Sortierung nach
+vorhandenem id-Feld und keine pauschale Mengendeutung eines Seq-Typs.
+
+Schlüsselteile werden lexikographisch verglichen: Zahlen nach ihrem ganzzahligen Wert (auch U64-Dezimalstrings),
+IDs und Enum-Tags nach **vorzeichenlosen UTF-8-Bytes**, nicht nach sprachabhängiger Ordnung oder UTF-16-Code-Units.
+Zusammengesetzte Schlüssel nutzen die angegebene Reihenfolge, z. B. (r,q). Gleiche Schlüssel sind unzulässig,
+auch wenn der übrige Datensatz gleich ist. Bei Ordered gelten die in der Zeile und den fachlichen Invarianten
+genannten Eindeutigkeiten; keine Sortierung zur angeblichen Reparatur. Ein neu hinzugefügtes Seq-Feld benötigt
+vor Baselinefreigabe ebenfalls eine explizite Zeile. Diagnose-/Hostlisten werden dadurch nicht zu Replayeingängen.
+
+| Feld | Modus | Schlüssel-/Folgenbedeutung und Eindeutigkeit |
+|---|---|---|
+| SystemDefinition.components | Ordered | Definitionspriorität; eindeutige id |
+| UnitDefinition.weapons | Ordered | Fähigkeitsreihenfolge; eindeutige id |
+| TerrainDefinition.entryCosts | Sorted(kind) | genau ein Eintrag je MovementKind |
+| TerrainDefinition.defense | Sorted(unitTypeId) | genau ein Eintrag je UnitTypeId |
+| CargoDefinition.allowedTypes | Sorted(value) | eindeutige UnitTypeId |
+| ReinforcementWave.units | Ordered | Wellen-/Kandidatenpriorität; eindeutige unit.id |
+| MissionTrigger.conditions | Ordered | deklarierte Bedingungsfolge; keine implizite Sortierung |
+| MissionTrigger.actions | Ordered | Ausführungsfolge; keine implizite Sortierung |
+| MissionDefinition.seats | Sorted(id) | eindeutige SeatId; startingSeat bleibt explizit |
+| MissionDefinition.cells | Sorted(hex.r,hex.q) | eindeutige Hexkoordinate |
+| MissionDefinition.initialUnits | Sorted(id) | eindeutige UnitId |
+| MissionDefinition.waves | Ordered | Missionspriorität; eindeutige id |
+| MissionDefinition.triggers | Ordered | Once-Auswertungspriorität; eindeutige id |
+| MissionDefinition.forceBudgets | Sorted(seatId) | höchstens ein Budget je SeatId |
+| RuleProfile.rules | Sorted(id) | eine Version je RuleId; gleiche id auch mit anderer version unzulässig |
+| RuleProfile.phaseOrder | Ordered | genau Movement,Fire,Gev in dieser Reihenfolge |
+| RuleProfile.commandKinds | Sorted(value) | eindeutige CommandKind-Tags |
+| StartSnapshot.unitDefinitions | Sorted(id) | eindeutige UnitTypeId |
+| StartSnapshot.weapons | Sorted(id) | eindeutige WeaponTypeId |
+| StartSnapshot.systems | Sorted(id) | eindeutige SystemTypeId |
+| StartSnapshot.terrain | Sorted(id) | eindeutige TerrainId |
+| Consequence.effectIds | Ordered | ursächliche Effektfolge; eindeutige EffectId je Liste |
+| AttackOutcome.consequences | Ordered | Reihenfolge der Folgeverarbeitung |
+| AttackOutcome.finalEffects | Ordered | tatsächliche Effektfolge; eindeutige EffectId je Liste |
+| AttackResolution.contributions | Ordered | Befehlsbeitragsfolge unverändert |
+| AttackResolution.groups | Ordered | stabile Wurfgruppenfolge; eindeutige id |
+| AttackResolution.outcomes | Ordered | stabile Empfänger-/Auswertungsfolge |
+| RuleStep.events | Ordered | tatsächliche Ereignisfolge |
+| UnitView.weaponUse | Sorted(abilityId) | bei Fact.Known; höchstens ein Stand je AbilityId |
+| UnitView.movementUse | Sorted(stage) | bei Fact.Known; höchstens ein Stand je MovementStage |
+| PlayerView.cells | Sorted(hex.r,hex.q) | eindeutige Hexkoordinate |
+| PlayerView.units | Sorted(id) | eindeutige UnitId |
+| PlayerView.wrecks | Sorted(id) | eindeutige WreckId |
+| PlayerView.waves | Ordered | Missionswellenpriorität erhalten; eindeutige id |
+| PlayerView.ruins | Sorted(id) | eindeutige RuinId |
+| PublicAttack.outcomes | Ordered | bei Fact.Known; öffentliche Empfängerfolge |
+| ViewUpdate.events | Ordered | öffentliche Ereignisfolge |
+| Snapshot.sessionStatus | Sorted(seatId) | höchstens ein Status je SeatId |
+| LegalActionsResult.actions | Ordered | ausgegebene Angebotsfolge; keine Befehlsumsortierung |
+| ValidationIssue.path | Ordered | Pfadsegmente vom Wurzelobjekt zum Feld |
+| MatchRecord.entries | Ordered | Commitfolge; aufsteigende lückenlose Regelschrittversionen |
+| MatchRecord.checkpoints | Sorted(stateVersion) | genau ein Checkpoint je erforderlicher Version |
+| SeatReceiptLog.receipts | Sorted(request.clientSeq) | genau ein Originalreceipt je ClientSeq dieses Sitzes |
+| RuntimeSave.receiptLogs | Sorted(seatId) | höchstens ein Log je SeatId |
+| RuntimeSave.aiBudgets | Sorted(seatId) | höchstens ein aktueller Phasenrest je KI-Sitz |
+| RuntimeSave.aiAllowances | Sorted(profileId) | genau eine gebundene Allowance je ProfileId |
+| RuntimeSave.agents | Sorted(seatId) | höchstens eine Agentenbindung je SeatId |
+| HostCapabilities.features | Sorted(value) | eindeutige Feature-Tags |
+| HostCapabilities.modelFormats | Sorted(value) | eindeutige IdText |
+| HostCapabilities.modelInputSchemas | Sorted(value) | eindeutige VersionId |
+| CapabilityFailure.missingFeatures | Sorted(value) | eindeutige Feature-Tags |
+| AgentPlan.commands | Ordered | beabsichtigte Befehlsfolge |
+| SimulationStep.events | Ordered | hypothetische Ereignisfolge |
+| AttackPreview.targets | Ordered | stabile hypothetische Empfängerfolge ohne echten Wurf |
+| WaveView.units | Ordered | bei Fact.Known; Reihenfolge der ReinforcementWave.units |
+| ProjectedStep.events | Ordered | gefilterte Ereignisfolge des Schritts |
+| UnitStatsView.abilities | Ordered | Reihenfolge der UnitDefinition.weapons |
+| UnitStatsView.components | Ordered | Reihenfolge der SystemDefinition.components |
+| WaveUnit.entryCandidates | Ordered | Feldpriorität, nicht nach Koordinate sortieren |
+| RuntimeStatus.agents | Sorted(seatId) | höchstens ein zulässiger Status je SeatId |
+| PathPreview.path | Ordered | gewählter/vorgeschlagener Weg |
+| PathPreview.risks | Ordered | Risiken in Wegreihenfolge |
+| TerrainRiskPreview.disablingFaces | Sorted(value) | eindeutige W6-Seiten 1…6 |
+| GoalProgress.troops | Sorted(seatId) | genau ein Truppstand je Missionssitz |
+| MovementBudget.ByTreads.bands | Ordered | Definitionsfolge; eindeutige, nicht überlappende Intervalle |
+| UnitCondition.System.modules | Sorted(id) | eindeutige ComponentId; Priorität aus Definition, nicht dieser Zustandsliste |
+| Command.Move.path | Ordered | Befehlsweg, Bestandteil des Requestvergleichs |
+| Command.Attack.contributions | Ordered | Beitragsfolge, Bestandteil des Requestvergleichs |
+| Command.Ram.path | Ordered | Weg einschließlich kostenpflichtigem Impact |
+| GameEvent.UnitMoved.path | Ordered | tatsächlich ausgeführter Weg |
+| GameEvent.WaveEntered.units | Ordered | Eintrittsfolge gemäß ReinforcementWave.units |
+| GameEvent.RamResolved.effectIds | Ordered | tatsächliche Effektfolge; eindeutige EffectId je Liste |
+| GameEvent.RamResolved.path | Ordered | Rammweg einschließlich Impact |
+| Query.ValidateAttack.contributions | Ordered | konkret zu prüfende Beitragsfolge |
+| Query.ValidateMove.path | Ordered | konkret zu prüfender Weg |
+| Query.ValidateRam.path | Ordered | konkret zu prüfender Rammweg |
+| StartResult.StartRejected.issues | Ordered | ausgegebene Diagnosereihenfolge |
+| ContentResult.Invalid.issues | Ordered | ausgegebene Diagnosereihenfolge |
+| ReplayResult.Rejected.issues | Ordered | ausgegebene Diagnosereihenfolge |
+| SimulationCreateResult.Rejected.issues | Ordered | ausgegebene Diagnosereihenfolge |
+| ToolRequirement.AtLeast.eligible | Sorted(value) | eindeutige ComponentId |
+| WeaponDelivery.HexMissile.bands | Ordered | definierte Zonenfolge, hier Zentrum vor Nachbarn; eindeutige distance |
+| GoalDefinition.Elimination.seats | Sorted(value) | genau die beiden verschiedenen Missionssitze |
+| AreaResult.Movement.cells | Sorted(hex.r,hex.q) | ein Vorschlag je eindeutigem Zielhex |
+| AreaResult.WeaponRange.cells | Sorted(r,q) | eindeutige Hexkoordinate |
+| AreaResult.LineOfSight.cells | Sorted(r,q) | eindeutige Hexkoordinate |
+
+Doppelte Objektfelder sind ein Formatfehler. Doppelte Sortierschlüssel sind semantische Validierungsfehler
+am konkreten Collection-/Elementpfad (InvalidValue; bei tatsächlichen doppelten IDs DuplicateId, bei ungültigen
+Kartenfeldern InvalidMap). Die bestehenden Regeln versprechen keine Priorität bei mehreren Fehlern.
+Syntaktisch ungültige öffentliche Frames werden vor Submitaufnahme ohne autorisierte Seq verworfen.
+Fachlich abgelehnte syntaktisch gültige Commands behalten dagegen ihre bestehende Rejected-/Receipt-/Seq-Semantik.
+Ein ungültiger Content-/Startsnapshot liefert Invalid/StartRejected mit ValidationIssue statt einer Teilpartie.
+
 ### Verbindungs- und Konsistenzbedingungen des Kandidaten
 
 **Definition und Instanz:** UnitDefinition.category klassifiziert Vehicle/Infantry/System/Building unabhängig von
 MovementKind. TerrainAccess bestimmt grundsätzliche Land-/Wasserzulassung auch bei NoMove; NoMove verbietet
 Bewegung, nicht Aufstellung/Transport auf zulässigem Land. Skimmer bezeichnet Kostenmodus, GEV ist ein separates
 Recht/Budget. U14 bleibt Land, U15 amphibisch, Systemplattformen Land.
+EntryCost.Cost.value ist trotz U32-Typ **mindestens 1**. Content.Load und Rules.ValidateStart/CreateMatch
+lehnen 0 als InvalidValue am betroffenen entryCosts-/cost.value-Pfad ab, bevor eine Partie/RNG-Wirkung entsteht;
+kein Normalisieren auf 1 oder Impassable. Kostenfreie Übergänge sind im gewählten Profil nicht vorgesehen.
+Alle Seq-Felder folgen C1-ORDER; Sorted-Schlüssel sind eindeutig, Ordered-Prioritäten bleiben erhalten.
+
 SystemDefinition.components ist eine semantisch geordnete Liste (Waffen-/Werkzeug-/Buchtslots); nicht nach ID
 umordnen, denn DP-12 nutzt Definitionspriorität. Jeder WeaponSlot verweist auf genau eine eigene AbilityId.
 Keine duplizierten Waffenrechte durch Definition und Slot. Intakt/unbereit/Spent/Destroyed getrennt;
@@ -702,6 +824,16 @@ UnitDefinition.setupCost ist stets vorhanden: PerUnit oder PerInitialSquad nur f
 ForceBudget.maximum ist eine ganzzahlige Obergrenze; fehlender Eintrag eines Sitzes bedeutet NoBudget für ihn.
 Alle Anfangs-/Wellen-/Cargo-IDs einmal zählen, keine Rabatte nach späteren Verlusten.
 Grund-D/Preise/Bezüge fehlen: definierter Startfehler, niemals 0/1 einsetzen. NoBudget hebt Definitionsvalidität nicht auf.
+
+**Koordinaten und Gleichstände:** Hex bleibt axial (q,r) aus I32. Der exakte technische Kandidat
+[C1-GEOM](contract-baseline.md#exakte-koordinaten-und-supercover-geometrie-c1-geom) definiert Nachbarn/Distanz,
+ausdrücklichen odd-r-Import mit mathematischem floor und rationale geschlossene Hex-/Segmentberührung.
+Start/Ziel sind keine Zwischenblocker; auch reine Eckberührung und beide Kantenfelder zählen, keine Float-Epsilon.
+[C1-PATH](contract-baseline.md#eindeutiger-automatischer-wegvorschlag-c1-path) definiert als einzige Vorschlagsordnung
+minimalen Eintrittspreis, dann lexikographisch kleinste Folge fester Nachbarindizes. Keine alternative
+Warteschlangenordnung nach Zielkoordinaten als versteckte Gleichstandsregel. Fachliche freie Pfadwahl, Kosten,
+Stopps und konkrete Aktionsvorprüfung bleiben unverändert. CT-60…63 sind technische Prüffallspezifikationen;
+kein ausgeführter produktiver Geometrie-/WASM-Nachweis und keine neue fachliche Baselinefreigabe.
 
 **Weg und Vorschau:** Command.Move.path enthält nur tatsächlich zu betretende Nachbarfelder, ohne Startfeld,
 nichtleer. Ram.path enthält zusätzlich als letztes Feld das deklarierte Zielhex/den kostenpflichtigen Impact;
@@ -768,12 +900,23 @@ Offenes Profil hebt LoS nicht auf; Session/Agent/Query enthalten nie echten RNG/
 
 **Save/Replay und Reihenfolge:** StartSnapshot ist selbsttragend, alle Definitionen inklusive gewählter Preise und
 System-Slotordnung enthalten. VersionSet-Duplikate müssen gleich sein.
-HostStateImage.canonicalState enthält sämtlichen aktuellen Regelzustand: RNG-State/Inkrement, Rechte, U07-Zielbindung,
+HostStateImage.canonicalState ist der kanonische UTF-8-JSON-Umschlag goblin.rules-state.v1 aus
+[C1-CANON](contract-baseline.md#kanonische-bytes-und-hashbindung-c1-canon), mit genau format, engineVersion,
+rulesVersion, stateVersion, startDigest und data. Versionen müssen den äußeren Image-/Startfeldern entsprechen;
+startDigest bindet den geprüften StartSnapshot. stateHash=SHA256(UTF8(goblin.state.v1) + LF + canonicalState).
+Header und vollständige Rules-private data liegen innerhalb der gehashten Bytes; stateHash selbst nicht.
+Deserialize prüft Kanonform, Format, Hash, alle Gleichheiten und das zur Engine-/Rulesversion geschlossene
+private Schema vor Created; keine generischen Ersatzbytes. data enthält sämtlichen aktuellen Regelzustand:
+RNG-State/Inkrement, Rechte, U07-Zielbindung,
 Ein-/Ausstiegs- und Carrierhistorie, Readiness, ursachenbezogene Erholung, Wellenversuche/Freigaben,
 Once-Fired, aktuelle Zellen/Straßen/Reste und Herkunft/Entfernung. Kein Wiedereintritt versunkener Reste.
 RngState beschreibt diese interne RNG-Form, keine zweite unabhängige Kopie im HostStateImage.
 RuntimeSave umfasst konsistent Start/State/Record/Receipts/Uhr/KI-Reste an demselben seriellen Schnitt.
-RngStart entspricht MatchRecord.rngStart, ersetzt niemals laufenden Generatorstand.
+RuntimeSave.matchId=record.matchId, start=record.start einschließlich Digest/aller normalisierten Felder,
+rngStart=record.rngStart in allen fünf Feldern. Versions- und aktueller Record-/Checkpointstand müssen ebenfalls
+passen. Checkpoint0 ist verpflichtend und bindet RngStart, das außerhalb des Startdigests liegt.
+RngStart.streamId≤9223372036854775807 trotz U64-Wiretyp; größere Werte InvalidValue, kein Abschneiden.
+Keine dieser Startdaten ersetzt den laufenden Generatorstand.
 
 RuntimeClockSave bindet aktuelles Aktivierungstoken und (bei NoClock None) Restzeit; kein Konto je Sitz.
 AiPhaseBudgetSave bindet Sitz=Aktivierungsbesitzer, Phase und Profil, allowance und remaining;
