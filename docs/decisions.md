@@ -153,7 +153,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
-| V-30 | CONTRACT-1 C1-DRAFT-7: vollständiger migrierter Feld-/Variantenkatalog, ausgewählte DP/Restpakete, konkrete FR-01…03, CT-01…52/FT-01…24 | [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), [Kandidat](contract-baseline.md). Fachentscheidungen B-27…44; unabhängiges C1-OPEN-08/benannte ContractVersion fehlen. Keine produktive API-Baseline. |
+| V-30 | CONTRACT-1 C1-DRAFT-7: vollständiger migrierter Feld-/Variantenkatalog, ausgewählte DP/Restpakete, konkrete FR-01…03, CT-01…53/FT-01…24 | [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), [Kandidat](contract-baseline.md). Fachentscheidungen B-27…44; unabhängiges C1-OPEN-08/benannte ContractVersion fehlen. Keine produktive API-Baseline. |
 | V-31 | Historische Erstprofil-A-Vorlage mit fünf Typen | Nicht als Pflichtumfang gewählt. [Archivstand](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/7c8460cd58982bcb56f1437a8d18b394c9b4d964/docs/contract-baseline.md#konkrete-auswahlvorlage-erstprofil-a); gewählte Vollausarbeitung B-26…44 ersetzt heutige Fünf-Typen-Grenze. |
 
 ## 3. Offene Entscheidungen

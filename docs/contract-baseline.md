@@ -224,7 +224,6 @@ Kein neues Budget bei Resume:
   "policy": {
     "kind": "PerActivation",
     "allowance": "120000",
-    "timeoutAction": "EndActivation",
     "disconnect": "KeepClockRunning"
   },
   "activation": {
@@ -555,7 +554,9 @@ ThinkSlice kooperativ, kein hartes Unterbrechbarkeitsversprechen. Eigene Suchzei
 Neuzuteilung bei Neuplanung/Resume. RuntimeSave enthält AiPhaseBudgetSave, gebundene AiPhaseAllowance-Werte und SeatAgentBinding mit vollständigem
 AgentProfile/ModelRef. Auf anderem Rechner dieselben Profile/Modelle erneut prüfen, kein stiller Ersatz;
 Befehlsreplay benötigt dagegen kein KI-Modell als Regelinput.
-Timeout nur TimeExpired mit aktuellem TurnToken, EndActivation. Keine MatchBudget-/Forfeit-/EndPhase-Timeoutvariante.
+Timeout nur TimeExpired mit aktuellem TurnToken, feste Folge EndActivation bei PerActivation.
+Kein wählbares timeoutAction-Feld/TimeoutAction-Enum; unbekannte zusätzliche Felder vor Ausführung als
+InvalidFrame ablehnen. Keine MatchBudget-/Forfeit-/EndPhase-Timeoutvariante oder vorsorgliche alternative Policy.
 Pause/ClockSample/RuntimeStatus ändern keine Regelversion oder Replayfolge; TimeExpired dagegen schon.
 Die genauen Wirksamkeits-/Restore-Schnitte sind Teil C1-OPEN-08, reale Implementierung/Nachweise folgen getrennt.
 
@@ -620,6 +621,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-50 | Save bei NoClock-Pause oder laufender KI, kurz vor Deadline, Wiederaufnahme anderer Prozess | Konsistenter Runtime-Schnitt, Deadline vor Pause; Restore pausiert mit gleichem Rest und frischer monotoner Bezugszeit erst bei Freigabe. Kein altes Writercommit. |
 | CT-51 | UnitDefinition.setupCost für alle 26, U04/U15 S1…3, Wellen/Cargo und fehlender Preis | Ganzzahlige Standardkosten, UnitId genau einmal inklusive aller Reserven; kein fehlender Preis0/1, keine Verlusterstattung oder erfundener Rabatt. |
 | CT-52 | U07 angenommener NE auf normales Ziel, zweiter Einzelschuss desselben Ziels, zwei getrennte Tread-Angriffe; Cargo-Transfer nach Restore | Normale Zielbindung bleibt, Tread-Ausnahme getrennt; Waffen-/Trägertransferrechte exakt erhalten, nicht aus fehlendem Viewfeld neu freigeben. |
+| CT-53 | Zwei Startfixtures mit identischen Missions-/Einheiten-/Gelände-/Limit-/RNG-Daten; nur GoalDefinition.kind unterscheidet Core von CoreAndDefenders. Tags serialisieren/deserialisieren; dieselbe Befehlsfolge zerstört den markierten Kern, beide Seiten behalten mindestens eine Truppe, kein Limitablauf oder zieländerndes Ereignis. | Roundtrip erhält beide unterschiedlichen Tags trotz identischer Definitionsfelder. Nach vollständigem Schritt: Core meldet Angreifersieg, CoreAndDefenders bleibt Running. Einheitliche Behandlung beider Tags bzw. Zusammenfallen beim Decoder ist ein Fehler; fachlicher Gegenfall zu FT-04, keine neue Zielregel. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -631,7 +633,7 @@ FR-01/02/03 bleiben bis Auswahl bedingt. Quellenzahlen ersetzen keinen tatsächl
 | FT-01 | DP-08 | Beide Sitze Movement→Fire→Gev, freiwillig mit Restaktionen beenden; volle Runde nach beiden, eigene Aktivierung getrennt. |
 | FT-02 | MOV-REST | U02/U12 3+2, U10/U11 4+3; U26 Skimmer2 ohne GEV; eine ganze Bewegung je zulässiger Phase. |
 | FT-03 | DP-06 | Gegnerfeuer-D überspringt genau nächste eigene Aktivierung; zweites D zerstört; Gelände-Erholung1/2 bleibt,3…6 aktiv. |
-| FT-04 | DP-08/OBJ | Core und CoreAndDefenders mit eigenem Verlust gleichzeitig priorisieren Verteidiger; Elimination beidseitig leer: Draw. |
+| FT-04 | DP-08/OBJ | Gegenüberstellung CT-53: Kern fällt, beide Seiten behalten Truppe → Core Angreifersieg, CoreAndDefenders läuft weiter. Bei gleichzeitigem eigenem Totalverlust priorisieren beide Kernziele Verteidiger; Elimination beidseitig leer: Draw. |
 | FT-05 | DP-02/MOV | Alle Kosten-/D-Zeilen, Straßenoverlay und Wasserzugang; stationäres Landobjekt darf platziert werden trotz NoMove. |
 | FT-06 | DP-05/MOV | Gleich teure Wege frei wählen, eigene Einheiten kein Durchzug; M1/Kosten2 abweisen; erstes Stoppfeld muss Wegende sein. |
 | FT-07 | DP-05/12 | Supercover richtungssymmetrisch und Kantenkontakt; Start/Ziel nicht blockierend; Gebäude/Ruine blockiert, Wrack nicht. |

@@ -223,14 +223,16 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-52 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-53 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 ## 6. Uhr und Hostreihenfolge
 
 Runtime misst mit injizierbarer monotoner Hostuhr, Rules verarbeitet nur deterministische Systemursachen.
 Gewählt: NoClock als Standalone-Standard oder PerActivation über alle drei Phasen, voreingestellt120 s, vor Partie
 änderbar, beide Sitze gleich. Kein MatchBudget, kein Phasenreset/Übertrag.
-Timeout EndActivation mit normalen Abschluss-/Ziel-/Limitpfaden; keine erzwungene Aktion/Forfeit.
+PerActivation hat die feste Timeoutfolge EndActivation, kein wählbares timeoutAction-Feld oder Ein-Wert-Enum.
+Normale Abschluss-/Ziel-/Limitpfade gelten; keine erzwungene Aktion/Forfeit. Andere Timeoutfolgen brauchen eine
+neue ausdrückliche Fach-/Baselineentscheidung, keinen vorsorglichen Erweiterungspunkt.
 Disconnect läuft weiter. Am seriellen Annahmepunkt now≥deadline zuerst Timeout; davor angenommene Befehle
 vollständig, keine Clientzeitstempel. TurnToken bindet die eigene Aktivierung und verhindert verspätete Timeouts.
 
@@ -309,7 +311,7 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…52 und FT-01…24. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…53 und FT-01…24. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 offene FR-Fälle sind ausdrücklich bedingt. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
@@ -400,7 +402,6 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "KnownHostFeature": ["CooperativeSteps","ModelInference","Threads","Networking","FileSource"],
     "Boundary": ["BeforeActivation","AfterActivation","AfterStep"],
     "ConditionMode": ["All","Any"],
-    "TimeoutAction": ["EndActivation"],
     "DisconnectPolicy": ["KeepClockRunning"],
     "AgentStopReason": ["Cancelled","BudgetExhausted","NoResult","InvalidPlan","Unavailable","Failed"],
     "RequestRefusalCode": ["InvalidFrame","UnsupportedContractVersion","UnsupportedVariant","Unauthorized","WriterReplaced","RequestLimitExceeded"],
@@ -582,7 +583,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "UnitCondition": {"Vehicle":{"status":"UnitActivity","recovery":"Option<RecoveryState>"},"Squads":{"current":"U32"},"FixedInfantry":{"stages":"U32"},"System":{"treads":"U32","modules":"Seq<ComponentState>","environmentLoss":"Option<EnvironmentLoss>"}},
     "TriggerCondition": {"AtActivation":{"activation":"ActivationRef","boundary":"Boundary"},"UnitDestroyed":{"unitId":"UnitId"},"WaveResolved":{"waveId":"WaveId","result":"WaveTerminalStatus"}},
     "TriggerAction": {"ActivateWave":{"waveId":"WaveId"},"RemoveTurnLimit":{},"ChangeTerrain":{"hex":"Hex","transition":"MissionTerrainTransition"}},
-    "ClockPolicy": {"NoClock":{},"PerActivation":{"allowance":"DurationMs","timeoutAction":"TimeoutAction","disconnect":"DisconnectPolicy"}},
+    "ClockPolicy": {"NoClock":{},"PerActivation":{"allowance":"DurationMs","disconnect":"DisconnectPolicy"}},
     "TargetRef": {"Unit":{"unitId":"UnitId"},"Component":{"unitId":"UnitId","componentId":"ComponentId"},"Treads":{"unitId":"UnitId"},"Hex":{"hex":"Hex"}},
     "Command": {"Move":{"unitId":"UnitId","path":"Seq<Hex>"},"Attack":{"contributions":"Seq<Contribution>","target":"TargetRef"},"EndPhase":{},"Embark":{"cargoId":"UnitId","carrierId":"UnitId","mount":"MountRef"},"Disembark":{"cargoId":"UnitId","destination":"Hex"},"Engineer":{"unitId":"UnitId","job":"EngineeringJob"},"Ram":{"unitId":"UnitId","targetId":"UnitId","path":"Seq<Hex>"}},
     "SystemCommand": {"TimeExpired":{"token":"TurnToken"}},
