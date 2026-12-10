@@ -62,6 +62,9 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-43 | Alle 26 ganzzahligen Standard-Aufstellungspreise, U04/U15 je anfänglichemS; erste versionierte Spieltestpreise ohne Balance-/Rabattnachweis | [PTS-01…03](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7586566705); alle Teilbelege und genauer Umfang in [Baseline §9](contract-baseline.md#9-entscheidungsunterlagen-zur-vollständigen-baseline). |
 | B-44 | Weicher gemeinsamer KI-Phasentopf Gering 250/Mittel 2000/Stark 10000/Trainiert 2000 ms; min(Uhrrest), kein Replan-/Resume-Reset, Pause stoppt Suche | [AI-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7586828294); alle Teilbelege und genauer Umfang in [Baseline §9](contract-baseline.md#9-entscheidungsunterlagen-zur-vollständigen-baseline). |
 | B-45 | Keine geplanten PR-Prüftasks; Nutzer wünscht ereignisbasierte Hooks | [Nutzeranweisung in #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4#issuecomment-7554422895). Kein funktionierender Hook nachgewiesen; keine Überwachung behaupten. |
+| B-46 | FR-01: U19/U23/U24 ohne HP, D deaktiviert, weiteres D/X zerstört, normale Combat-Erholung; Disabled blockiert weiter Sicht, beobachtet nicht. Keine Fahrzeugreparatur/Truppen-/Wrackrolle, gewählte Ruinenfolge | [Auftraggeberbestätigung 10.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588030430). Fahrzeug-/Gebäudekategorie bleibt getrennt; keine Implementierungs-/Baselinefreigabe. |
+| B-47 | FR-02: Eigenbeschuss-U13 gegen eigenes Fahrzeug/Gebäude sofort Disabled, nächste eigene Aktivierung auslassen, Beginn der folgenden automatisch erholen; bestehende vorzeitige Fahrzeugreparatur erlaubt, keine Rechte-/Readiness-Rückgabe, Gebäude unreparierbar | [Auftraggeberbestätigung 10.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588136920). Kein zusätzlicher Erholungswurf; Infanterie-/Systemmodelle unverändert. |
+| B-48 | FR-03 Option B: reine Vorschau eigener sichtbarer lebender Einheiten auch während Gegnerzug/Pause/nach Partieende; getrennt von aktuellen Aktionen, ohne Vormerkung/Ressourcen-/RNG-/Uhrwirkung oder zusätzliche KI-Planungszeit; Abfragen begrenzen/cachen/versionieren | [Bestätigung und ausdrücklicher Nachführungsauftrag 10.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588460026). Technische Feld-/Query-/UI-Ableitung bleibt Reviewentwurf, keine zusätzlichen Informations-/Pausenrechte oder Implementierungsfreigabe. |
 
 ### 1a. Überlieferte Aussagen und heutiger Bestätigungsstatus
 
@@ -91,7 +94,7 @@ keine neue Einzelbestätigung bereits beantworteter Aussagen erforderlich.
 | DMG-D1 | Verteidigerfreundliche Klassen 1:2, 1:1, 2:1, 3:1, 4:1; unter 1:2 NE; ab 5:1 X ohne Wurf; OGRE-Tabellenmodell | K1 ist belegte Alt-Abweichung: 1:1 bei physischem W6=5 ergibt im gewählten Modell X. Keine zusätzliche Zellfreigabe, gewünschte GOBLIN-Ausnahmen ausdrücklich benennen. |
 | DMG-D2 | Effektives D nach Typ/Feld; fehlendes effektives D Importfehler, fehlender Modifikator lässt gültiges Grund-D unverändert; positives A gegen bewusstes D0 automatisch X ohne abweichende Sonderregel | Typ-/Terrainwerte durch DP-01/02 und Objektdeckung durch DP-12 gewählt; unbekannte IDs/fehlendes Grund-D sind kein Modifikator-Fallback. A0-Beiträge durch DP-04 unzulässig; Ziehverbrauch B-24. |
 | DMG-D3 | Versionsgebundene Reproduzierbarkeit aus geschlossenem Start, Seed und vollständigem aktuellem RNG-Stand; keine alte JS-Replaykompatibilität, keine jetzige versionsübergreifende Zusage | Generator inzwischen B-23; technische Verfahren/Checkpoint-/Wireform reviewen. Migration später konkretisieren. |
-| DMG-D4 | Gewöhnliches D deaktiviert, weiteres D zerstört; Infanterie verliert Trupps; Erholung nach Ursache/Zugfolge einschließlich Gelände-Erholungswurf; Goblin-Komponenten statt universeller Gesamt-HP-/Deaktivierungsregel | Genaue Aktivierungs-/Phasengrenzen und Werte aus #22/#23. X zerstört angegriffene Einheit/Komponente; Alt-Ist dokumentiert Tread-Regel/Werte/Zerstörungskriterien in WPN R-WPN-003 und UNT R-UNT-005 (#31); deren ausgewählte v3-Werte/Tread-Sonderregel/Zerstörungskriterium stehen in DP-03, Erholung in DP-06; FR-01/02 nicht ergänzen. |
+| DMG-D4 | Gewöhnliches D deaktiviert, weiteres D zerstört; Infanterie verliert Trupps; Erholung nach Ursache/Zugfolge einschließlich Gelände-Erholungswurf; Goblin-Komponenten statt universeller Gesamt-HP-/Deaktivierungsregel | Genaue Aktivierungs-/Phasengrenzen und Werte aus #22/#23. X zerstört angegriffene Einheit/Komponente; Alt-Ist dokumentiert Tread-Regel/Werte/Zerstörungskriterien in WPN R-WPN-003 und UNT R-UNT-005 (#31); deren ausgewählte v3-Werte/Tread-Sonderregel/Zerstörungskriterium stehen in DP-03, Erholung in DP-06; FR-01/02 inzwischen ausdrücklich bestätigt (B-46/B-47), ohne Fahrzeug-/Gebäude-/Infanterie-/Systemmodelle gleichzusetzen. |
 | DMG-D5 | Auftrag, ein zusammenfassendes Ereignis pro Angriff und geordnete Änderungsereignisse mit Beteiligten, Waffen, Quoten/Wurf oder Automatikgrund und Folgen vorzuschlagen | Name/Felder, Autorität, Projektion, Replay-/Savegame-Rolle sind technische Entwürfe. B-22 entscheidet sie nicht. |
 | DMG-D6 | Eigenständiger Transportkatalog; Grundvertrag soll Träger, Passagiere und Angriffsfolgen identifizieren können | Transport-Ist in [trp.md](spec/trp.md), R-TRP-001…007 aus gemergtem #32 integriert; konkrete v3-Übernahme durch DP-07 erfolgt. Kapazitäten/Feuer/Deckung/Folgen im Kandidaten §9, kein pauschal transportfreier Pflichtumfang. |
 
@@ -108,12 +111,14 @@ B-27…44 übernehmen die ausdrücklich bestätigten Einzelpakete, nicht jede fr
 Spätere Korrekturen: getrennte Tread-Würfe; Fahrzeuge ohne HP; kein Durchziehen durch eigene Einheiten;
 Ramm-Ende vor Ziel; Wrackdeckung/Bewegungsstopp; Gebäuderuinen und Gebäude-Sichtblockade;
 Bergen bei vollem Vorrat; Ganzverlust/Versinken beim Brückeneinsturz. Frühere Vorlagen dafür sind überholt.
-C1-DRAFT-7 migriert statt paralleler Alt-/Neuverträge.
+C1-DRAFT-7 und die anschließende FR-Nachführung C1-DRAFT-8 migrieren statt paralleler Alt-/Neuverträge.
 
 **Keine Freigabe von Code/Implementierung/ContractVersion/Freeze.** Technische Formen bleiben unabhängig zu prüfen.
-Schlussabgleich: [FR-01…03](contract-baseline.md#fachliche-restfragen-aus-dem-schlussabgleich) benennen
-Gebäude-D/Erholung, Eigenbeschuss-D/Erholung und reine Vorschau außerhalb eigener Aktivierung als konkrete
-verbleibende Produktwahl. Keine implizite Regel durch Serializer/Framework.
+Die im Schlussabgleich gefundenen [FR-01…03](contract-baseline.md#fachliche-restfragen-aus-dem-schlussabgleich)
+sind durch B-46…B-48 ausdrücklich beantwortet. C1-DRAFT-8 migriert das gemeinsame Disabling-Modell für
+Fahrzeuge/Gebäude, die Eigenbeschuss-Erholung mit Reparaturausnahme und getrennte reine Areas-Vorschauen.
+Keine offene Fachfrage daraus durch technische Defaults ersetzen oder erneut pauschal zur Freigabe stellen.
+Technische Tags/Felder/Hostpause-/Querygrenzen benötigen weiterhin unabhängiges C1-OPEN-08-Review.
 Preise sind erste Spieltestwerte; KI-Budgets weiche Startwerte. Weder Balance noch Browserlaufzeit sind nachgewiesen.
 SPEC-Sollnachführung in Claudes Bereich und unabhängiges C1-OPEN-08 getrennt von diesem Codex-Selbstabgleich.
 
@@ -153,7 +158,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
-| V-30 | CONTRACT-1 C1-DRAFT-7: vollständiger migrierter Feld-/Variantenkatalog, ausgewählte DP/Restpakete, konkrete FR-01…03, CT-01…53/FT-01…24 | [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), [Kandidat](contract-baseline.md). Fachentscheidungen B-27…44; unabhängiges C1-OPEN-08/benannte ContractVersion fehlen. Keine produktive API-Baseline. |
+| V-30 | CONTRACT-1 C1-DRAFT-8: migrierter Feld-/Variantenkatalog, gewählte DP/Restpakete und FR-01…03, CT-01…59/FT-01…27 | [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), [Kandidat](contract-baseline.md). Fachentscheidungen B-27…44/B-46…48; unabhängiges C1-OPEN-08/benannte ContractVersion fehlen. Keine produktive API-Baseline. |
 | V-31 | Historische Erstprofil-A-Vorlage mit fünf Typen | Nicht als Pflichtumfang gewählt. [Archivstand](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/7c8460cd58982bcb56f1437a8d18b394c9b4d964/docs/contract-baseline.md#konkrete-auswahlvorlage-erstprofil-a); gewählte Vollausarbeitung B-26…44 ersetzt heutige Fünf-Typen-Grenze. |
 
 ## 3. Offene Entscheidungen
@@ -172,13 +177,13 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | O-10 | Falls Training beauftragt: Trainer-/Modellformate und Toolchain? | nicht Voraussetzung des ersten Kerns |
 | O-11 | Falls allgemeine KI-Plattform beauftragt: Namensraum Tdc.* und Umfang? | gesonderte Priorisierung/Folgenabschätzung |
 
-Die folgenden historischen Erstprofilfragen sind im ausgewählten Umfang beantwortet. Ihre Restgrenzen sind
-konkret FR-01…03; C1-OPEN-08 bleibt technisches Review. Keine erneute Frage nach bestätigtem Soll.
+Die folgenden historischen Erstprofilfragen sind im ausgewählten Umfang beantwortet. Auch FR-01…03 sind
+inzwischen ausdrücklich gewählt; C1-OPEN-08 bleibt technisches Review. Keine erneute Frage nach bestätigtem Soll.
 
 | ID | Frage | Zeitpunkt / Empfehlung |
 |---|---|---|
-| O-12 | Erstumfang Einheiten/Waffen/Gelände/Sonderregeln | DP-01…12/MOV/TER/OBJ-REST gewählt (§9), Profil A keine Pflicht. FR-01…03 konkrete Grenzen offen, keine neue pauschale Alt-Ist-Abnahme. |
-| O-13 | Schaden/Erholung/effektive Werte | DP-02/03/06/07/11 und MOV-REST gewählt; FR-01 Gebäude-D und FR-02 Eigenbeschuss-Erholung ausdrücklich offen, keine HP-Rückkehr. |
+| O-12 | Erstumfang Einheiten/Waffen/Gelände/Sonderregeln | DP-01…12/MOV/TER/OBJ-REST gewählt (§9), Profil A keine Pflicht. FR-01…03 durch B-46…48 gewählt, technische Ableitung/Profilmanifest reviewen; keine neue pauschale Alt-Ist-Abnahme. |
+| O-13 | Schaden/Erholung/effektive Werte | DP-02/03/06/07/11 und MOV-REST gewählt; FR-01 Gebäude-D und FR-02 Eigenbeschuss-Erholung durch B-46/B-47 gewählt, keine HP-Rückkehr; technische Zustands-/Recoveryform reviewen. |
 | O-14 | Kernzahl/Rollen/Gleichzeitigkeit/Start/Zielprüfpunkt | DP-08/OBJ-REST: genau ein markierter Kern bei Kernzielen, drei geschlossene Zielarten, vollständiger Schritt/Missionskette vor Ziel/Limit. Technische Start-/Grenzordnung C1-OPEN-08. |
 | O-15 | A0 insbesondere gegen D0 | DP-04: jeder A0-Beitrag unzulässig, auch gegen D0, ohne Verbrauch/RNG. Positives A/D0-X unverändert bestätigt. |
 | O-16 | LoS/Blocker/Belegung/Pfad | DP-05/12/MOV-REST bestätigt, Gebäude-/Ruinenergänzung beachten. Koordinaten-/exakte Supercover-Implementierung C1-OPEN-08/O-8. |
@@ -224,7 +229,7 @@ Neue Bewertung ist bei neuen Anforderungen möglich; sie wird als solche dokumen
 | U-18 | BOOT-0 pinnt SDK 10.0.404 ohne Roll-forward; spätere Updates bewusst prüfen, keine Herabstufung aus einem lokalen Installationsstand ableiten |
 | U-19 | Optionale Modellinferenz im Browser, Laufzeit/Format/Größe; nicht nachgewiesen |
 | U-20 | Quellzugriff/Commitbindung je Extraktionsauftrag; #5 verlangt den konkreten Originalcommit |
-| U-21 | C1-DRAFT-7 konsolidiert DP-01…12/MOV/OBJ/TER/PTS/AI; FR-01…03 und unabhängiges C1-OPEN-08 sowie SPEC-Sollnachführung fehlen. CT/FT nur spezifiziert, nicht bestanden; keine Produktbaseline. |
+| U-21 | C1-DRAFT-8 konsolidiert DP-01…12/MOV/OBJ/TER/PTS/AI und gewählte FR-01…03. Unabhängiges C1-OPEN-08 sowie SPEC-Sollabgleich fehlen. CT/FT nur spezifiziert, nicht bestanden; keine Produktbaseline. |
 
 ## 6. Reviewnachverfolgung
 

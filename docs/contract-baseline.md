@@ -1,13 +1,14 @@
-# Vertragsbaseline – Konsolidierter Kandidat C1-DRAFT-7
+# Vertragsbaseline – Konsolidierter Kandidat C1-DRAFT-8
 
 Stand: 2026-12-10. **Fachliche Beschlüsse konsolidiert, technische Formen zur unabhängigen Prüfung.**
 Kein produktiver Freeze, keine ContractVersion, keine Code-/Mergefreigabe.
 Auftrag [CONTRACT-1 #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17);
-Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-7).
+Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-8).
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `7c8460cd58982bcb56f1437a8d18b394c9b4d964`, einschließlich gemergtem C1-DRAFT-6/PR #35.
+Basis main @ `7681cb39f6bb0a9e3e2fed69b783747772c71a77`, einschließlich gemergtem C1-DRAFT-7/PR #36.
+C1-DRAFT-8 führt die bestätigten FR-01…03 nach; kein produktiver Freeze oder Implementierungsauftrag.
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
 Schreibumfang genau contracts.md, contract-baseline.md und decisions.md; keine SPEC-, Architektur-, Arbeitsmodell-,
 CI-, Setup- oder Produktänderung. Claude kann den Soll-/Ist-Abgleich der SPEC getrennt übernehmen.
@@ -42,7 +43,7 @@ Ein späteres kleines Implementierungspaket darf schrittweise liefern, aber kein
 
 C1-OPEN-01…07 (Typen/Waffen/Gelände, Schaden/Transport, Belegung/LoS, Ziele, A0, Uhr/RNG) sind im in §9 belegten
 Umfang beantwortet. Ihre alten Frageformulierungen sind keine erneut erforderlichen Freigaben.
-**Rest:** die konkret im Schlussabgleich gefundenen FR-01…03 sowie unabhängiges C1-OPEN-08, SPEC-Nachführung
+**FR-01…03 sind fachlich beantwortet** (Belege in §8/§9). Rest: unabhängiges C1-OPEN-08, SPEC-Nachführung
 und benannter Baseline-Freeze nach Review. Es wird keine Vollständigkeit des gesamten künftigen Spiels behauptet.
 
 ## 3. Abhängigkeit der Vertragsfamilien
@@ -50,9 +51,9 @@ und benannter Baseline-Freeze nach Review. Es wird keine Vollständigkeit des ge
 | Familie | Ausgewählter Umfang / technische Form | Rest vor Freeze |
 |---|---|---|
 | IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | O-8 Koordinaten-/Importvorschlag technisch prüfen; nichtstandardisierte Startzustände kein stiller Default |
-| IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | FR-01/02 und vollständige Typ-/Effekt-/Projektionsprüfung |
+| IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | Disabling-/Combat-/Projektionsableitung und vollständige Typ-/Effektprüfung |
 | IF-03 Rules/Projektion | atomarer ganzer Schritt, reine Vorprüfung, eindeutige Ursachen/Verbrauch | Grenzordnung/Start, Symmetrie und Stopps C1-OPEN-08 |
-| IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | FR-03; Wire-/Aufbewahrungs-/Abbruch-/Saveprüfung unabhängig |
+| IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | Areas-Geometrie vs aktuelle Aktionen/Hostpause, Wire-/Aufbewahrungs-/Abbruch-/Saveprüfung unabhängig |
 | IF-05 Agent | kooperativ, Planbindung, BestSoFar/EndPhase-Fallback, aggregiertes Phasenbudget | Arbeitszähler/Slice/Planlimits technisch prüfen, Laufzeitnachweis später |
 | IF-06 Simulation | offene Sicht, eigener Zustand/Such-RNG | kein HiddenModel; Granularität/Information/Chance-Abbildung prüfen |
 | IF-07 Content/Replay | geschlossener Snapshot mit Regeln/Preisen, Kanonisierung/PCG, vollständiger aktueller Save | Versionen/Serializer/Startprüfung; reale CT/FT noch ausstehend |
@@ -72,11 +73,11 @@ Keine generischen Payloads als Ersatz für unvollständiges Design. Zurückgeste
 Der einzige vollständige Katalog steht in contracts.md §12. Die folgenden Zuordnungen konkretisieren die Migration,
 statt eine zweite konkurrierende API zu definieren.
 
-| Gegenstand | C1-DRAFT-7-Form | Wichtigste Invariante |
+| Gegenstand | C1-DRAFT-8-Form | Wichtigste Invariante |
 |---|---|---|
 | Gewählter Weg | Command.Move.path; ValidateMove/ValidateRam; PathPreview | ohne Start, vollständig legal; Ram inkl. Impact mit Endposition davor |
 | Gelände/Objekte | TerrainCell.road, TerrainDefinition.ground; WreckView/RuinView | Straße Overlay, Reste keine lebende Einheit und kein Ersatzgrundgelände |
-| Schaden/Erholung | Vehicle ohne HP, FixedInfantry.stages; RecoveryState; System.environmentLoss | keine HealthRestored; Umweltverlust ohne fingierte Slot-X |
+| Schaden/Erholung | Disabling für Fahrzeuge/Gebäude ohne HP, FixedInfantry.stages; RecoveryState; System.environmentLoss | keine HealthRestored; Umweltverlust ohne fingierte Slot-X |
 | Rechte | WeaponUse.lastTarget, MovementUse, EngineeringUse, CarrierUse | U07-Zielbindung/Einmalbewegung/Drohnentransfer über Restore erhalten |
 | Mission | GoalDefinition Core/CoreAndDefenders/Elimination, goal singular | Ergebnispriorität nicht im Client rekonstruieren |
 | Wellen | earliest, release, geordnete WaveUnits/Feldkandidaten; WaveView.attempts/nextAttempt | ganze Welle oder warten, maximal 3 tatsächliche Versuche |
@@ -238,6 +239,98 @@ Kein neues Budget bei Resume:
 }
 ```
 
+<!-- C1-EXAMPLE:UnitCondition -->
+Gemeinsame Form für deaktiviertes Fahrzeug oder Gebäude; Kategorie separat:
+
+```json
+{
+  "kind": "Disabling",
+  "status": "Disabled",
+  "recovery": {
+    "kind": "Some",
+    "value": {
+      "kind": "Combat",
+      "readyFrom": {
+        "seatId": "a",
+        "number": "5"
+      }
+    }
+  }
+}
+```
+
+<!-- C1-EXAMPLE:AreaRequest -->
+Bewegungsstufe ausdrücklich wählen; reine Vorschau:
+
+```json
+{
+  "kind": "Movement",
+  "unitId": "skimmer-a",
+  "stage": "Gev"
+}
+```
+
+<!-- C1-EXAMPLE:AreaResult -->
+Geometrischer Weg bei nominalem Budget; keine Ausführungszusage:
+
+```json
+{
+  "kind": "Movement",
+  "unitId": "skimmer-a",
+  "stage": "Movement",
+  "origin": {
+    "q": 0,
+    "r": 0
+  },
+  "nominalBudget": 3,
+  "cells": [
+    {
+      "hex": {
+        "q": 1,
+        "r": 0
+      },
+      "preview": {
+        "path": [
+          {
+            "q": 1,
+            "r": 0
+          }
+        ],
+        "entryCost": 1,
+        "end": {
+          "q": 1,
+          "r": 0
+        },
+        "stop": {
+          "kind": "ChosenEnd"
+        },
+        "risks": []
+      }
+    }
+  ]
+}
+```
+
+<!-- C1-EXAMPLE:AreaResult -->
+Geometrische Sichtfelder; insbesondere keine Beobachterberechtigung:
+
+```json
+{
+  "kind": "LineOfSight",
+  "unitId": "building-a",
+  "origin": {
+    "q": 0,
+    "r": 0
+  },
+  "cells": [
+    {
+      "q": 1,
+      "r": 0
+    }
+  ]
+}
+```
+
 ## 5. Technische Festlegungen des Kandidaten
 
 ### Identität, Versionen und Datenbesitz
@@ -280,7 +373,7 @@ Eine technische Ausnahme bzw. ein Transportabbruch bleibt davon getrennt; nach m
 die Retryregel. Es wird keine technische Störung als fachliches NE oder Rejected gespeichert.
 
 Vorgeschlagene RequestRefused-Codes: InvalidFrame, UnsupportedContractVersion, UnsupportedVariant, Unauthorized,
-WriterReplaced und RequestLimitExceeded (explizite technische Frame-/Sammlungsgrenze). Unbekannte Felder/falsche Zahlform sind InvalidFrame; ein unbekannter Diskriminator ist UnsupportedVariant.
+WriterReplaced, MatchPaused (neue Submits/Aktionsqueries bei Hostpause) und RequestLimitExceeded (explizite technische Frame-/Sammlungsgrenze). Unbekannte Felder/falsche Zahlform sind InvalidFrame; ein unbekannter Diskriminator ist UnsupportedVariant.
 Fremde/ungültige Bindungen erhalten keine fremden Sequenz-, Versions- oder Matchinformationen. Nur eine berechtigte
 Bindung darf erwartete Sequenzen bzw. aktuelle Versionen in OutOfOrder/Stale/StaleQuery erhalten. Die konkrete
 Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch für Standalone.
@@ -367,7 +460,7 @@ available/required sind deren ganzzahlige Einheiten, kein Kräftebudgetgewicht. 
 ausgewählten Regelversion festgelegt, nicht aus R-ENG-Dokumentnummern geraten. Queries und Apply müssen denselben
 versionierten Ablehnungsgrund liefern; abgelehnte Aktionen verändern weder Material/Verbrauch/Gelände noch RNG.
 
-Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-7 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
+Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-8 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
 Akteurs-/Träger-/Fähigkeits-/Zielreferenzen und zulässige Grenzangaben enthalten; interne Altcode-Texte werden nicht als
 Datenlast weitergereicht. Mehrere gleichzeitig zutreffende Gründe erzeugen weiterhin keine öffentliche Prüfpriorität.
 Lade-/Absitz-/Feuerfristen, Kapazitäten und Feuer an Bord folgen den Einzelbeschlüssen in DP-07.
@@ -444,10 +537,12 @@ ihres sitzgebundenen Cursors nicht noch einmal angewandt. Queryantworten gelten 
 - `QueryAsync` bleibt der Clientpfad für Areas/LegalActions. Query und Antwort sind an StateVersion gebunden.
   Nach zwischenzeitlichem Fortschritt gibt es StaleQuery, keine als aktuell bezeichnete Antwort auf alte Daten.
   Clientcache höchstens für denselben Sitz, dieselbe Sicht, dieselbe Version und denselben Queryinhalt verwenden.
+  Aktionsangebote zusätzlich bei geänderter Runtime-Pause/Freigabe invalidieren; reine Areas-Geometrie erteilt keine Rechte.
 - Abfragen verändern weder Zustand, RNG, Cursor, ClientSeq noch Receipts. Keine Eintragung als Spielbefehl ins Replay.
-  Abfragen während/nach der Partie oder außerhalb eigener Aktivierung werden ausdrücklich nach Profil beantwortet.
+  Reine Areas-Vorschau ist nach FR-03 auch im Gegnerzug, bei Pause und nach Partieende zulässig;
+  aktuelle Aktionsangebote/Validate*-Abfragen erfordern den zulässigen aktiven Kontext, Hostpause sperrt sie.
 - Legale Aktionsangebote sind von Bereichs-/Treffer-Vorschauen getrennte Varianten. Ein Vorschauwert ist keine Zusage,
-  dass ein Befehl legal ist. Nur sichtbare eigene Einheiten dürfen über ihren Sitz abgefragt werden. Die reine Vorschau außerhalb eigener Aktivierung bleibt FR-03; kein Frameworkdefault entscheidet sie.
+  dass ein Befehl legal ist. Nur sichtbare eigene Einheiten dürfen über ihren Sitz abgefragt werden. FR-03 erlaubt diese reine Geometrie außerhalb eigener Aktivierung; sie erteilt keine Aktionsberechtigung.
 - Autoritative GameEvents werden mit Vorher-/Nachher-Kontext in PlayerEvents übersetzt. PlayerView/PlayerEvents,
   Queryantworten, Agenteneingaben und öffentliche Fehler enthalten weder MatchState, echten RNG-Zustand noch StateHash.
   Sichtfilterung erfasst auch indirekte Lecks durch erreichbare Felder/LegalActions. C1-VIS/O-2 sind deshalb echte Grenzen.
@@ -622,11 +717,17 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-51 | UnitDefinition.setupCost für alle 26, U04/U15 S1…3, Wellen/Cargo und fehlender Preis | Ganzzahlige Standardkosten, UnitId genau einmal inklusive aller Reserven; kein fehlender Preis0/1, keine Verlusterstattung oder erfundener Rabatt. |
 | CT-52 | U07 angenommener NE auf normales Ziel, zweiter Einzelschuss desselben Ziels, zwei getrennte Tread-Angriffe; Cargo-Transfer nach Restore | Normale Zielbindung bleibt, Tread-Ausnahme getrennt; Waffen-/Trägertransferrechte exakt erhalten, nicht aus fehlendem Viewfeld neu freigeben. |
 | CT-53 | Zwei Startfixtures mit identischen Missions-/Einheiten-/Gelände-/Limit-/RNG-Daten; nur GoalDefinition.kind unterscheidet Core von CoreAndDefenders. Tags serialisieren/deserialisieren; dieselbe Befehlsfolge zerstört den markierten Kern, beide Seiten behalten mindestens eine Truppe, kein Limitablauf oder zieländerndes Ereignis. | Roundtrip erhält beide unterschiedlichen Tags trotz identischer Definitionsfelder. Nach vollständigem Schritt: Core meldet Angreifersieg, CoreAndDefenders bleibt Running. Einheitliche Behandlung beider Tags bzw. Zusammenfallen beim Decoder ist ein Fehler; fachlicher Gegenfall zu FT-04, keine neue Zielregel. |
+| CT-54 | Fahrzeug und U19/U23/U24 im Disabling-Modell; erstes D, zweites D/X, Gegnerfeuer-Erholung und Snapshot/Save | Gleiche Zustands-/Recoveryform ohne HP, unterschiedliche Kategorie bleibt: Building keine Reparatur/Truppe/Wrack, Disabled blockiert Sicht, beobachtet nicht; alter Vehicle-Modell-Tag abgelehnt. |
+| CT-55 | Eigenbeschuss-D in eigener Aktivierung3; Save/Load, Aktivierung4/5, zulässige vorzeitige Fahrzeugreparatur | Sofort Disabled, ohne Reparatur4 aussetzen/Beginn5 erholen, kein weiterer Wurf; Fahrzeugreparatur früher erlaubt ohne Rückgabe verbrauchter Rechte/Readiness, Gebäude unreparierbar. |
+| CT-56 | Areas eigener sichtbarer lebender Einheit im Gegnerzug, bei Pause und nach Partieende | Versionsgebundene reine Geometrie erlaubt; kein MatchEnded allein wegen Terminalität, keine Ressourcen-/RNG-/Cursor-/Seq-/Uhrwirkung, keine Zusatz-KI-Planung. Fremde/unsichtbare/tote Einheit ohne neue Informationsrechte ablehnen. |
+| CT-57 | Movement-Vorschau fragt Movement/Gev ausdrücklich; gleiches Feld/Typ mit verbrauchtem Recht oder Disabled; U26-Gev, NoMove | Nominales Typ-/Treadbudget und geordnete Kosten-/Stoppvorschau, keine Aktionsfreigabe. Unzulässiges Gev definiert ablehnen, NoMove keine Bewegungsfelder, kein Raten aus Gegnerphase. |
+| CT-58 | Zustand wechselt während gecachter Vorschau; viele/übergroße Areas-Abfragen, laufende aktive Uhr/KI | Cache nach Sicht/Version/Inhalt/Stufe binden; aktuell geprüfter Schnitt oder StaleQuery, keine erfundenen Zukunftsdaten. Hostlimits definiert ablehnen, kein stilles Kürzen und kein Uhrstopp/zusätzliches Planbudget. |
+| CT-59 | Host pausiert: frischer Submit oder LegalActions/Validate*-Query vs gespeicherter identischer Submit-Retry und Areas | Neue Wirkung/Aktionsquery RequestRefused.MatchPaused ohne Seq-Verbrauch, ursprünglicher Retry liefert exakten Receipt ohne zweite Wirkung; reine Areas weiter erlaubt. Kein Pausezustand in Rules/Regelhash. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
-FR-01/02/03 bleiben bis Auswahl bedingt. Quellenzahlen ersetzen keinen tatsächlichen Rules-Test.
+FR-01…03 sind ausdrücklich gewählt; die neuen CT-/FT-Fälle folgen diesem Soll, keine ungewählten Defaults. Quellenzahlen ersetzen keinen tatsächlichen Rules-Test.
 
 | ID | Bezug | Erwarteter Abnahmefall |
 |---|---|---|
@@ -654,28 +755,34 @@ FR-01/02/03 bleiben bis Auswahl bedingt. Quellenzahlen ersetzen keinen tatsächl
 | FT-22 | DP-12/MOV | Fußinfanterie Wrack×2/Ruine×3; beste Deckung, Fahrzeugstopp, spätere zulässige GEV; Straße hebt Objektstopp nicht auf. |
 | FT-23 | TER-REST | Nichtbrücken-Missionsübergang bei verändertem From überspringt nur Aktion und verbraucht Once; kein spontaner Terrainwurf. |
 | FT-24 | TER-REST/PTS/AI | Einsturzüberleben U15/Skimmer/U12-Ladung vs Ganzverlust; Budget26Typen; KI-Phasentopf/Uhrkopplung nach CT-49…51. |
+| FT-25 | FR-01 | Gebäude ohne HP: D deaktiviert, weiteres D/X zerstört; normale Feuer-Erholung; Disabled blockiert weiter LoS, kein Beobachter, keine Truppe/Reparatur; Verlust erzeugt Ruine nach Wasser-/Einsturzausnahmen. |
+| FT-26 | FR-02 | Eigener U13-Treffer in Aktivierung3: Rest3 gesperrt,4 auslassen, Beginn5 aktiv; vorzeitige Fahrzeugreparatur hebt Disabled auf und erhält andere Sperren; Infanterie/Goblin kein neues Disabled-Modell. |
+| FT-27 | FR-03 | Spieler prüft im Gegnerzug/Pause/Endzustand eigene Reichweiten/Kosten/LoS; UI kennzeichnet reine Vorschau, keine vorgemerkte Aktion. Frischer Befehl nutzt aktuelle aktive Legalität und Pausegrenze. |
 
 ## 8. Nächster Synchronisationspunkt
 
 ### Fachliche Restfragen aus dem Schlussabgleich
 
-Keine erneute Gesamtentscheidung DP-01…12. Die folgenden Grenzen sind im bisherigen bestätigten Wortlaut nicht
-hinreichend bestimmt; Empfehlungen sind **nicht bereits gewählt**. Bis Auswahl kein Regeldefault/Freeze dafür.
+Die drei im Schlussabgleich gefundenen Grenzen sind **am 10.12.2026 ausdrücklich entschieden**. Keine erneute
+DP-Gesamtabfrage und keine Produktfreigabe durch diesen technischen Entwurf.
 
-| ID | Konkrete Frage und Empfehlung | Alternative und Folgen |
+| ID | Gewählter Umfang | Beleg |
 |---|---|---|
-| FR-01 | Gebäude U19/U23/U24: D wie gewöhnliches CRT-Modell ohne HP – erstes D Disabled, weiteres D zerstört, X zerstört; Erholung nach den festgelegten Combat-Grenzen; Disabled-Gebäude blockiert Sicht weiterhin, kann nicht beobachten. Kategorie Building bleibt ohne Reparatur/Truppen-/Wrackrecht. | D gegen Gebäude wirkungslos, nur X zerstört: stärkt Kern/Beobachter, andere Kampferwartungen/Tests/Preise. Gebäude-HP wäre ein zusätzliches Modell und ist keine bestätigte Rückkehr zu Legacy. B-22 beschreibt gewöhnliches D, DP-06b benennt ausdrücklich Fahrzeuge; Preise/Ruinenwahl allein entscheiden diese Grenze nicht zweifelsfrei. |
-| FR-02 | Eigenbeschuss-U13 mit D gegen eigenes gewöhnliches Fahrzeug während eigener Aktivierung: sofort Disabled, nächste eigene Aktivierung vollständig aussetzen, am Beginn der darauf folgenden automatisch erholen. Kein Zusatzwurf, zweites D während Disabled zerstört; sonstige Rechte nicht erstatten. FR-01-Gebäude entsprechend nur nach dessen Wahl. | Erholung schon zu Beginn der nächsten eigenen Aktivierung: schwächere Folge als gegnerisches Feuer. Eigenbeschuss ist bestätigt, DP-06b nennt aber Gegnerfeuer außerhalb eigener Aktivierung; OwnRam-Erholung ist keine automatisch passende Feuerregel. |
-| FR-03 | Reine Areas-Vorschau außerhalb eigener Aktivierung: zunächst auf eigene laufende Aktivierung beschränken, Action-/Validate*-Abfragen weiterhin nur im zulässigen Kontext. Keine neuen Infos, einfacher prüfbar. | Reine Sicht-/Kosten-/Reichweitenvorschau auch im Gegnerzug/Endzustand: komfortabler, dafür explizite Trennung geometrisch vs aktuell legal samt Querykontext/Tests nötig. Offenes Informationsprofil allein bestimmt den Bedienzeitpunkt nicht. |
+| FR-01 | Gebäude U19/U23/U24 ohne HP, D deaktiviert, weiteres D/X zerstört, normale Combat-Erholung; Disabled blockiert weiter Sicht, beobachtet nicht; keine Fahrzeugreparatur/Truppen-/Wrackrolle, gewählte Ruinenfolge | [Bestätigung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588030430) |
+| FR-02 | Eigenbeschuss-U13 gegen eigenes Fahrzeug/Gebäude sofort Disabled, nächste eigene Aktivierung auslassen, Beginn der folgenden automatisch erholen; bestehende vorzeitige Fahrzeugreparatur erlaubt, keine Rechte-/Readiness-Rückgabe; Gebäude unreparierbar | [Bestätigung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588136920) |
+| FR-03 | Option B: reine Vorschau eigener sichtbarer lebender Einheiten auch während Gegnerzug/Pause/nach Partieende; getrennt von aktuellen Aktionen, ohne Vormerkung/Ressourcen-/RNG-/Uhrwirkung oder zusätzliche KI-Planungszeit; Abfragen begrenzen/cachen/versionieren | [Bestätigung und Nachführungsauftrag](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588460026) |
 
-FR-01/02 wirken auf Rules, Zustand/Recovery, Zielerfüllung, Beobachter, Replay/Save und KI; FR-03 auf Session/Query/UI.
-Das sind Entscheidungsvorlagen, keine bereits implementierten Verhaltensweisen. Schaden durch Gelände/Brückeneinsturz,
-Ramm-Eigenschaden, positive D0-Automatik und A0-Zulässigkeit sind bereits entschieden und werden nicht erneut geöffnet.
+Frühere Alternativen und die ursprüngliche Empfehlung „nur im eigenen Zug“ sind historisch
+[im integrierten C1-DRAFT-7](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/blob/7681cb39f6bb0a9e3e2fed69b783747772c71a77/docs/contract-baseline.md#fachliche-restfragen-aus-dem-schlussabgleich)
+erreichbar. Sie stehen nicht neben dem gewählten Soll als zweite aktuelle Regelmenge.
+FR-01/02 wirken auf Rules/Zustand/Recovery/Beobachter/Missionsprüfung/Replay/KI, FR-03 auf Session/Query/UI und
+Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregeln und Pausenrechte bleiben erhalten.
 
 ### C1-OPEN-08 – Gezieltes unabhängiges Review
 
 1. Feld-/Uniongraph, Primitive/Option/Fact/Tags, tatsächliche Operationseingänge und vollständige Ergebnisformen;
-   U07-Rechte/Zielbindung, Carrier-/Engineeringverbrauch und Starts/Cargo/Wave-IDs.
+   U07-Rechte/Zielbindung, Carrier-/Engineeringverbrauch und Starts/Cargo/Wave-IDs; insbesondere Disabling statt
+   Vehicle-Tag, Building-Kategorie und geordnete Combat-Erholung samt Fahrzeug-Reparaturausnahme.
 2. Axial-/Import-/Supercover-/Grenzfälle, Nachbar-/Würfel-/Erholungsordnung, strikt gewählte Wege/Stopps/Ram-Impact;
    keine verdeckte neue Regel durch Gleichstand/Ausführung.
 3. Gesamte direkte Wirkung → Ladungs-/Umwelt-/Reste-Folgen → Once-Kette → Ziel → aktives Limit;
@@ -685,19 +792,22 @@ Ramm-Eigenschaden, positive D0-Automatik und A0-Zulässigkeit sind bereits entsc
 5. Seq/Receipt/Writer-/Cursor-/Versionsgrenzen, Abbruch/Deadline/Pause, konsistente Rules-/Runtime-Saves,
    aktive KI-Phasentöpfe und vor Partie gebundene Allowances; keine Budgetauffüllung/alten Writercommits.
 6. Nur autorisierte öffentliche Projektion und eigene Agentenstatusdaten, NoClock-Pause sichtbar;
-   Modellpreflight/Fallback ohne echte RNG-Zukunft. Verdecktes/Training nicht über Tags aktivieren.
+   Modellpreflight/Fallback ohne echte RNG-Zukunft. Areas-Varianten/Stufenauswahl/nominales Budget von ausführbaren
+   Aktionen trennen; Hostpause-Refusal und Receipt-Retry prüfen, keine Zusatz-KI-Suche. Verdecktes/Training nicht über Tags aktivieren.
 7. CT-/FT-Erwartungen gegen freigegebenes Soll, keine Implementierungs- oder Leistungszusage aus einer Dokumentenprüfung.
 
 ### Arbeitsteilung und Freigabegrenze
 
 Codex konsolidiert nur die drei Vertragsdokumente; Claude kann parallel **lesend** den neuen PR unabhängig prüfen.
-Die SPEC-Sollnachführung ist ein getrennt zu beauftragendes Paket mit Dateien unter docs/spec/ und verlinkten
-Einzelbeschlüssen, einschließlich expliziter Ist-/Soll-Differenzen. Keine Änderungen an Contracts/decisions/Ownership.
+Die SPEC-Sollnachführung ist in [SPEC-H / Issue #37](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/37)
+getrennt beauftragt: Claude bearbeitet dort genannte Dateien unter docs/spec/ mit Einzelbelegen und expliziten
+Ist-/Soll-Differenzen (H1/H2/H3). Keine Änderungen an Contracts/decisions/Ownership.
 Um neue doppelte Regelquellen zu vermeiden, müssen SPEC und diese Ableitung vor Baselinefreigabe zusammenpassen.
-Ein separater GitHub-Auftrag soll Eigentümer, genaue Dateien, Abnahme und Folgen nennen; diese Paketempfehlung ist
-keine eigenmächtige Feature-/Implementierungsfreigabe.
+Issue #37 nennt Eigentümer, genaue Dateien und Abnahme; Codex reviewt die SPEC-Nachträge. Keine eigenmächtige
+Feature-/Implementierungsfreigabe und keine parallelen Änderungen im fremden Schreibbereich.
 
-Danach FR-01…03 entscheiden, C1-OPEN-08 nacharbeiten, geprüften Commit/Umfang/ContractVersion ausdrücklich freigeben.
+FR-01…03 sind entschieden. Danach C1-OPEN-08 nacharbeiten, SPEC abgleichen und geprüften Commit/Umfang/ContractVersion
+als Baseline ausdrücklich freigeben.
 Erst dann TEST-1/RULES-1 oder andere konkret freigegebene Konsumenten starten.
 Preise erste Spieltestwerte; Spielbarkeit/Balance, Browser/WASM/Modell-/Abbruch-/Speicher- und Maschinenwechseltests
 bleiben spätere Nachweise. Die fünf bestehenden Architekturtests ersetzen keinen davon.
@@ -1104,3 +1214,34 @@ BestSoFar/Fallback und Timeout gemäß DP-10, kein neues Spieluhrbudget.
 Dies sind weiche Startwerte **ohne Messnachweis/hartes Echtzeitversprechen**. Schnellere Rechner können mehr suchen,
 KI-Züge/Stärke nicht plattformidentisch zugesagt. Replay protokolliert tatsächliche Commands.
 Arbeitszähler, ThinkSlice und Planlängen werden technisch abgeleitet/reviewt; keine willkürliche Zahl als Nutzerbeschluss.
+
+### Ergänzung FR-01…03 – gewählte Grenzen und technische Ableitung
+
+FR-01: DamageDefinition.Disabling/UnitCondition.Disabling modellieren Active/Disabled/Destroyed ohne HP für
+Fahrzeuge und Gebäude. UnitCategory bleibt getrennt: Building weder Truppe noch Fahrzeug-Reparaturziel,
+bei Verlust Ruine statt bergbarem Wrack. Disabled-Gebäude bleibt LoS-Blocker, darf aber nicht beobachten.
+Normale Feuer-Erholung: nächste eigene Aktivierung auslassen, Beginn der folgenden automatisch erholen.
+
+FR-02: Bei eigenem U13-Feuer in eigener Aktivierung n sofort Disabled, n+1 auslassen, Beginn n+2 automatisch erholen;
+ohne weiteren Wurf. Zulässige vorzeitige Fahrzeugreparatur aus DP-11c bleibt erlaubt, ohne verbrauchte Rechte oder
+andere Readiness-Sperren zurückzusetzen. Gebäude unreparierbar, Infanterie-/Systemmodelle unverändert.
+Vollständige Flächen-/Ladungs-/Umwelt-/Missionsfolgen weiterhin vor terminalem Ergebnis.
+
+FR-03: Query.Areas ist reine Geometrie, nie LegalActions oder Command-Vormerkung.
+Geschlossene AreaRequest/AreaResult-Varianten Movement/WeaponRange/LineOfSight, bei Movement ausdrückliche
+MovementStage und projiziertes nominalBudget statt erratener aktueller Gegnerphase oder bereits verbrauchter Rechte.
+MovementPreviewCell/PathPreview zeigt Kosten/Stopps/Risiken, keinen garantierten späteren Move.
+Temporäre Deaktivierung/Feuerbereitschaft erzeugt durch die Vorschau keine Rechte; keine hypothetische
+Wiederbelebung/Absetzung. Requests bleiben sitz-/sicht-/versionsgebunden, eigene sichtbare lebende Einheiten,
+bekannte Fähigkeiten und anwendbare Ursprünge; der konkrete Feldzuschnitt ist technischer Reviewentwurf.
+
+Aktuelle LegalActions/Validate*-Abfragen und frische Submits sind bei Hostpause als RequestRefused.MatchPaused
+gesperrt; Rules misst/kennt selbst keine Pause. Gespeicherte identische Submit-Retries liefern ihren bisherigen
+Receipt auch bei Pause, ohne neue Wirkung. Areas darf am aktuellen Stand auch im Gegnerzug, bei Pause und im
+Endzustand gelesen werden; Terminalität allein ist für Areas kein MatchEnded-Fehler.
+Keine Uhr-/RNG-/Ressourcen-/Cursor-/Regelversionswirkung, keine Zusatz-KI-Planung; Aufwand/Größe begrenzen,
+Cache nach Sitz/Version/Anfrage/Stufe binden, veraltete Antworten verwerfen. Vor Ausführung aktuelle Zulässigkeit
+erneut prüfen. Keine Commit-Vormerkung, kein neues Spielerpauserecht und keine künftige Gegnerposition daraus ableiten.
+
+Diese Ableitung ist vollständig im aktuellen Katalog migriert: alte Vehicle-Modell-Tags, AreaKind/AreaCell und
+optionale AbilityId in AreaRequest entfallen. Kein produktiver Versions-/Kompatibilitäts- oder Laufzeitnachweis.
