@@ -3,9 +3,9 @@
 Stand: 2026-12-10. **C1-DRAFT-9 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `4c1a92a6e616a4f847e91f114cd31b2e6d6a2e21`. C1-DRAFT-8/[PR #41](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/41)
-und SPEC-H/PR #38…40 sind integriert. Der Nachtrag konkretisiert technische Geometrie/Pfadordnung,
-feldspezifische Arrayordnung sowie kanonische Bytes und Hashbindung nach unabhängigem Review #42.
+@ `ec2502f97e0982bbb942ad38309d7f9238183f7e`. C1-DRAFT-9/[PR #43](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/43)
+ist integriert. Dieser Nachtrag präzisiert die drei P3 aus Claudes positivem Delta-Review: Triggerpriorität,
+Waffenreferenzen und Editorvalidierung. Keine neue Typ-/Fach-/Formatentscheidung.
 [decisions.md](decisions.md) benennt Beschluss und Beleg; der [Baseline-Kandidat](contract-baseline.md)
 führt DP-01…12, MOV/OBJ/TER-REST, erste Spieltestpreise und KI-Phasenbudgets zusammen.
 
@@ -253,7 +253,11 @@ Save/Resume erhält Aktivierungs- und KI-Phasenrest statt neue volle Budgets. Ke
 
 Pakete: rules, levels, ai, presentation, l10n. Loader prüft Schema, Versionen, Referenzen, Limits und regelwirksame
 Konsistenz. Unbekannte IDs sind Fehler, keine stillen Defaults. Quellen können eingebettet, Datei oder später HTTP sein.
-Der Browser-Editor bearbeitet Missionen und nutzt dieselbe Validierung wie das Spiel. Importierte Level sind
+Der Browser-Editor bearbeitet Missionen und nutzt dieselbe Validierung wie das Spiel. Auch im Editor erzeugte
+oder importierte Daten mit EntryCost.Cost.value=0 werden über Content.Load/ContentResult.Invalid und vor
+Partiestart über Rules.ValidateStart/CreateMatch mit InvalidValue am selben Feldpfad abgelehnt (CT-69).
+Ein syntaktischer U32-Wert0 wird weder aufgerundet noch als Impassable umgedeutet; kein Editor-Sonderdefault.
+Importierte Level sind
 nicht vertrauenswürdig; externe Scripts und beliebige Pfadzugriffe sind kein Teil des Content-Vertrags.
 Normierte Daten und sämtliche regelwirksamen Definitionen bilden den Startsnapshot.
 
@@ -770,7 +774,13 @@ Alle Seq-Felder folgen C1-ORDER; Sorted-Schlüssel sind eindeutig, Ordered-Prior
 
 SystemDefinition.components ist eine semantisch geordnete Liste (Waffen-/Werkzeug-/Buchtslots); nicht nach ID
 umordnen, denn DP-12 nutzt Definitionspriorität. Jeder WeaponSlot verweist auf genau eine eigene AbilityId.
-Keine duplizierten Waffenrechte durch Definition und Slot. Intakt/unbereit/Spent/Destroyed getrennt;
+Bei Systemen ist UnitDefinition.weapons nicht ein zweiter Satz Waffen: die Liste enthält die AbilityDefinition-
+Metadaten, auf die die WeaponSlots über ihre AbilityId verweisen. Jeder WeaponSlot hat genau eine eigene
+AbilityId, jede System-Waffenfähigkeit genau einen solchen Slot; fehlende oder doppelte Bindungen sind ungültig.
+Für Komponentenpriorität und Flächenzielwahl ist ausschließlich SystemDefinition.components maßgeblich;
+UnitDefinition.weapons und UnitStatsView.abilities behalten ihre eigene Fähigkeits-/Darstellungsfolge, ohne
+Slots oder Waffenrechte zu verdoppeln. Nicht-Systeme wie U07 erhalten dadurch kein System-Slotmodell (CT-38/52).
+Intakt/unbereit/Spent/Destroyed getrennt;
 Spent nur für verbrauchbare Waffe. U07 hat vier AbilityIds und Fahrzeugzustand, keine System-Slotverluste.
 
 UnitView.activity ist autoritativ; Client berechnet es nicht aus Treads/Slots. Beim System ist environmentLoss=None
@@ -817,6 +827,10 @@ Rules-intern persistieren Trigger-Fired, nächste Eintrittsgrenze und alle erfol
 Pending→Pending als Ersatz für die Versuchszählung. Ein vollständiger Einstieg benötigt für alle ausgeschifften
 Einheiten eine konfliktfreie Feldzuordnung; technische stabile Auswahl siehe Kandidat §4.
 TriggerCondition.WaveResolved nennt Entered/Discarded. Conditions und actions nichtleer; Once, feste Reihenfolge.
+Die Priorität ist die **Arrayreihenfolge MissionDefinition.triggers**. RuleProfile.triggerOrder referenziert die
+versionierte Regel für genau diesen Once-/Scan-/Verkettungsalgorithmus, keine zweite Sortierung oder alternative
+Prioritätsliste. Im gewählten Profil muss die Regel die Arrayreihenfolge verwenden; ein widersprechender
+Regelverweis ist kein zugelassener Profilersatz. Actions behalten ihre deklarierte Folge (C1-ORDER, CT-64).
 ChangeTerrain ist einer der fünf MissionTerrainTransition-Werte mit implizit bestimmtem erwartetem From/To,
 keine freie Zielterrain-Payload. GroundChanged überspringt genau diese Aktion und dokumentiert den Grund.
 
