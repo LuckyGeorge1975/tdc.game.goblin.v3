@@ -1,23 +1,24 @@
-# Verträge (CONTRACT-1 · Entwurf v7)
+# Verträge (CONTRACT-1 · Entwurf v8)
 
-Stand: 2026-12-10. **C1-DRAFT-7 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
+Stand: 2026-12-10. **C1-DRAFT-8 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `7c8460cd58982bcb56f1437a8d18b394c9b4d964`. Vorgänger [PR #35](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/35) ist integriert.
+@ `7681cb39f6bb0a9e3e2fed69b783747772c71a77`. Vorgänger [PR #36](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/36) ist integriert.
 [decisions.md](decisions.md) benennt Beschluss und Beleg; der [Baseline-Kandidat](contract-baseline.md)
 führt DP-01…12, MOV/OBJ/TER-REST, erste Spieltestpreise und KI-Phasenbudgets zusammen.
 
 Die vollständigen ausgewählten 26 Typen sind Zielumfang des Entwurfs. Profil A war eine frühere kleinere
 Auswahlvorlage; daraus folgt keine heutige Fünf-Typen-Grenze. Alte HP-/HiddenModel-/Gesamtzeitkonto-Varianten werden
-migriert, keine parallele API bleibt bestehen. Zwei fachliche D-/Erholungsgrenzen und die Verfügbarkeit rein lesender
-Vorschauen sind in [§8 des Kandidaten](contract-baseline.md#8-nächster-synchronisationspunkt) konkret offen;
-technische Formen benötigen unabhängig davon C1-OPEN-08.
+migriert, keine parallele API bleibt bestehen. FR-01…03 sind jetzt ausdrücklich gewählt: Gebäude im Deaktivierungsmodell,
+Erholung nach Eigenbeschuss mit Reparaturausnahme und reine Vorschauen auch außerhalb eigener Aktivierung.
+[Belege und Grenzen](contract-baseline.md#fachliche-restfragen-aus-dem-schlussabgleich); technische Formen benötigen
+weiterhin unabhängiges C1-OPEN-08-Review. Keine neue Fachfreigabeschleife für diese drei beantworteten Fragen.
 
 ## 0. Baseline und Reihenfolge
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (C1-DRAFT-7) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
+| Entwurf (C1-DRAFT-8) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsabgleich und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und jeweils freigegebene Implementierungspakete |
 | Konformität nachgewiesen | echte Implementierungen und Fakes erfüllen die vereinbarten Vertragstests | weitere freigegebene Konsumenten-/Integrationspakete |
 
@@ -57,7 +58,8 @@ IDs sind getrennte Werttypen; axiale Ganzzahlkoordinaten und Importumrechnung bl
 UnitDefinition beschreibt Typ, UnitState die Rules-interne Instanz, UnitView ihre autoritative Projektion.
 UnitCategory, TerrainAccess, Kostenmodus, Budget/GEV und Schadensmodell sind getrennt: U26 ist Skimmer ohne GEV,
 U07 Fahrzeug ohne Treads, U14 stationär und trotzdem transportierbar. Gebäude sind weder Fahrzeuge für Reparatur
-noch Truppen für Missionsüberleben. Ihre noch ausdrücklich zu schließende D-Grenze ist kein Fahrzeug-HP-Default.
+noch Truppen für Missionsüberleben. Ihre D-Regel ist durch FR-01 ohne HP gewählt: erstes D deaktiviert, weiteres D/X zerstört. Disabled-Gebäude blockiert
+weiter Sicht, beobachtet nicht. Reparatur-/Truppen-/Wrackrolle bleibt von Fahrzeugen getrennt; beim Verlust Ruine.
 
 MatchState ist eine opake, hostinterne, nach außen unveränderliche Abstraktion. Rules besitzt sämtlichen
 regelwirksamen Zustand einschließlich echter RNG-Folge; Zusammenfassung nennt Version/TurnState, keine offene Payload.
@@ -160,7 +162,7 @@ Snapshot = Cursor + StateVersion + PlayerView + ViewHash + optionale Host-Uhr + 
 CommandEnvelope = MatchId + SeatId + ClientSeq + ExpectedStateVersion + Command
 IGameSession.QueryAsync(QueryEnvelope, ct) -> QueryResult | StaleQuery | Rejected | RequestRefused | MatchUnavailable
 QueryEnvelope = MatchId + SeatId + StateVersion + Query   (Query = Areas | LegalActions | ValidateAttack | ValidateMove | ValidateRam)
-QueryResult = StateVersion + ViewHash + sitzgefilterte Variante (AreasResult | LegalActionsResult | AttackLegality)
+QueryResult = StateVersion + ViewHash + sitzgefilterte Variante (AreaResult | LegalActionsResult | AttackLegality | MovementLegality)
 ```
 
 **Konkretisierter Kandidat:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
@@ -196,8 +198,10 @@ keine fachlichen Rejected-Ergebnisse.
     Stand; die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
   - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
     die der Sitz sehen darf; Ablehnungsdetails werden wie `Rejection` auf Informationslecks geprüft.
-  - Nur der Sitz, der gerade handeln darf, erhält Aktionsabfragen (`LegalActions`); reine Bereichsvorschau (Bewegungs-/Feuer-/
-    LOS-Bereich einer sichtbaren eigenen Einheit) ist für den Sitz zulässig, ob auch außerhalb des eigenen Zugs, bleibt als FR-03 konkret offen; aus offenen Karten folgt noch kein zusätzlicher Query-Zugriff.
+  - Reine `Areas`-Vorschau eigener sichtbarer lebender Einheiten ist gemäß FR-03 auch im Gegnerzug, bei Pause und nach
+    Partieende zulässig. `LegalActions`/`ValidateAttack`/`ValidateMove`/`ValidateRam` betreffen dagegen aktuelle
+    Aktionszulässigkeit: eigene laufende Aktivierung, gültige Phase/Rechte; bei Hostpause `RequestRefused.MatchPaused`,
+    nach Partieende `MatchEnded`. Keine Aktionsberechtigung, Vormerkung oder zusätzliche KI-Planungszeit durch Areas.
   - `LegalAction` und die Bereichsformen sind Vertragstypen (CONTRACT-1) und enthalten keine verborgenen Daten; sie tragen die typisierte reine Kosten-/Stop-/Angriffsvorschau aus §12.
   - Lokaler Standalone-Host beantwortet direkt im Prozess; Server-Betrieb überträgt dieselbe Form über Transport. Hover-
     Abfragen dürfen vom Client gedrosselt/gecacht werden (nur im Rahmen der StateVersion); Round-Trip-Kosten im Servermodus
@@ -223,7 +227,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-53 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-59 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 ## 6. Uhr und Hostreihenfolge
 
@@ -299,7 +303,7 @@ Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten entha
 
 | Thema | Konkreter Rest vor Freeze |
 |---|---|
-| Fachliche Grenzen | FR-01 Gebäude-D/Erholung, FR-02 Eigenbeschuss-D/Erholung, FR-03 reine Vorschau außerhalb eigener Aktivierung; Optionen/Empfehlungen im Kandidaten §8 |
+| FR-01…03 | fachlich beantwortet; Disabling-/Recovery-/Areas-Ableitung und Hostpause-Abgrenzung technisch prüfen, Belege im Kandidaten §8 |
 | Spezifikation | Claude gleicht die gewählten Soll-Regeln gegen die bisherigen Ist-SPEC ab, ohne Quellenstatus umzudeuten |
 | C1-OPEN-08 | unabhängiges Review aller migrierten Felder, Operationsformen, Reihenfolgen, Parser/Wire/PCG/Session/Save/Query; konkrete Schwerpunkte im Kandidaten |
 | Versionen | eindeutiger geprüfter Commit, ContractVersion und Content-/Replay-/Rulesversionen samt Matrix vor Freigabe |
@@ -311,17 +315,17 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…53 und FT-01…24. Erwartungswerte folgen dem jeweils freigegebenen Soll;
-offene FR-Fälle sind ausdrücklich bedingt. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
+Der Kandidat spezifiziert CT-01…59 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
-## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-7)
+## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-8)
 
 Einziger Feldkatalog dieses Entwurfs für IF-01…08/11; Skizzen ordnen sich ihm unter.
 Keine generischen object-/JSON-Payloads, kein paralleles Fire und kein Fahrzeug-HP-/MatchBudget-/HiddenModel-Ausweichpfad.
 Formen sind technische Vorschläge, Fachregeln und Belege stehen im Kandidaten §9. Varianten aktivieren sich nicht
-durch ihre bloße Existenz; Rules/Content prüfen das gebundene Profil. Die D-Grenzfälle FR-01/02 bleiben gesperrt,
-bis deren Soll geschlossen und in einer benannten Baseline enthalten ist.
+durch ihre bloße Existenz; Rules/Content prüfen das gebundene Profil. FR-01/02 sind in das gemeinsame
+Disabling-Modell übertragen; produktive Nutzung erst gegen eine ausdrücklich benannte freigegebene Baseline.
 
 ### Notation, Geltung und geschlossene Formen
 
@@ -404,13 +408,12 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "ConditionMode": ["All","Any"],
     "DisconnectPolicy": ["KeepClockRunning"],
     "AgentStopReason": ["Cancelled","BudgetExhausted","NoResult","InvalidPlan","Unavailable","Failed"],
-    "RequestRefusalCode": ["InvalidFrame","UnsupportedContractVersion","UnsupportedVariant","Unauthorized","WriterReplaced","RequestLimitExceeded"],
+    "RequestRefusalCode": ["InvalidFrame","UnsupportedContractVersion","UnsupportedVariant","Unauthorized","WriterReplaced","RequestLimitExceeded","MatchPaused"],
     "RuleFailureCode": ["MatchEnded","InactiveSeat","WrongPhase","ActorUnavailable","AbilityUnavailable","TargetUnavailable","OutOfRange","LineOfSightBlocked","DestinationUnavailable","PathUnavailable","BudgetExceeded","InvalidContributionSet","ProfileActionUnsupported","CargoCapacityExceeded","CargoTypeUnsupported","CargoTimingBlocked","CargoNotReady","ExpiredTurnToken"],
     "ValidationCode": ["UnsupportedRulesVersion","UnsupportedProfile","UnknownDefinition","DuplicateId","InvalidValue","InvalidMap","InvalidRoster","InvalidObjective","DigestMismatch","HostLimitExceeded","UnsupportedSchemaVersion"],
     "StreamEndReason": ["Disposed","Cancelled","MatchUnavailable","ResyncRequired","TransportLost"],
     "CommandKind": ["Move","Attack","EndPhase","Embark","Disembark","Engineer","Ram"],
     "RecipientRole": ["DeclaredTarget","Carrier","Passenger","Component"],
-    "AreaKind": ["Movement","WeaponRange","LineOfSight"],
     "ActionCoverage": ["Complete","AtomicAndValidateCombinations"],
     "TriggerRepeat": ["Once"],
     "WaveStatus": ["Pending","Entered","Discarded"],
@@ -497,10 +500,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "ReceiptRef": {"matchId":"MatchId","seatId":"SeatId","clientSeq":"U64"},
     "WriterResumeInfo": {"bindingId":"WriterBindingId","nextClientSeq":"U64","lastReceipt":"Option<SubmitReceipt>"},
     "JoinRequest": {"matchId":"MatchId","seatId":"SeatId","contractVersion":"VersionId","mode":"JoinMode"},
-    "AreaRequest": {"unitId":"UnitId","kind":"AreaKind","abilityId":"Option<AbilityId>"},
     "QueryEnvelope": {"matchId":"MatchId","seatId":"SeatId","stateVersion":"U64","query":"Query"},
-    "AreaCell": {"hex":"Hex","suggestion":"Option<PathPreview>"},
-    "AreaResult": {"kind":"AreaKind","unitId":"UnitId","cells":"Seq<AreaCell>"},
     "LegalActionsResult": {"actions":"Seq<Command>","coverage":"ActionCoverage"},
     "ValidationIssue": {"code":"ValidationCode","path":"Seq<PathPart>","inputId":"Option<IdText>","rule":"Option<RuleRef>"},
     "ContentRequest": {"source":"ContentSource","expectedSchema":"VersionId","expectedDigest":"Option<Digest>"},
@@ -556,7 +556,8 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "TerrainRiskPreview": {"hex":"Hex","recovery":"Bool","disablingFaces":"Seq<U32>"},
     "SeatTroopCount": {"seatId":"SeatId","living":"U32"},
     "GoalProgress": {"coreAlive":"Option<Bool>","troops":"Seq<SeatTroopCount>","outcome":"Option<MatchOutcome>"},
-    "SeatAgentBinding": {"seatId":"SeatId","profile":"AgentProfile"}
+    "SeatAgentBinding": {"seatId":"SeatId","profile":"AgentProfile"},
+    "MovementPreviewCell": {"hex":"Hex","preview":"PathPreview"}
   }
 }
 ```
@@ -572,7 +573,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "MovementBudget": {"NoMove":{},"OnePhase":{"movement":"U32"},"TwoPhases":{"movement":"U32","gev":"U32"},"ByTreads":{"bands":"Seq<TreadBand>"}},
     "FireSupply": {"MissionUnlimited":{},"MissionLimited":{"initial":"U32"}},
     "ComponentDefinition": {"Weapon":{"slot":"WeaponSlot"},"Tool":{"slot":"ToolSlot"},"Bay":{"slot":"BaySlot"}},
-    "DamageDefinition": {"Vehicle":{"damageRule":"RuleRef","recoveryRule":"RuleRef"},"Squads":{"maximum":"U32","damageRule":"RuleRef"},"FixedInfantry":{"initialStages":"U32","damageRule":"RuleRef"},"System":{"systemTypeId":"SystemTypeId"}},
+    "DamageDefinition": {"Squads":{"maximum":"U32","damageRule":"RuleRef"},"FixedInfantry":{"initialStages":"U32","damageRule":"RuleRef"},"System":{"systemTypeId":"SystemTypeId"},"Disabling":{"damageRule":"RuleRef","recoveryRule":"RuleRef"}},
     "DefenseAdjustment": {"Unchanged":{},"Add":{"value":"I32"},"Multiply":{"factor":"Rational","roundingRule":"RuleRef"}},
     "EntryCost": {"Impassable":{},"Cost":{"value":"U32"}},
     "Readiness": {"Ready":{},"From":{"activation":"ActivationRef"}},
@@ -580,7 +581,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "MountRef": {"OpenDeck":{},"DroneBay":{"componentId":"ComponentId"}},
     "UnitLocation": {"MapCell":{"hex":"Hex"},"CarriedBy":{"carrierId":"UnitId","mount":"MountRef"}},
     "AmmunitionState": {"MissionUnlimited":{},"MissionRemaining":{"count":"U32"}},
-    "UnitCondition": {"Vehicle":{"status":"UnitActivity","recovery":"Option<RecoveryState>"},"Squads":{"current":"U32"},"FixedInfantry":{"stages":"U32"},"System":{"treads":"U32","modules":"Seq<ComponentState>","environmentLoss":"Option<EnvironmentLoss>"}},
+    "UnitCondition": {"Squads":{"current":"U32"},"FixedInfantry":{"stages":"U32"},"System":{"treads":"U32","modules":"Seq<ComponentState>","environmentLoss":"Option<EnvironmentLoss>"},"Disabling":{"status":"UnitActivity","recovery":"Option<RecoveryState>"}},
     "TriggerCondition": {"AtActivation":{"activation":"ActivationRef","boundary":"Boundary"},"UnitDestroyed":{"unitId":"UnitId"},"WaveResolved":{"waveId":"WaveId","result":"WaveTerminalStatus"}},
     "TriggerAction": {"ActivateWave":{"waveId":"WaveId"},"RemoveTurnLimit":{},"ChangeTerrain":{"hex":"Hex","transition":"MissionTerrainTransition"}},
     "ClockPolicy": {"NoClock":{},"PerActivation":{"allowance":"DurationMs","disconnect":"DisconnectPolicy"}},
@@ -632,7 +633,9 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "RecoveryState": {"OwnRam":{"readyFrom":"ActivationRef"},"Terrain":{"nextCheck":"ActivationRef"},"Combat":{"readyFrom":"ActivationRef"}},
     "EnvironmentLoss": {"BridgeCollapse":{"hex":"Hex"}},
     "MovementStop": {"ChosenEnd":{},"Ground":{"hex":"Hex"},"Wreck":{"hex":"Hex"},"Ruin":{"hex":"Hex"}},
-    "MovementLegality": {"Legal":{"preview":"PathPreview"},"Illegal":{"rejection":"Rejection"}}
+    "MovementLegality": {"Legal":{"preview":"PathPreview"},"Illegal":{"rejection":"Rejection"}},
+    "AreaRequest": {"Movement":{"unitId":"UnitId","stage":"MovementStage"},"WeaponRange":{"unitId":"UnitId","abilityId":"AbilityId"},"LineOfSight":{"unitId":"UnitId"}},
+    "AreaResult": {"Movement":{"unitId":"UnitId","stage":"MovementStage","origin":"Hex","nominalBudget":"U32","cells":"Seq<MovementPreviewCell>"},"WeaponRange":{"unitId":"UnitId","abilityId":"AbilityId","origin":"Hex","cells":"Seq<Hex>"},"LineOfSight":{"unitId":"UnitId","origin":"Hex","cells":"Seq<Hex>"}}
   }
 }
 ```
@@ -662,8 +665,15 @@ Ziel nutzen. Tread-Ausnahme bleibt. EngineeringUse und CarrierUse.droneTransfers
 Neuverbrauch/zweiten Drohnentransfer, auch nach Save/Load. TransportTiming erhält Übertrittsfolge/Feuerbereitschaft.
 Reparatur setzt weder bereits verbrauchte Rechte noch andere Readiness-Sperren zurück.
 
-RecoveryState.Combat enthält den konkret regelbestimmten readyFrom-Bezug; Gegnerfeuer außerhalb eigener Aktivierung
-ist gewählt, FR-01/02 sind noch nicht geschlossen. OwnRam reserviert den bestätigten Ursachenfall, aktiviert aber
+DamageDefinition.Disabling und UnitCondition.Disabling bilden Active/Disabled/Destroyed ohne HP für Fahrzeuge und
+Gebäude ab; die alten Vehicle-Tags entfallen vollständig. UnitCategory bleibt getrennt und bestimmt weiter
+Reparatur-/Truppen-/Rest- und Fähigkeitszulassung. Buildings haben keine Fahrzeugreparatur und hinterlassen Ruinen.
+RecoveryState.Combat enthält den sitzbezogenen readyFrom-Bezug. Nach gegnerischem Feuer außerhalb eigener
+Aktivierung: nächste eigene Aktivierung auslassen, Beginn der folgenden automatisch erholen. Nach eigenem
+U13-Feuer in eigener Aktivierung n: sofort Disabled, n+1 auslassen, Beginn n+2 automatisch erholen (FR-02).
+Beispiel n=3: Rest3 gesperrt,4 auslassen, Beginn5 aktiv; kein weiterer Wurf. Bestehende zulässige vorzeitige
+Fahrzeugreparatur bleibt Ausnahme, ohne Rückgabe verbrauchter Rechte/anderer Bereitschaft; Gebäude unreparierbar.
+Infanterie-/Systemmodelle unverändert. OwnRam reserviert den bestätigten Ursachenfall, aktiviert aber
 keinen Eigenschaden für U01/U20. Terrain speichert nextCheck; bei Fehlschlag auf nächsten eigenen Beginn fortschreiben.
 Keine universelle globale +1/+2-Rechnung, kein Erholungswurf in Query/Serialize/Resume.
 FixedInfantry.stages ist ein Verlustzähler mit festem A/D, kein Fahrzeug-HP-/Reparaturziel.
@@ -702,13 +712,36 @@ TerrainRiskPreview zeigt mögliche W6-Folgen, keinen gezogenen Würfel; mehrere 
 nur die ausdrücklich gewählte Untergrundgefahr aus, kein Würfeln wegen eines Wracks.
 MovementStop nennt eine zutreffende Endursache, keine neue fachliche Vorrangwirkung.
 
-AreaCell.suggestion enthält einen typisierten legalen Vorschlagsweg mit Gesamtkosten/Ende/Stopps/Risiken, soweit die
-Abfrage dies anbietet; None bei reinem Waffen-/LoS-Bereich. Nicht mit einem beliebigen Einzelpreis verwechseln.
-ValidateMove/ValidateRam liefern MovementLegality; bei passender Version gleiche Legalität wie Apply ohne RNG.
-LegalActionsResult.coverage=AtomicAndValidateCombinations bedeutet tatsächlich legale Grundbefehle und
-zusätzliche konkrete Validate*-Abfragen statt exponentieller vollständiger Weg-/Waffenenumeration.
-Complete nur, wenn wirklich vollständig, nie still abschneiden. RequestLimits sind technische Hostkonfiguration,
-keine neuen Spielregeln. FR-03 regelt reine Vorschau außerhalb eigener Aktivierung, nicht Spielaktionen.
+AreaRequest/AreaResult sind geschlossene Varianten Movement/WeaponRange/LineOfSight statt AreaKind mit optionaler
+AbilityId. Movement benennt die gewünschte MovementStage ausdrücklich, damit ein Gegnerzug nicht dessen aktuelle
+Phase als eigene Bewegungsphase verwendet. Result echoiert Stufe/Ursprung und nominalBudget. MovementPreviewCell
+enthält genau einen geometrisch zulässigen Vorschlagsweg samt Kosten/Ende/Stopps/Risiken, keinen ausführbaren Command.
+WeaponRange benennt genau eine eigene AbilityId, LineOfSight braucht keine Waffenreferenz; Ergebnisse sind Felder,
+keine zulässigen Feindziele. AreaCell/suggestion entfallen, kein paralleler alter Ergebniszweig.
+
+Areas verwendet den aktuellen erlaubten Zustand, feste Typ-/Treadbudgets und gewünschte zugelassene Stufe,
+ohne Verbrauchs-/Disabled-/Feuerbereitschaft als Aktionsfreigabe zu interpretieren. Movement nur für eine lebende
+eigene sichtbare MapCell-Einheit; kein hypothetisches Absitzen/Wiederbeleben und keine neue GEV-Zulassung.
+NoMove liefert keine Bewegungsfelder, eine unzulässige GEV-Stufe ProfileActionUnsupported.
+Belegung, Eintrittskosten und zwingende Stopps bleiben maßgeblich; keine zukünftigen Würfe.
+Waffen-/LoS-Vorschau verwendet den regeldefinierten aktuellen Ursprung, bei zulässigem Bordfeuer das Trägerfeld;
+sie verleiht insbesondere weder einer getragenen Drohne Feuer/Beobachtung noch einem Disabled-Gebäude Beobachtung.
+Ohne anwendbaren Ursprung/Fähigkeit definierte Rejection, keine geratene Zukunftsposition.
+Bereits verbrauchte Rechte oder Disabled dürfen geometrische Reichweite nicht als wiederhergestellte Rechte darstellen.
+
+ValidateMove/ValidateRam liefern dagegen MovementLegality der konkreten aktuellen Aktion; dieselbe Vorprüfung wie Apply
+ohne RNG. LegalActionsResult.coverage=AtomicAndValidateCombinations bedeutet tatsächlich legale Grundbefehle plus
+Validate*-Abfragen statt exponentieller vollständiger Weg-/Waffenenumeration. Complete nur bei vollständiger Abdeckung.
+Außerhalb eigener laufender Aktivierung keine aktuellen Aktionsangebote; Hostpause ist Runtime-Zustand und wird
+für neue Submits/Aktionsqueries als RequestRefused.MatchPaused vor Regelwirkung/Seq-Verbrauch geprüft.
+Ein bereits gespeicherter unveränderter Submit-Retry liefert auch bei Pause seinen ursprünglichen Receipt;
+Pause erzeugt weder Rollback noch neue Wirkung. Rules selbst misst/kennt keine Hostpause.
+Areas/Join/Subscribe bleiben rein lesend bei Pause; nach Partieende ist Areas kein MatchEnded-Fehler allein wegen
+Terminalität. Sitzbindung, Sichtrechte, aktuelle Version und RequestLimits gelten weiterhin.
+Client kennzeichnet Vorschau getrennt von aktuell ausführbar, verwirft veraltete Cacheeinträge.
+Aktionscaches zusätzlich bei Runtime-Pause/Freigabe invalidieren, auch wenn StateVersion unverändert ist; Kein Vormerken,
+Uhrstopp oder zusätzliches KI-Suchen durch Queries; Host begrenzt Aufwand/Größe, keine stille Kürzung.
+Späterer Zustands-/Pausewechsel reserviert keine zuvor angebotene Aktion.
 
 **Angriff und Fakten:** Direkte Auswertung und endgültige Folge getrennt. AttackOutcome.finalEffects und
 Consequence.effectIds referenzieren tatsächliche EffectIds desselben Schritts und Empfängers, keine doppelte Wirkung.
