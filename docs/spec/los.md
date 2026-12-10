@@ -1,6 +1,6 @@
 # SPEC-B · Sichtlinie — Ist-Kandidaten (LOS)
 
-Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“ und kein Eintrag ist eine Soll-Regel.
+Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „freigegeben“. Soll-Zeilen sind seit C1-DRAFT-7 als „Soll (gewählt, Auftraggeber, …)“ mit Link auf den #17-Einzelbeleg gekennzeichnet (DP-05a, DP-12a/h1/h4, FR-01, FR-03; Nachführung: Issue #37, SPEC-H3); Ist-Text, Herkunft und Beleg bleiben unverändert.
 
 - **Gepinnte Quelle:** `LuckyGeorge1975/tdc.game.goblin` @ `ce3f599fe294bd865315a2cfc7d3529e8e597b8c` (read-only). Auftrag: Issue #9.
 - **Profile und Belegarten:** wie `docs/spec/mov.md` (CORE, LEGACY klassisch, FULL; T-CORE, T-PROBE, T-VM, T-FULL, T-MOD, nur Codebeleg).
@@ -25,7 +25,9 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `hex.mjs:54-60` (`hasLineOfSight`), `game.js:138-160`; `docs/RULE_MATRIX.md` §4: „Nur Zwischenfelder blockieren eine Sichtlinie“.
 - **Beleg:** T-CORE `core-game.test.mjs:53-67` (Berg blockiert Felder dahinter; das Berg-Feld selbst bleibt sichtbar); `core-phase.test.mjs:133-145` (Reichweite, Sichtlinie und legales Feuer sind getrennte Mengen; `TARGET_NOT_ATTACKABLE`); `core-actions.test.mjs:76-89` (blockiert → Ablehnung in Query und Dispatch identisch); T-VM `core-iron-dust-legacy-los-probe.test.mjs:64-86` (Vektoren: Endpunkt/Start auf Hindernis → sichtbar).
-- **Offen (Soll):** Gilt dies als Basisregel (OGRE) oder nur Playtestregel? — LOS-D1.
+- **Soll (gewählt, Auftraggeber, [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348)):** Direkte Sichtlinie nach **symmetrischem strengem Supercover** auf der geraden Linie zwischen den Mittelpunkten; **jedes berührte Zwischenfeld zählt**, bei Verlauf auf einer Feldgrenze **beide** angrenzenden Felder; ein blockierendes Zwischenfeld genügt; **Start- und Zielfeld sind keine Zwischenblocker**; A→B und B→A liefern dasselbe Ergebnis, unabhängig von Zoom, Darstellung und Auflösung. Die bestätigte LoS-Pflicht für direktes Feuer (B-25) und das offene Anfangs-Informationsprofil (B-18) bleiben getrennt: die Kenntnis eines Ziels macht eine blockierte Feuerlinie nicht frei; Reichweite, Bereitschaft und Waffen-/Zielverbote gelten zusätzlich.
+- **Abweichung Ist ↔ Soll:** Der Grundsatz „nur Zwischenfelder blockieren“ entspricht dem Ist; das Soll legt zusätzlich das Supercover-Modell fest (R-LOS-003).
+- **Offen (Soll):** Herkunft als OGRE-Basisregel oder Playtestregel bleibt ungeprüft (LOS-D1, laut Beleg als GOBLIN-Soll gewählt, kein OGRE-Buchabgleich).
 
 ### R-LOS-002 · Modell „Pixel-Abtastung“
 - **Profil:** CORE-Standard, LEGACY (Profile in §1).
@@ -35,7 +37,9 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Beleg:** T-VM/T-PROBE `core-iron-dust-legacy-los-probe.test.mjs:64-86` (sieben feste Vektoren, jeweils beide Richtungen, gleiches Ergebnis in `game.js` und dem separaten Modul `iron-dust-legacy-los-probe.mjs`; Randfall „Grenzlinie: Pixel erlaubt, Supercover blockt“ `A(2,0)→A(6,1)`); T-VM `legacy-supercover-profile.test.mjs:97-110` („one-sided“: ein Blocker links vs. rechts der Grenze liefert unterschiedliche Sicht). Diese Tests vergleichen nicht das allgemeine CORE-Pixelmodell aus `hex.mjs` mit `game.js`; dessen Parität bleibt auch für die sieben Vektoren unbelegt.
 - **Eigene Quellprobe zur Richtungsabhängigkeit** (einmalig ausgeführt gegen `ce3f599`, nicht Teil der Alttestsuite): Karte 6×6, sonst offen, Wald auf `(0,1)`; Sicht `(0,0)→(3,2)` = **true**, Rückrichtung `(3,2)→(0,0)` = **false**. Gleiches Ergebnis im Kern (`hex.mjs` `hasLineOfSight`, `rulesVersion 'core-v2'`) und in den unverändert extrahierten `game.js`-Funktionen (`terrainTypeAt`, `hexCenter`, `nearestHex`, `legacyLosSampleCount`, `lineOfSight`, eingefrorener `FIELD_TEST_LEGACY_v1`-Stub). Der Test `legacy-supercover-profile.test.mjs:97-110` belegt dagegen nur die einseitige Nachbarwahl am senkrechten Grenzfall `(2,2)↔(2,0)`, keine Richtungsumkehr.
 - **Abweichung:** Das Ergebnis hängt von Bildschirm-/Renderingkoordinaten ab, nicht nur von Hexkoordinaten; richtungsabhängig (Probe oben), bei Grenzlinien einseitig.
-- **Offen (Soll):** Soll ein symmetrisches, von Bildschirm-/Renderingkoordinaten unabhängiges Modell gelten (auch Supercover ist ein geometrisches Modell)? — LOS-D2.
+- **Soll (gewählt, Auftraggeber, [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348)):** Das Pixel-Abtastungsmodell ist **nicht** das gewählte Soll: es gilt das symmetrische, von Bildschirm-/Renderingkoordinaten unabhängige Supercover-Modell (R-LOS-003).
+- **Abweichung Ist ↔ Soll:** Das Ist-Modell (Pixel, richtungsabhängig, einseitige Nachbarwahl) weicht vom Soll ab.
+- **Offen (Soll):** keine fachliche Frage mehr offen (LOS-D2 entschieden).
 
 ### R-LOS-003 · Modell „strenge Supercover-Abdeckung“
 - **Profil:** CORE (`core-v4-supercover-v1`) und LEGACY-/FULL-Profile in §1.
@@ -43,7 +47,9 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `src/core/supercover-line.mjs:1-49` (`supercoverIntermediateHexes`); LEGACY-Spiegel `legacy-supercover.js:1-38` (Parität verlangt per Kommentar); `docs/RULE_MATRIX.md` §4 (Showcase).
 - **Beleg:** T-MOD `supercover-line.test.mjs:11-34,35-49` (Grenzlinie `A↔B` liefert beide Nachbarn in beiden Richtungen; Mittellinie; symmetrisch und eindeutig für 5×5 Felder); T-CORE `core-supercover-profile.test.mjs:56-84` (jeder Randblocker sperrt in beide Richtungen in Query und `Fire`; beide Teams); T-VM `legacy-supercover-profile.test.mjs:71-96` (`lineOfSight` für ausgewählte Blocker-/Mittellinien-/Endpunktfälle; der vollständige 4×4-Vergleich prüft ausschließlich die Geometrie-Helfer `GoblinHexSupercover.intermediateHexes` und `supercoverIntermediateHexes`, nicht `lineOfSight`).
-- **Offen (Soll):** Ist das Supercover-Modell das gewünschte Soll (strenger als Pixel)? — LOS-D2.
+- **Soll (gewählt, Auftraggeber, [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348)):** **Ja**: strenges Supercover ist das gewählte Sichtmodell (exakt, symmetrisch, beide Nachbarn bei Grenzlinien).
+- **Abweichung Ist ↔ Soll:** keine belegt für das Modell selbst; im Ist gilt es nur in den in §1 genannten Profilen.
+- **Offen (Soll):** technische Ableitung (Ganzzahl-/Koordinatenform und Gleichstandsnamen) im Vertragsreview, keine weitere fachliche Wahl.
 
 ### R-LOS-004 · Profilbindung und Schließen bei Unklarheit (fail-closed)
 - **Profil:** LEGACY, FULL; CORE.
@@ -66,7 +72,9 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Beschreibung:** Im gelesenen Code blockiert nur Gelände die Sicht; Einheiten (lebend, zerstört/Wrack, eingeschifft) beeinflussen die Sichtlinie nicht. Das ist als Ist-Beobachtung festgehalten; ein Test, der „Einheit blockiert Sicht nicht“ ausdrücklich prüft, wurde nicht gefunden.
 - **Status:** Ist-Kandidat, **unbelegt** (kein Test).
 - **Herkunft:** `hex.mjs:54-60`, `game.js:138-160` (Prüfung nur `TerrainRules.blocksLos`).
-- **Offen (Soll):** Blockieren Wracks Sicht? (GOBLIN-Erweiterung WRK, Folgeauftrag.) — LOS-D4.
+- **Soll (gewählt, Auftraggeber, [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348) / [DP-12h4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7584777008) / [FR-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588030430)):** **Lebende Einheiten blockieren die Sicht nicht** (bewegliche Truppen auch künftig nicht). **Fahrzeugwracks blockieren die Sicht nicht**; **Gebäuderuinen** blockieren die Sicht durch ihr Feld; **intakte Gebäude** blockieren sie ebenfalls (schon vor dem Verlust; kein neuer Blocker erst durch Einsturz); ein **deaktiviertes Gebäude blockiert weiterhin**, kann aber nicht beobachten (FR-01). Eine Einheit in einer Ruine kann herausfeuern und von außen angegriffen werden (normale Deckung, auch für Artilleriebeobachtung).
+- **Abweichung Ist ↔ Soll:** Im Ist blockiert nur Gelände die Sicht (Einheiten nicht): für bewegliche Einheiten und Wracks entspricht das dem Soll; **neu im Soll:** Gebäude und Ruinen als Sichtblocker.
+- **Offen (Soll):** eingeschiffte Einheiten und Sichtbarkeit/Tarnung (VIS, nicht hier).
 
 ### R-LOS-007 · Sicht, Reichweite und legales Ziel
 - **Profil:** CORE.
@@ -75,7 +83,8 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `hex.mjs:81-109` (Ausnahmen `:102-106`), `game-core.mjs:140-148`, `:240`.
 - **Beleg:** T-CORE `core-game.test.mjs:53-67`, `core-phase.test.mjs:133-145` (generischer Pfad). Eigene Quellprobe (einmalig gegen `ce3f599`; Helfernachweis, kein Dispatcher-/Startzustandstest): sichtbarer, benachbarter lebender Gegner in der aktiven Feuerphase liefert in v2/v4 ein Ziel, in v5/v6/v7 `[]` (von Codex im Review zu #9 gemeldet und von mir unabhängig mit `queryAreas` und den `rulesVersion`-Werten aus `profile-contract.mjs` reproduziert).
-- **Offen (Soll):** Reichweitenform mit mehreren Waffen/Beobachter (FIR).
+- **Soll (gewählt, Auftraggeber, [DP-12a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7581460986) / [FR-03](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588460026)):** **Indirekte Sichtausnahme nur für Indirektfeuer:** Das Geschütz braucht keine eigene Sichtlinie, wenn ein ausdrücklich benannter zulässiger Beobachter freie Sicht zum Ziel hat; die allgemeine direkte LoS-Pflicht bleibt (Details: `wpn.md` R-WPN-007). Die **Flächenrakete U13** braucht die eigene freie Sichtlinie zum Einschlagfeld (`wpn.md` R-WPN-006). **Reine Vorschauen** (Reichweite, Kosten, Sichtlinie eigener sichtbarer lebender Einheiten) sind auch während des Gegnerzugs, in der Pause und nach Partieende zulässig, getrennt von aktuell legalen Aktionsangeboten (FR-03, Option B).
+- **Offen (Soll):** Reichweitenform mit mehreren Waffen/Beobachter (FIR, technisch); Vorschauabfragen: technische Form und Begrenzung (C1-OPEN-08).
 
 ## 3. Randfälle
 
@@ -92,8 +101,10 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 
 ## 4. Entscheidungen, die Verträge blockieren
 
-1. **LOS-D1:** Sichtlinie als Basisregel (OGRE) prüfen; Playtestherkunft klären.
-2. **LOS-D2:** Welches Modell gilt im Soll: Pixel (historisch, einseitig, geometrieabhängig) oder Supercover (exakt, symmetrisch)? Beeinflusst Replays und KI-Berechnung.
-3. **LOS-D3:** Wird das Sichtmodell Teil des RuleProfile/Startsnapshots, und wie wird es versioniert?
-4. **LOS-D4:** Einheiten und Wracks als Sichthindernis (mit WRK).
-5. **LOS-D5:** Verhältnis zu VIS (beobachtete Zellen, Tarnung) und zur Session-Abfrage (`QueryAsync`, `docs/contracts.md` §5): Welche Sichtgeometrie darf der Client sehen?
+Stand der Soll-Nachführung (10.12.2026): fachlich entschieden LOS-D2, LOS-D4; technisch/vertraglich offen bleiben LOS-D3, LOS-D5.
+
+1. **LOS-D1:** Sichtlinie als Basisregel (OGRE) prüfen; Playtestherkunft klären. **Teilweise erledigt:** als GOBLIN-Soll gewählt ([DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348)), kein OGRE-Buchabgleich.
+2. **LOS-D2:** Welches Modell gilt im Soll? **Entschieden durch** [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348): strenges Supercover.
+3. **LOS-D3:** Sichtmodell im RuleProfile/Startsnapshot und Versionierung. **Offen** (technisch, Codex).
+4. **LOS-D4:** Einheiten und Wracks als Sichthindernis. **Entschieden durch** [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348) / [DP-12h4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7584777008) (Einheiten, Fahrzeugwracks nein; Ruinen und Gebäude ja).
+5. **LOS-D5:** Verhältnis zu VIS und zur Session-Abfrage. **Offen**; Vorschauabfragen: [FR-03](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588460026) (Option B), technische Form C1-OPEN-08.
