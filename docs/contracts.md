@@ -1,9 +1,11 @@
-# Verträge (CONTRACT-1 · Entwurf v10)
+# Verträge (CONTRACT-1 · Entwurf v11)
 
-Stand: 2026-12-11. **C1-DRAFT-10 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
+Stand: 2026-12-11. **C1-DRAFT-11 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `5a0d6846b23716ac78fb1f8f7fe9f43b181843be`. PR #43 und #45 sind integriert. C1-DRAFT-10 konkretisiert Runtime-/Hostoperationen,
+@ `6e06d59f37f68e72a91b21614b5c8e3fc886cd00`. PR #43, #45 und #46 sind integriert. C1-DRAFT-11 ergänzt
+S-01/S-02 aus [Issue #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390) und den technischen Startkandidaten C1-START aus Review #47.
+C1-HOST/C1-RUNTIME konkretisieren weiterhin Runtime-/Hostoperationen,
 Historienepoche/Restore, Annahmereihenfolge und Resume-/Querybindung aus Review #44. Technischer Kandidat,
 keine neue Fach-/Durabilitätszusage; DP-10b bleibt maßgeblich.
 [decisions.md](decisions.md) benennt Beschluss und Beleg; der [Baseline-Kandidat](contract-baseline.md)
@@ -20,7 +22,7 @@ weiterhin unabhängiges C1-OPEN-08-Review. Keine neue Fachfreigabeschleife für 
 
 | Zustand | Bedeutung | Erlaubte Arbeit |
 |---|---|---|
-| Entwurf (C1-DRAFT-10) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
+| Entwurf (C1-DRAFT-11) | gewählte Fachregeln, belegte Ergänzungen, explizite Restfragen und technische Formen | beauftragte Dokumentation/Review |
 | Baseline freigegeben | Nutzerfreigabe nach Spezifikationsabgleich und unabhängigem Review; Commit, ContractVersion und Umfang benannt | Fakes/Vertragstests und jeweils freigegebene Implementierungspakete |
 | Konformität nachgewiesen | echte Implementierungen und Fakes erfüllen die vereinbarten Vertragstests | weitere freigegebene Konsumenten-/Integrationspakete |
 
@@ -91,7 +93,9 @@ Alle Beiträge eines Angriffs bzw. der gesamte gewählte Weg werden vor Wirkung 
 Vollständiger Schritt mit direkten Ergebnissen, Ladungs-/Umwelt-/Reste-Folgen, Erholung/Eintritt und
 Once-Missionskette, danach normales Ziel und erst danach noch aktives Rundenlimit.
 Ein akzeptierter Schritt erhöht StateVersion genau um1; nach terminalem Ergebnis kein weiterer Schritt.
-Technische Start-/Grenzordnung wird in C1-OPEN-08 geprüft, keine vorzeitige Siegauswertung mitten in einer Explosion.
+C1-START legt den technischen Kandidaten für Start und Aktivierungsgrenzen fest: vollständiger erster Beginn
+bei Version0, danach normale Apply-Schritte mit genau einem Versionsfortschritt. S-01/S-02 sind fachlich
+bestätigt; Ereignis-/Checkpointform bleibt unabhängig zu reviewen. Keine vorzeitige Siegauswertung mitten in einer Explosion.
 
 Move transportiert den gewählten Weg; Ram denselben Weg bis einschließlich deklariertem Impact.
 Kein stilles Umleiten, Abschneiden eines ungültigen Wegs oder automatisches Rammen/Laden.
@@ -242,9 +246,9 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-82 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-95 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
-C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-10-Skizzen;
+C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-11-Skizzen;
 keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
 
 ## 6. Uhr und Hostreihenfolge
@@ -337,11 +341,11 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…82 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…95 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
-## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-10)
+## 12. Vollständiger Feld- und Variantenkatalog (C1-DRAFT-11)
 
 Einziger Feldkatalog dieses Entwurfs für IF-01…08/11; Skizzen ordnen sich ihm unter.
 Keine generischen object-/JSON-Payloads, kein paralleles Fire und kein Fahrzeug-HP-/MatchBudget-/HiddenModel-Ausweichpfad.
@@ -429,7 +433,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "AutomaticReason": ["HighOdds","BelowMinimumOdds","ZeroDefense"],
     "RuleBasedClass": ["Low","Medium","High"],
     "KnownHostFeature": ["CooperativeSteps","ModelInference","Threads","Networking","FileSource"],
-    "Boundary": ["BeforeActivation","AfterActivation","AfterStep"],
+    "Boundary": ["BeforeActivation","AfterActivation"],
     "ConditionMode": ["All","Any"],
     "DisconnectPolicy": ["KeepClockRunning"],
     "AgentStopReason": ["Cancelled","BudgetExhausted","NoResult","InvalidPlan","Unavailable","Failed"],
@@ -536,7 +540,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "RngState": {"algorithm":"VersionId","state":"U64","increment":"U64"},
     "RecordEntry": {"fromVersion":"U64","toVersion":"U64","cause":"RecordedCause","hostTimeDiagnostic":"Option<String>"},
     "Checkpoint": {"stateVersion":"U64","stateHash":"Digest"},
-    "MatchRecord": {"matchId":"MatchId","versions":"VersionSet","start":"StartSnapshot","rngStart":"RngStart","entries":"Seq<RecordEntry>","checkpoints":"Seq<Checkpoint>"},
+    "MatchRecord": {"matchId":"MatchId","versions":"VersionSet","start":"StartSnapshot","rngStart":"RngStart","entries":"Seq<RecordEntry>","checkpoints":"Seq<Checkpoint>","initialEvents":"Seq<GameEvent>"},
     "HostStateImage": {"engineVersion":"VersionId","rulesVersion":"VersionId","stateVersion":"U64","canonicalState":"Bytes","stateHash":"Digest"},
     "RuntimeClockSave": {"policy":"ClockPolicy","activation":"Option<TurnToken>","remaining":"Option<DurationMs>","paused":"Bool"},
     "SeatReceiptLog": {"seatId":"SeatId","nextClientSeq":"U64","receipts":"Seq<ReceiptLogEntry>"},
@@ -637,7 +641,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
     "QueryPayload": {"Areas":{"result":"AreaResult"},"LegalActions":{"result":"LegalActionsResult"},"AttackLegality":{"result":"AttackLegality"},"MovementLegality":{"result":"MovementLegality"}},
     "QueryResult": {"Success":{"stateVersion":"U64","viewHash":"Digest","payload":"QueryPayload","runtime":"RuntimeStamp"},"StaleQuery":{"requested":"U64","actual":"U64"},"Rejected":{"rejection":"Rejection"},"RequestRefused":{"code":"RequestRefusalCode"},"MatchUnavailable":{},"StaleRuntime":{"requested":"RuntimeStamp","actual":"RuntimeStamp"}},
     "PathPart": {"Field":{"name":"String"},"Index":{"value":"U32"}},
-    "StartResult": {"Created":{"state":"MatchState"},"StartRejected":{"issues":"Seq<ValidationIssue>"}},
+    "StartResult": {"Created":{"state":"MatchState","initialEvents":"Seq<GameEvent>"},"StartRejected":{"issues":"Seq<ValidationIssue>"}},
     "ContentSource": {"Embedded":{"id":"ContentId"},"RelativeFile":{"path":"String"},"Https":{"uri":"String"}},
     "ContentResult": {"Loaded":{"snapshot":"StartSnapshot"},"Invalid":{"issues":"Seq<ValidationIssue>"},"Unavailable":{"source":"ContentSource"}},
     "RecordedCause": {"Client":{"seatId":"SeatId","command":"Command"},"System":{"command":"SystemCommand"}},
@@ -736,7 +740,8 @@ vor Baselinefreigabe ebenfalls eine explizite Zeile. Diagnose-/Hostlisten werden
 | Snapshot.sessionStatus | Sorted(seatId) | höchstens ein Status je SeatId |
 | LegalActionsResult.actions | Ordered | ausgegebene Angebotsfolge; keine Befehlsumsortierung |
 | ValidationIssue.path | Ordered | Pfadsegmente vom Wurzelobjekt zum Feld |
-| MatchRecord.entries | Ordered | Commitfolge; aufsteigende lückenlose Regelschrittversionen |
+| MatchRecord.entries | Ordered | Commitfolge ab Version1 nach vollständiger Initialisierung; lückenlose Regelschrittversionen |
+| MatchRecord.initialEvents | Ordered | vollständige ursprüngliche Anfangsfolge bei Version0, unverändert aus CreateMatch |
 | MatchRecord.checkpoints | Sorted(stateVersion) | genau ein Checkpoint je erforderlicher Version |
 | SeatReceiptLog.receipts | Sorted(request.clientSeq) | genau ein Originalreceipt je ClientSeq dieses Sitzes |
 | RuntimeSave.receiptLogs | Sorted(seatId) | höchstens ein Log je SeatId |
@@ -772,6 +777,7 @@ vor Baselinefreigabe ebenfalls eine explizite Zeile. Diagnose-/Hostlisten werden
 | Query.ValidateAttack.contributions | Ordered | konkret zu prüfende Beitragsfolge |
 | Query.ValidateMove.path | Ordered | konkret zu prüfender Weg |
 | Query.ValidateRam.path | Ordered | konkret zu prüfender Rammweg |
+| StartResult.Created.initialEvents | Ordered | CreateMatch: Anfangsfolge bei Version0; Deserialize: leer, kein erneuter Beginn |
 | StartResult.StartRejected.issues | Ordered | ausgegebene Diagnosereihenfolge |
 | ContentResult.Invalid.issues | Ordered | ausgegebene Diagnosereihenfolge |
 | ReplayResult.Rejected.issues | Ordered | ausgegebene Diagnosereihenfolge |
@@ -843,11 +849,20 @@ Fahrzeugreparatur bleibt Ausnahme, ohne Rückgabe verbrauchter Rechte/anderer Be
 Infanterie-/Systemmodelle unverändert. OwnRam reserviert den bestätigten Ursachenfall, aktiviert aber
 keinen Eigenschaden für U01/U20. Terrain speichert nextCheck; bei Fehlschlag auf nächsten eigenen Beginn fortschreiben.
 Keine universelle globale +1/+2-Rechnung, kein Erholungswurf in Query/Serialize/Resume.
+Mehrere fällige Geländeerholungswürfe nach UnitId in der bereits vorgeschlagenen ordinalen UTF-8-Ordnung
+(Kandidat §4, CT-44). Automatische Erholung davor, ohne Ziehung; vollständige Beginnfolge siehe C1-START.
 FixedInfantry.stages ist ein Verlustzähler mit festem A/D, kein Fahrzeug-HP-/Reparaturziel.
 
 **Start, Ziel und Wellen:** MissionDefinition.goal ist genau eine geschlossene GoalDefinition, kein beliebiges
 Goal[]/RuleRef-Script. Genau zwei verschiedene Sitze, Core/CoreAndDefenders mit verschiedenen Rollen und genau
 einem markierten anfangs vorhandenen Verteidigerkern; Elimination benennt genau die Missionssitze.
+Vor erstem Beginn muss Elimination je Sitz mindestens eine tatsächlich vorhandene Anfangstruppe besitzen.
+Core/CoreAndDefenders verlangen dies nur vom Angreifer; Verteidigerkern ohne weitere Truppe ist zulässig (S-02).
+Getragene Truppen zählen, reine Reserve/Gebäude nicht; verletzter Mindestbestand ergibt StartRejected mit
+InvalidRoster am mission.initialUnits-Pfad mit betroffenem Sitz als inputId vor Startwirkung.
+Content.Load und Rules.ValidateStart/CreateMatch verwenden dieselbe Mindestbestandsprüfung; der Editor zeigt
+denselben Grund. Bei CoreAndDefenders ohne Verteidigertruppe ist diese Teilbedingung bereits
+erfüllt, der Kern muss weiterhin fallen. Keine Vorwegnahme des Ergebnisses vor vollständigem Beginn.
 GoalProgress liefert öffentliche Truppzahlen und, wenn anwendbar, Kernstatus; outcome=None für laufend,
 Some(MatchOutcome) für terminal muss TurnState.Finished.outcome entsprechen. TurnLimitView nennt volle abgeschlossene Runden, kein Hostzeitkonto.
 
@@ -861,6 +876,9 @@ Planung/Endzustand; Pending umfasst auch blockierte oder noch nicht freigegebene
 Rules-intern persistieren Trigger-Fired, nächste Eintrittsgrenze und alle erfolgten Versuche. Kein bloßer Statuswechsel
 Pending→Pending als Ersatz für die Versuchszählung. Ein vollständiger Einstieg benötigt für alle ausgeschifften
 Einheiten eine konfliktfreie Feldzuordnung; technische stabile Auswahl siehe Kandidat §4.
+TriggerCondition.AtActivation verwendet nur BeforeActivation=Begin und AfterActivation=End einer benannten
+eigenen Aktivierung. AfterStep ist kein gewähltes Zeitfenster und entfällt aus Boundary. Das entfernt weder
+UnitDestroyed/WaveResolved-Bedingungen noch ihre vollständige Once-Verkettung nach einem Regelschritt.
 TriggerCondition.WaveResolved nennt Entered/Discarded. Conditions und actions nichtleer; Once, feste Reihenfolge.
 Die Priorität ist die **Arrayreihenfolge MissionDefinition.triggers**. RuleProfile.triggerOrder referenziert die
 versionierte Regel für genau diesen Once-/Scan-/Verkettungsalgorithmus, keine zweite Sortierung oder alternative
@@ -962,7 +980,10 @@ rulesVersion, stateVersion, startDigest und data. Versionen müssen den äußere
 startDigest bindet den geprüften StartSnapshot. stateHash=SHA256(UTF8(goblin.state.v1) + LF + canonicalState).
 Header und vollständige Rules-private data liegen innerhalb der gehashten Bytes; stateHash selbst nicht.
 Deserialize prüft Kanonform, Format, Hash, alle Gleichheiten und das zur Engine-/Rulesversion geschlossene
-private Schema vor Created; keine generischen Ersatzbytes. data enthält sämtlichen aktuellen Regelzustand:
+private Schema vor Created; keine generischen Ersatzbytes. Deserialize liefert Created.initialEvents leer,
+führt keinen Aktivierungsbeginn aus und zieht nicht erneut. CreateMatch liefert dagegen die vollständige
+Anfangsfolge nach C1-START; Runtime übernimmt sie unverändert nach MatchRecord.initialEvents.
+data enthält sämtlichen aktuellen Regelzustand:
 RNG-State/Inkrement, Rechte, U07-Zielbindung,
 Ein-/Ausstiegs- und Carrierhistorie, Readiness, ursachenbezogene Erholung, Wellenversuche/Freigaben,
 Once-Fired, aktuelle Zellen/Straßen/Reste und Herkunft/Entfernung. Kein Wiedereintritt versunkener Reste.
@@ -974,7 +995,11 @@ Snapshot-/Synchronized-Schnitt darf niedrigere gespeicherte StateVersion/NextSeq
 alten Stream darf neue Updates weder als Duplikate verwerfen noch als Resumeanker gelten (C1-RUNTIME).
 RuntimeSave.matchId=record.matchId, start=record.start einschließlich Digest/aller normalisierten Felder,
 rngStart=record.rngStart in allen fünf Feldern. Versions- und aktueller Record-/Checkpointstand müssen ebenfalls
-passen. Checkpoint0 ist verpflichtend und bindet RngStart, das außerhalb des Startdigests liegt.
+passen. Checkpoint0 ist verpflichtend und bindet den vollständig initialisierten Zustand bei Version0 nach
+der Anfangsfolge; RngStart beschreibt die Generatorinitialisierung davor und liegt außerhalb des Startdigests.
+Replay.Verify erzeugt Anfangsfolge/Checkpoint0 aus Start/RngStart erneut und vergleicht initialEvents exakt.
+Abweichende Anfangsereignisse: ReplayResult.Rejected mit InvalidValue am initialEvents-Pfad; abweichender
+Zustandshash: Mismatch an Version0. Restore spielt die historische Anfangsfolge nicht erneut ab.
 RngStart.streamId≤9223372036854775807 trotz U64-Wiretyp; größere Werte InvalidValue, kein Abschneiden.
 Keine dieser Startdaten ersetzt den laufenden Generatorstand.
 
