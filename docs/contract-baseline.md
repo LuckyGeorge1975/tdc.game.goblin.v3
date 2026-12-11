@@ -7,7 +7,7 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `87ff040bfd200808efbc90ea03111cf233c388c4`, einschließlich PR #43, #45, #46 und #49.
+Basis main @ `762c69ef218dfeadcafc5293801a90f2a6b5899a`, einschließlich PR #43, #45, #46, #49, #51, #53 und #55.
 C1-DRAFT-11 konkretisiert die R1/S1/S2/S3-Lücken und verbundene P3 aus [C1-REV-B/#44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 Die bereits gewählte Wiederaufnahme des letzten vollständigen Saves bleibt erhalten; Accepted wird nicht
 nachträglich als crash-dauerhaftes Journal versprochen. Die positive Delta-Prüfung auf7217c31 schließt
@@ -18,13 +18,17 @@ Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §
 Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
 S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
 Synchronisation in DOC-SYNC #52/PR53 ist auf d3130f9 von Codex geprüft und als main6ed0126 integriert;
-#52 ist geschlossen (siehe §8). Die eigene Vertragsbranchbasis bleibt der unten benannte PR51-Head.
+#52 ist geschlossen (siehe §8). Historische Nachtragsbasen bleiben unten nachvollziehbar; aktueller
+integrierter Quellenstand ist main762c69e mit diesem noch nicht auf main gemergten PR57-Nachtrag.
 Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 C1-CODE / [Issue #54](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/54) baut als separater
-Dokumentationsnachtrag auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf; dessen Integration steht aus.
+Dokumentationsnachtrag historisch auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf.
+[PR51 ist als e7d01e2 integriert](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/e7d01e28fd9fa4c1d0a684def6634558904c3e29);
+[PR55 als 762c69e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/762c69ef218dfeadcafc5293801a90f2a6b5899a).
 Nur Fehlerauswahl/Resultzuordnung und Prüffälle konkretisieren; Schema und gewählte §9-Fachregeln unverändert.
 C1-VERSION/C1-BASE / [Issue #56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) setzt auf
-PR55-Head54f58049474479fb2e128ae1e4c3d19816867120 auf; Versionskennungen und Abnahme sind Kandidaten.
+PR55-Head54f58049474479fb2e128ae1e4c3d19816867120 auf (historische Ausgangsbasis);
+der Arbeitsbranch enthält inzwischen main762c69e. Versionskennungen und Abnahme bleiben Kandidaten.
 Daten-/Engineunterstützung/Konformitätsnachweis trennen, keine aktuelle Engine-/Modellzulassung behaupten.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
@@ -1710,11 +1714,11 @@ Validierungsfehler begründen keine hier erfundene globale Diagnosepriorität.
 | ID | Fall | Erwartete technische Abnahme |
 |---|---|---|
 | CT-113 | Autorisierter Join mit passender vs anderer wohlgeformter contractVersion; danach gebundener Submit/Query und unbekannter Tag | Unpassender Join→RequestRefused.UnsupportedContractVersion ohne Writerrecht/Seq; erfolgreicher Join echoiert exakt. Folgerequests benutzen Bindung, kein erfundenes contractVersion-Feld im Envelope. Unbekannter Tag bleibt UnsupportedVariant, Framefehler InvalidFrame. |
-| CT-114 | ContentRequest.expectedSchema sowie StartSnapshot.versions.contract/content/replay einzeln unbekannt; gültiger Datengegenfall mit deklarierter, aber lokal nicht ausführbarer Engine | ContentResult.Invalid/StartResult.StartRejected/ReplayResult.Rejected mit UnsupportedSchemaVersion am jeweiligen Feld, keine Codeerfindung UnsupportedContractVersion unter ValidationCode. Bekannte datenvalide Form darf Loaded ergeben, aber kein Hoststart ohne tatsächliche Engine. ContentResult.Unavailable nur bei nicht lesbarer Quelle. |
+| CT-114 | Je Mutation ein eigenes Fixture gemäß C1-VERSION-Fixturekonvention oberhalb: ContentRequest.expectedSchema sowie StartSnapshot.versions.contract/content/replay einzeln unbekannt; separater gültiger Datengegenfall mit deklarierter, aber lokal nicht ausführbarer Engine | ContentResult.Invalid/StartResult.StartRejected/ReplayResult.Rejected mit UnsupportedSchemaVersion am jeweiligen Feld, keine Codeerfindung UnsupportedContractVersion unter ValidationCode. Bekannte datenvalide Form darf Loaded ergeben, aber kein Hoststart ohne tatsächliche Engine. ContentResult.Unavailable nur bei nicht lesbarer Quelle. |
 | CT-115 | versions.rules unbekannt; bekannte RuleRef.id mit unpassender version; unbekannte Regel-ID; unzulässige Profilrevision | UnsupportedRulesVersion, UnsupportedRulesVersion, UnknownDefinition bzw. UnsupportedProfile mit konkretem Pfad. Keine Teilpartie oder ProfileActionUnsupported für diese ganze Start-/Profilbindung. Neue zulässige Missionsdaten unter gleicher Regel-/Datenform ändern nur Startdigest; kein automatischer Schema-/Regelbump. |
 | CT-116 | versions.engine unbekannt, deklarierte bekannte Engine ohne ausführbares Artefakt, tatsächlicher Adapter mit anderer unterstützter Identität; eigener expliziter Fake-Enginegegenfall | Fehlende exakte Engineunterstützung→UnsupportedEngineVersion in StartResult.StartRejected/ReplayResult.Rejected/HostStartResult.Invalid/HostRestoreResult.Invalid; keine andere Engine oder vorgetäuschte Produktversion verwenden. Fake nur im ausgewiesenen Testkontext unter eigener Enginekennung mit eigenem Privatschema; keine identischen Bytes zwischen Engines zugesagt. |
 | CT-117 | RngStart.algorithm/initialization/dieMapping einzeln unbekannt; streamId=2^63; RngState.algorithm/Inkrement widersprüchlich; ValidateStart ohne RngStart | Verfahrensfehler UnsupportedRulesVersion, Bereichs-/Fortsetzungswiderspruch InvalidValue. ValidateStart prüft keinen fehlenden RNG-Parameter; CreateMatch/Replay/Host die tatsächlich vorhandenen Daten. Keine Rohziehung/Teilinitialisierung bei Ablehnung und kein Abschneiden hoher Streambits. |
-| CT-118 | Record/Start-Versionkopien, äußerer Image-/innerer Headerstand einzeln widersprüchlich; unbekanntes goblin.rules-state-Format, Hash falsch, bekanntes privates Schema verletzt | Bekannte widersprüchliche Werte InvalidValue; Format UnsupportedSchemaVersion; Hash DigestMismatch; verletztes bekanntes Privatschema InvalidValue. Für isolierte Versionswidersprüche explizit bekannte technische Testkennungen verwenden. Deserialize.Created erst nach ganzer Prüfung mit initialEvents leer; Restore.Invalid statt Failed/Refused, keine Teilveröffentlichung. |
+| CT-118 | Je Mutation ein eigenes Fixture gemäß C1-VERSION-Fixturekonvention oberhalb: Record/Start-Versionkopien, äußerer Image-/innerer Headerstand einzeln widersprüchlich; unbekanntes goblin.rules-state-Format, Hash falsch, bekanntes privates Schema verletzt | Bekannte widersprüchliche Werte InvalidValue; Format UnsupportedSchemaVersion; Hash DigestMismatch; verletztes bekanntes Privatschema InvalidValue. Für isolierte Versionswidersprüche explizit bekannte technische Testkennungen verwenden. Deserialize.Created erst nach ganzer Prüfung mit initialEvents leer; Restore.Invalid statt Failed/Refused, keine Teilveröffentlichung. |
 | CT-119 | Version-/Unterstützungsfehler vor Replaylauf vs gültiger reproduzierter Lauf mit falschem Checkpoint; Modellartefakt/InputSchema/Format/Ressourcen einzeln unpassend | ReplayResult.Rejected bei ersterem, Mismatch nur für tatsächlich berechneten Hashunterschied; bestehende initialEvents-vor-Checkpoint0-Priorität erhalten. Modellzulassung getrennt: ModelUnavailable/InputSchemaMismatch/ModelFormatUnsupported/ResourcesUnverified in ProfileAdmission.Rejected oder HostStart/Restore.AdmissionFailed, keine neue Validation-/Protokollvariante. Fehlendes KI-Modell sperrt den Hostrestore mit dieser KI, nicht die Verifikation des ansonsten gültigen gespeicherten Befehlsrecords. |
 | CT-120 | Kandidatenkennung in anderer Großschreibung oder mit vermeintlich äquivalentem Minor-/Patchsuffix; erlaubter Regelschritt und Restore bei unverändertem VersionSet | Keine Alias-/Semververhandlung: unpassende Kennung definiert ablehnen. Regelschritt ändert StateVersion, Restore Runtime-/Sitzstream-Epoche, nicht ContractVersion/Regel-/Contentversion. Gleiche ContractVersion allein genügt weder für fremde private Statebytes noch für fehlende Engine-/Modellzulassung. |
 
@@ -1810,13 +1814,13 @@ deshalb steht die exakte SHA-Bindung im verlinkten externen Blatt und wird nicht
 | Feld des Abnahmeblatts | Vorbelegter Umfang / noch nötiger Eintrag |
 |---|---|
 | Objekt | docs/contracts.md und docs/contract-baseline.md samt explizit verlinkten Soll-/Entscheidungsquellen; IF-01…08/IF-11, keine allgemeine KI-/Trainingsplattform. |
-| Nachvollziehbare Ausgangsbasis | Vertragsstand54f58049474479fb2e128ae1e4c3d19816867120; integrierter DOC-SYNC-/SPEC-/Registerstand main6ed012673b7ac3dae7d73c51250dc3c0620633aa. Dies sind Quellenstände, nicht der neue Abnahmehead. |
+| Nachvollziehbare Ausgangsbasis | Aktuell integrierte Quelle main762c69ef218dfeadcafc5293801a90f2a6b5899a enthält PR51/53/55 einschließlich SPEC-/Registerstand. Vertragsquelle54f5804 und DOC-SYNC-Commit6ed0126 bleiben historische Belege; der neue PR57-Kandidatenhead wird im externen Blatt exakt gebunden. |
 | Konkreter Reviewkandidat | Vollständige 40-stellige Commit-SHA und PR-Link des neuen Kandidaten im Issue56-Blatt nach Push; nur diese SHA gilt, keine automatische Fortschreibung nach weiteren Pushes. |
 | Endgültiger Abnahmestand | Vollständige geprüfte SHA mit zusammengeführten benannten Vertrags-/SPEC-Deltas; bei abweichendem Integrationscommit erneut Gleichheit bzw. notwendiges Delta belegen. Vorher kein „alles integriert“ behaupten. |
 | Vertragskennung | goblin.contracts.v1 als Kandidat; die übrigen vorgeschlagenen Kennungen/Annahmebedingungen ausschließlich nach C1-VERSION. Keine heute ausführbare Produktengine behauptet. |
 | Regel-/Profilumfang | Alle 26 Typen und gewählten DP-/REST-/FR-/S-Beschlüsse aus §9; offene Profilfamilie goblin.open-complete.v1/r1. Zulässige Missions-/Uhreinstellungen bleiben im vollständigen Snapshot, Preise erste Spieltestwerte. |
 | Erhaltene Teilreviews | REV-A/Geometrie, REV-B, REV-C/Start/U13, C1-CODE mit ihren unten verlinkten konkreten Heads und Grenzen; keine neue Vollprüfung historischer Ist-Belege behaupten. |
-| Noch nötiges unabhängiges Review | Neuer C1-VERSION-/C1-BASE-Entwurf und endgültiger Typ-/Feld-/Operations-/Informationszusammenhang; gelesene öffentliche/Agentenwurzeln und echte Reste ausdrücklich benennen. |
+| Noch nötiges unabhängiges Review | C1-VERSION/C1-BASE auf e8793af ohne P1/P2 geprüft; 14 Informationswurzeln zusätzlich auf Erreichbarkeit geprüft. G-02 bleibt für den logischen Operations-/Kontextabschluss offen, konkreter lesender Auftrag #58. Gelesene Pfade und echte Reste ausdrücklich benennen. |
 | Ausgeführte Prüfungen | Tatsächliche statische Prüfungen/CI am neuen Head im Issue/PR; CT-/FT-Spezifikation und fünf Architekturtests sind keine ausgeführten Produkt-Vertragstests. |
 | Vorbehalte | Private Engine-Schemata/Implementierung, Serializer-/Spiel-/Replay-/Host-/WASM-/Modell-/Ressourcen-/Wechseltests und Balance nicht nachgewiesen; keine versteckte Funktions-/Betriebszusage. |
 | Persönliche Freigabe | Noch nicht erteilt. Auftraggeber, Datum, exakt benannte SHA, ContractVersion und Umfang der Vertragsbaseline sowie bestätigte Vorbehalte müssen ausdrücklich festgehalten werden. |
@@ -1828,8 +1832,16 @@ deshalb steht die exakte SHA-Bindung im verlinkten externen Blatt und wird nicht
 |---|---|
 | G-01 Versions-/Fehlerbindung | Kandidatenkennungen und genaue D/E/N-Grenzen unabhängig geprüft; keine ungeklärte öffentliche Ergebnis-/Versionsform als fertige API ausgeben. |
 | G-02 Öffentlicher Endzusammenhang | Abgeschlossenes unabhängiges Review des kombinierten Typ-/Feld-/Operationsgraphen und der Informationswurzeln. Syntaktische Referenzauflösung/Zählungen ergänzen, ersetzen es nicht. Lokale Ergebnisalternativen wie AreaResult oder Rejection dürfen bei C#-Bindung keine ungeprüften neuen Payloads erzeugen. |
-| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt ausgewiesener, belegter Integration. Die abhängigen PR51/55 und dieser Nachtrag dürfen nicht als bereits auf main enthalten gelten. |
+| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt belegter Integration. PR51/53/55 sind auf main762c69e enthalten; der Arbeitsbranch vereinigt diese Quelle mit dem noch offenen PR57-Nachtrag. Exakte Kandidaten-SHA extern binden und bei späterem Integrationscommit Gleichheit/Delta belegen, PR57 nicht vorzeitig als auf main enthalten ausgeben. |
 | G-04 Persönlicher Baselinebeschluss | Ausgefülltes obiges Blatt am konkreten Stand, Auftraggeberentscheidung mit Umfang/Vorbehalten. Weder Review, Merge, CI noch Kandidatenkennung erteilt diesen Beschluss allein. |
+
+**Belegter Reviewstand:** [Claude1 auf e8793af](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624741847)
+bestätigt Versionsbindungen/Resultformen und Abnahmegrenzen ohne P1/P2; zwei redaktionelle P3 sind nachgeführt.
+[Claude2](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624776432) ergänzt die
+statische Erreichbarkeit von 14 Informationswurzeln und Links/Anker. G-01 ist im benannten Dokumentenumfang
+geprüft, kein Produktnachweis. **G-02 ist nur teilweise belegt**; der noch nötige logische Abschluss der
+Operationsketten ist als [enger lesender Auftrag #58](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58)
+konkretisiert. Keine weitere bloße Typanzahl als Abschluss oder bereits erteilte Baselinefreigabe behandeln.
 
 **Nach Vertragsfreigabe, vor tatsächlicher Engine-/Produktzulassung:** Die jeweilige akzeptierte Engine liefert
 ihr geschlossenes privates data-Schema einschließlich sämtlicher regelwirksamer Zustände/Arrayordnungen,
@@ -1843,7 +1855,7 @@ Produktimplementierung vor Freigabe ihrer öffentlichen Vertragsbeschreibung.
 **Gezielter abschließender Reviewumfang:** Session-Eingänge JoinRequest/CommandEnvelope/QueryEnvelope/Cursor,
 Ausgänge JoinResult/SubmitResult/QueryResult/StreamItem und ihre PlayerView-/PlayerEvent-/Snapshot-/Updatepfade;
 Agenten-/Simulationsgrenzen DecisionContext, AgentPlan, ThinkSlice/ThinkStatus und SimulationRequest.
-MatchState, RngStart/RngState, HostStateImage, RuntimeSave und MatchRecord sind keine erlaubten Session- oder
+MatchState, RngStart/RngState, HostStateImage, RuntimeSave, MatchRecord und rohe GameEvent-Daten sind keine erlaubten Session- oder
 Agentenpayloads. Erlaubter eigener SearchSeed ist keine echte Partiezufallsfolge; viewHash kein StateHash.
 Deklarierte lokale opake Simulator-/Thinkhandles sind getrennt von serialisierten Payloads zu prüfen.
 Vorhandene Teilreviews gelten weiter; nur neue Versionsbindung, endgültige Querverbindungen und echte

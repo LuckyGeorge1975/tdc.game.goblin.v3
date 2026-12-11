@@ -3,7 +3,7 @@
 Stand: 2026-12-11. **C1-DRAFT-11 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine freigegebene ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `87ff040bfd200808efbc90ea03111cf233c388c4`. PR #43, #45, #46 und #49 sind integriert. C1-DRAFT-11 ergänzt
+@ `762c69ef218dfeadcafc5293801a90f2a6b5899a`. PR #43, #45, #46, #49, #51, #53 und #55 sind integriert. C1-DRAFT-11 ergänzt
 S-01/S-02 aus [Issue #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390) und den technischen Startkandidaten C1-START aus Review #47.
 C1-HOST/C1-RUNTIME konkretisieren weiterhin Runtime-/Hostoperationen,
 Historienepoche/Restore, Annahmereihenfolge und Resume-/Querybindung aus Review #44. Technischer Kandidat,
@@ -358,8 +358,8 @@ FIR-D1 macht die bisherige Implementierungsreihenfolge nicht zum Vertrag; C1-COD
 |---|---|
 | FR-01…03 | gewählt, Soll synchronisiert und im benannten REV-B/REV-C/CODE-Umfang geprüft; echte Implementierungsnachweise bleiben später |
 | Spezifikation | benannter SPEC-Soll-Abgleich vollständig, DOC-SYNC integriert; endgültigen Abnahmestand/G-03 belegen, keine historische Ist-Gesamtabnahme |
-| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten; neue Versionsmatrix und endgültigen Typ-/Feld-/Operations-/Informationszusammenhang G-01/G-02 unabhängig abschließen |
-| Versionen | C1-VERSION-Kandidatenkennungen/Matrix und C1-BASE-Abnahmeblatt prüfen; G-03/G-04 erfordert konkreten endgültigen Stand und persönliche Freigabe |
+| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten; C1-VERSION/C1-BASE ohne P1/P2 geprüft, zusätzliche Erreichbarkeitsprüfung belegt. Logischen Operationsabschluss G-02 gezielt in #58 schließen, kein erneuter Algorithmusreview |
+| Versionen | Versionsmatrix auf e8793af unabhängig geprüft, redaktionell nachgeführt; integrierte Quelle main762c69e enthält PR51/53/55. Neuer Kandidatenhead extern gebunden, endgültiger Beschluss nach G-02 weiterhin persönlich nötig |
 | Nachweise | echte CT/FT/Serializer/Rules-private Engine-Schemata und Browser/WASM/Abbruch/Modellressourcen/Wechseltest nach gesonderter Implementierungsfreigabe; kein Zirkel vor Vertragsfreigabe |
 
 Verdeckte Profile, Training, zusätzliche Startzustände und Bibliothekswahl sind zurückgestellt bzw. eigene Aufträge.
