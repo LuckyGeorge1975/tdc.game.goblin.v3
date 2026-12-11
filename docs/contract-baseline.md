@@ -638,6 +638,27 @@ Teil von StartSnapshot.profile und dessen Digest. Keine versteckte Profilkonfigu
   privatem Schema benutzen, nicht die reservierte Produktengine vortäuschen. Gleiche Contracts heißt weder
   gleiche Engine noch identische private Bytes oder vollständige Spielregelkonformität.
 
+#### Änderung und Beibehaltung von Kennungen
+
+Vor persönlicher Freigabe bleiben die obigen Werte Kandidaten. Danach bezeichnet dieselbe Kennung keine
+heimlich geänderte Bedeutung; betroffene Konsumenten werden gemeinsam migriert, keine parallelen Aliasfelder
+oder Obsolete-Zyklen. Ein neuer Git-Commit allein ist dagegen keine neue ContractVersion.
+
+| Änderung | Erforderliche Versionsentscheidung |
+|---|---|
+| Öffentliche Feld-/Varianten-/Operationssemantik | Neue ContractVersion und ausdrückliche Migration/Matrix; lokale C#-Repräsentationsdetails ohne geänderte vertragliche Form gesondert nachvollziehbar binden, nicht still neue Payloads einführen. |
+| Content-/Snapshot-Datenform oder Replay-Recordform | Betroffene versions.content bzw. versions.replay ändern; Parser-/Encoder-/Fehlerzuordnung und Konsumenten migrieren. |
+| Gewählte Regelsemantik/Parameter oder zugelassene Profilfamilie | Neues freigegebenes Rulespaket und betroffene RuleRef-/Profilrevision; passende Engineunterstützung belegen. Zulässige konkrete Missions-/Uhrparameter unter unveränderter Familie bleiben Snapshotdaten, kein automatischer Versionsbump. |
+| Privates Engine-Schema, kanonische Statebytes oder sonstige reproduktionsrelevante Enginewirkung | Neue engine-Identität, geschlossenes Schema und Kompatibilitätsentscheidung. Gleiche Enginekennung nur bei erhaltener gebundener Semantik/Byteform; Optimierung oder redaktionelle Dokuänderung ist keine automatische neue Datenform. |
+| Modellartefakt/-eingang | Geändertes Artefakt eindeutig über ModelRef.id/version/digest, geänderter Eingang über inputSchema binden; entsprechende Zulassung erneut belegen. Kein automatischer Rules-/Replayversionswechsel bloß durch andere KI-Gewichte. |
+| Nur redaktionelle Dokumentation | Neue geprüfte Commitbindung und angemessenes Delta-Review, kein erfundener Schema-/Regelbump. Ein bereits signierter Abnahmestand wird nicht still auf einen neuen Head umgeschrieben. |
+
+Ein Befehlsreplay benötigt nach dem bestehenden Vertrag kein KI-Modell: seine Eingaben sind die gespeicherten
+Client-/Systembefehle plus vollständiger Start/RNG und passende Rules-Engine. Für Host.Restore mit aktiver
+trainierter KI bleibt das exakt gespeicherte Modell erforderlich; sonst AdmissionFailed, kein Ersatzmodell.
+Ein deshalb nicht wiederaufnehmbarer Hostsave ist kein Beweis, dass sein an sich gültiger Befehlsrecord
+nicht ohne Modell verifiziert werden kann.
+
 #### Annahme, Ablehnung und Kohärenz
 
 Die folgenden Zeilen benennen **isolierte** Fehler bei ansonsten gültigem, autorisiertem Eingang.
@@ -1694,7 +1715,7 @@ Validierungsfehler begründen keine hier erfundene globale Diagnosepriorität.
 | CT-116 | versions.engine unbekannt, deklarierte bekannte Engine ohne ausführbares Artefakt, tatsächlicher Adapter mit anderer unterstützter Identität; eigener expliziter Fake-Enginegegenfall | Fehlende exakte Engineunterstützung→UnsupportedEngineVersion in StartResult.StartRejected/ReplayResult.Rejected/HostStartResult.Invalid/HostRestoreResult.Invalid; keine andere Engine oder vorgetäuschte Produktversion verwenden. Fake nur im ausgewiesenen Testkontext unter eigener Enginekennung mit eigenem Privatschema; keine identischen Bytes zwischen Engines zugesagt. |
 | CT-117 | RngStart.algorithm/initialization/dieMapping einzeln unbekannt; streamId=2^63; RngState.algorithm/Inkrement widersprüchlich; ValidateStart ohne RngStart | Verfahrensfehler UnsupportedRulesVersion, Bereichs-/Fortsetzungswiderspruch InvalidValue. ValidateStart prüft keinen fehlenden RNG-Parameter; CreateMatch/Replay/Host die tatsächlich vorhandenen Daten. Keine Rohziehung/Teilinitialisierung bei Ablehnung und kein Abschneiden hoher Streambits. |
 | CT-118 | Record/Start-Versionkopien, äußerer Image-/innerer Headerstand einzeln widersprüchlich; unbekanntes goblin.rules-state-Format, Hash falsch, bekanntes privates Schema verletzt | Bekannte widersprüchliche Werte InvalidValue; Format UnsupportedSchemaVersion; Hash DigestMismatch; verletztes bekanntes Privatschema InvalidValue. Für isolierte Versionswidersprüche explizit bekannte technische Testkennungen verwenden. Deserialize.Created erst nach ganzer Prüfung mit initialEvents leer; Restore.Invalid statt Failed/Refused, keine Teilveröffentlichung. |
-| CT-119 | Version-/Unterstützungsfehler vor Replaylauf vs gültiger reproduzierter Lauf mit falschem Checkpoint; Modellartefakt/InputSchema/Format/Ressourcen einzeln unpassend | ReplayResult.Rejected bei ersterem, Mismatch nur für tatsächlich berechneten Hashunterschied; bestehende initialEvents-vor-Checkpoint0-Priorität erhalten. Modellzulassung getrennt: ModelUnavailable/InputSchemaMismatch/ModelFormatUnsupported/ResourcesUnverified in ProfileAdmission.Rejected oder HostStart/Restore.AdmissionFailed, keine neue Validation-/Protokollvariante. |
+| CT-119 | Version-/Unterstützungsfehler vor Replaylauf vs gültiger reproduzierter Lauf mit falschem Checkpoint; Modellartefakt/InputSchema/Format/Ressourcen einzeln unpassend | ReplayResult.Rejected bei ersterem, Mismatch nur für tatsächlich berechneten Hashunterschied; bestehende initialEvents-vor-Checkpoint0-Priorität erhalten. Modellzulassung getrennt: ModelUnavailable/InputSchemaMismatch/ModelFormatUnsupported/ResourcesUnverified in ProfileAdmission.Rejected oder HostStart/Restore.AdmissionFailed, keine neue Validation-/Protokollvariante. Fehlendes KI-Modell sperrt den Hostrestore mit dieser KI, nicht die Verifikation des ansonsten gültigen gespeicherten Befehlsrecords. |
 | CT-120 | Kandidatenkennung in anderer Großschreibung oder mit vermeintlich äquivalentem Minor-/Patchsuffix; erlaubter Regelschritt und Restore bei unverändertem VersionSet | Keine Alias-/Semververhandlung: unpassende Kennung definiert ablehnen. Regelschritt ändert StateVersion, Restore Runtime-/Sitzstream-Epoche, nicht ContractVersion/Regel-/Contentversion. Gleiche ContractVersion allein genügt weder für fremde private Statebytes noch für fehlende Engine-/Modellzulassung. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
