@@ -17,8 +17,11 @@ Die bestätigten FR-01…03 bleiben integriert; kein produktiver Freeze oder Imp
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
 Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
 S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
-Synchronisation in DOC-SYNC #52/PR53 ist aufd3130f9 von Codex geprüft, Integration ausstehend (siehe §8).
+Synchronisation in DOC-SYNC #52/PR53 ist auf d3130f9 von Codex geprüft, Integration ausstehend (siehe §8).
 Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
+C1-CODE / [Issue #54](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/54) baut als separater
+Dokumentationsnachtrag auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf; dessen Integration steht aus.
+Nur Fehlerauswahl/Resultzuordnung und Prüffälle konkretisieren; Schema und gewählte §9-Fachregeln unverändert.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
 [SPEC-B #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) mit Korrektur #16,
@@ -488,7 +491,7 @@ Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch f
 | OutOfRange | konkrete Aktion verletzt die gültige Reichweiten-/Abstandsregel |
 | LineOfSightBlocked | benötigte freie Sichtlinie fehlt |
 | DestinationUnavailable | Zielzelle ist für die konkrete Bewegung, Aufstellung oder Terrainaktion nicht zulässig |
-| PathUnavailable | es gibt keinen nach Profil zulässigen Weg |
+| PathUnavailable | der konkret gewählte Weg ist nach Profil unzulässig; ein anderer möglicher Weg ersetzt ihn nicht |
 | BudgetExceeded | die konkrete Aktion überschreitet ihr verfügbares Einsatzbudget |
 | InvalidContributionSet | Beiträge sind leer, doppelt oder als Zusammenstellung unzulässig |
 | ProfileActionUnsupported | bekannte Vertragsaktion ist im gewählten Profil nicht enthalten |
@@ -499,8 +502,8 @@ Authentifizierung bleibt Transportaufgabe, die Berechtigungsprüfung gilt auch f
 | ExpiredTurnToken | hostseitige Zeitursache gehört nicht zur aktuellen Aktivierung; keine Wirkung auf neue Seite/Phase |
 
 Diese Liste definiert keine neue Reichweiten-, Ressourcen-, Transport- oder Phasenregel. Jeder ausgegebene Code muss
-aus der für den konkreten Request tatsächlich verletzten freigegebenen Regel folgen. Bei mehreren Gründen genügt ein
-zutreffender öffentlicher Code; **keine öffentliche Priorität** und keine Garantie vollständiger Fehlerlisten. Eine
+aus der für den konkreten Request tatsächlich verletzten freigegebenen Regel folgen. Für mehrere Gründe liegt die
+öffentliche Auswahlregel als technischer Kandidat C1-CODE unten vor; keine vollständige Fehlerliste. Eine
 optionale RuleRef verweist auf die maßgebliche freigegebene Regelversion, nicht auf eine dynamisch geänderte Dokuzeile.
 Weitere aufgenommene Fähigkeiten benötigen ihre konkret benannten Codes im selben Baseline-Review.
 
@@ -532,7 +535,7 @@ Die Zuordnung übersetzt Fehler; die gewählten Material-/Bereitschafts-/Reparat
 | Belegter Altcode | Vorgeschlagene v3-Antwort | Abgrenzung nach tatsächlichem Grund |
 |---|---|---|
 | INVALID_ENGINEER_COMMAND | RequestRefused.InvalidFrame; bei unbekanntem Tag UnsupportedVariant | fehlende/falsche/zusätzliche Felder gehören zum Decoder, nicht zum gespeicherten Regel-Rejected |
-| ENGINEER_UNAVAILABLE | ActorUnavailable / InactiveSeat / WrongPhase / BudgetExceeded / AbilityUnavailable | Akteur fehlt/unzulässig/deaktiviert/eingeschifft; falscher Sitz; falsche Phase; verbrauchtes Bewegungs-/Engineeringrecht; Engineering nach Ausstieg durch gewählte Regel gesperrt (AbilityUnavailable mit RuleRef); keine feste Fehlerpriorität |
+| ENGINEER_UNAVAILABLE | ActorUnavailable / InactiveSeat / WrongPhase / BudgetExceeded / AbilityUnavailable | Akteur fehlt/unzulässig/deaktiviert/eingeschifft; falscher Sitz; falsche Phase; verbrauchtes Bewegungs-/Engineeringrecht; Engineering nach Ausstieg durch gewählte Regel gesperrt (AbilityUnavailable mit RuleRef); Auswahl nach C1-CODE |
 | READY_TOOL_REQUIRED | AbilityUnavailable | fehlendes, zerstörtes oder noch unbereites erforderliches Werkzeug; RuleRef der gewählten Werkzeug-Zulässigkeitsregel mitgeben, erlaubte Details.Actor; keine erfundene AbilityId für ein Werkzeug und kein CargoNotReady |
 | INVALID_ENGINEER_CELL | InvalidFrame bei falscher Form, sonst DestinationUnavailable / OutOfRange | keine vorhandene Kartenzelle bzw. verletzte Entfernung; Abstandsfehler nicht als unbekannte Variante melden |
 | ENGINEER_CELL_OCCUPIED | DestinationUnavailable | belegtes Terrain-Zielfeld nach gewählter Belegungsregel; eigenes Terrainziel gemäß DP-11 gesperrt |
@@ -561,7 +564,7 @@ versionierten Ablehnungsgrund liefern; abgelehnte Aktionen verändern weder Mate
 
 Damit umfasst der vorgeschlagene fachliche Katalog in C1-DRAFT-11 weiterhin 18 Codes einschließlich ExpiredTurnToken. Öffentliche Details dürfen nur typisierte, erlaubte
 Akteurs-/Träger-/Fähigkeits-/Zielreferenzen und zulässige Grenzangaben enthalten; interne Altcode-Texte werden nicht als
-Datenlast weitergereicht. Mehrere gleichzeitig zutreffende Gründe erzeugen weiterhin keine öffentliche Prüfpriorität.
+Datenlast weitergereicht. Für mehrere gleichzeitig zutreffende Gründe gilt die technische Auswahlkonkretisierung C1-CODE.
 Lade-/Absitz-/Feuerfristen, Kapazitäten und Feuer an Bord folgen den Einzelbeschlüssen in DP-07.
 
 StartRejected enthält mindestens einen typisierten ValidationIssue aus dem konkret gewählten Schema. Vorgeschlagene
@@ -574,6 +577,123 @@ nicht ausgewählter weiterer Roster-/Zielvarianten fest. Parser-/Vertragsformatf
 Die vorhandenen CT-09…13/CT-18 und der ergänzte CT-35 spezifizieren diese Grenzen für die spätere Testimplementierung: alle Ergebnisvarianten
 abbilden, gültige Codes erhalten, unzulässige Felder/Varianten vor Ausführung ablehnen, Sequenzverbrauch richtig
 unterscheiden und Clientzustandsverlust klären. Der Katalog ist noch kein durch C# oder Wire-Loopback bestandener Nachweis.
+
+### Fachliche Fehlerpriorität (C1-CODE)
+
+**Technischer Kandidat zu [Issue #54](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/54), kein Freeze.**
+FIR-D1 bestätigt stabile Codes und erklärt die bisherige Prüf-/Rückgabereihenfolge ausdrücklich nicht zum Vertrag;
+R-FIR-001 lässt die Mehrfachgrund-Policy offen. Dieser neue Kandidat beantwortet genau diesen technischen Rest,
+ohne die Altcode-Reihenfolge zu übernehmen oder eine bereits persönlich bestätigte Rangfolge zu behaupten.
+Er braucht unabhängiges Review und die spätere benannte Baseline-Abnahme. Die Implementierung darf intern anders
+prüfen oder reine Ergebnisse wiederverwenden, muss aber dieselbe öffentliche Auswahl liefern.
+
+**Auswahlregel:** Es gibt genau einen Primärcode, keine vollständige Fehlerliste. Die folgende Rangfolge gilt nur
+für tatsächlich anwendbare, nach bestätigtem Soll verletzte Prädikate der konkreten Operation:
+
+1. Zunächst die äußeren C1-RUNTIME-Grenzen prüfen. Ein RequestRefused, Stale oder historischer Receipt gelangt
+   nicht erneut in diese fachliche Auswahl. Rules kennt keine Hostpause, Writerbindung oder monotone Uhr.
+2. Referenzen sicher und rein auflösen. Eine wohlgeformte unbekannte ID ist kein Decoderfehler; fehlende Referenzen
+   werden nicht als D0, Budget0, leere Bucht, Position(0,0) oder unendliche Entfernung ersetzt.
+3. Das verletzte **anwendbare** Prädikat mit der kleinsten Rangzahl auswählen, über alle Beteiligten hinweg.
+   Nicht den ersten Fehler eines Beitrags zurückgeben und dadurch einen höherrangigen Fehler eines späteren
+   Beitrags übergehen. Keine Regeln-/RNG-Probeausführung, kein Verbrauch und keine Teilwirkung.
+4. Eine abhängige Prüfung ist erst anwendbar, wenn ihre benötigten Fakten bekannt und die erforderlichen
+   Referenzrollen zulässig sind. Das bedeutet nicht,
+   dass alle davor oder danach rangierenden Regeln schon erfüllt sein müssen. Beispielsweise sind Distanz und
+   Materialmangel bei gültigen Referenzen unabhängig prüfbar; LoS nach fehlendem Akteur dagegen nicht.
+5. Bei mehreren Verletzungen desselben Codes den Bezug in folgender festgelegter Reihenfolge wählen:
+   Attack: Contributions in ihrer **deklarierten Ordered-Eingangsfolge**, dann Ziel; Embark: cargoId, carrierId,
+   mount; Disembark: cargoId, zugehöriger Träger, destination; Move/Ram: Akteur, explizites Ziel, Pfadindizes;
+   Engineer: Akteur, Ziel seines geschlossenen Jobs. Mehrere betroffene Pfadstellen nach Eingangsindex.
+   Bei BudgetExceeded je Bezug: Bewegungsbudget der aktuellen Stufe, Engineeringaktionsrecht,
+   Drohnentransferrecht, Material. Weitere gleichrangige Regeln desselben Bezugs nach RuleRef.id/version
+   in ordinaler UTF-8-Ordnung, vorhandene RuleRef vor None. Keine Dictionary-/JSON-Objektfeldreihenfolge.
+6. Rejection.rule/details müssen zu genau diesem gewählten Grund gehören; zulässige Details anhand desselben
+   Sitzes filtern, andernfalls None. Nicht nach dem Filtern auf einen anderen Code ausweichen. Gleiches
+   Rules-Eingangstupel ergibt dieselbe Rejection; ein anderer Host-/Versionsschnitt ist kein gleicher Eingang.
+   Verdeckte Profile bleiben zurückgestellt, die Rangfolge ist kein Nachweis ihrer Informationssicherheit.
+
+Die Ränge sind Dokumentationswerte, keine neuen Wirefelder und keine Ordinalwerte des bestehenden Enums.
+Bei einheitenabhängiger GEV-Zulassung muss der Akteur vorhanden, eigen und lebend sowie für den jeweiligen
+Geometrie-/Aktionsursprung zulässig sein; erst dann ist ProfileActionUnsupported für diese Stufe anwendbar.
+Ein fremder/fehlender/zerstörter Akteur ergibt ActorUnavailable, keine vorgezogene Typauskunft.
+Der profilweite Ausschluss eines bekannten CommandKind braucht dagegen keine Einheitenreferenz.
+
+| Rang | RuleFailureCode | Anwendbarkeit und Abgrenzung |
+|---:|---|---|
+| 1 | MatchEnded | Alle aktuellen Aktionen und ApplySystem bei Finished; nicht reine Areas. |
+| 2 | ExpiredTurnToken | Nur ApplySystem(TimeExpired): bei Running passt das Token nicht exakt zu aktivem Sitz und eigener Aktivierungsnummer. Kein Clientcode, keine Phasenbindung im Token. |
+| 3 | InactiveSeat | Berechtigter Sitz ist für die aktuelle Aktion nicht aktiv; nicht ApplySystem oder Areas. |
+| 4 | WrongPhase | Die konkrete Aktion ist in der aktuellen Phase unzulässig. EndPhase ist in jeder der drei gewählten Phasen erlaubt. |
+| 5 | ProfileActionUnsupported | Bekannter CommandKind/Modus vom gebundenen Profil ausgeschlossen; außerdem die bereits definierte nicht zugelassene GEV-Stufe und TimeExpired bei NoClock. Ein unbekannter Wiretag ist vorher UnsupportedVariant, eine fehlende individuelle Fähigkeit dagegen AbilityUnavailable. |
+| 6 | InvalidContributionSet | Nur Attack: leerer Beitragssatz, doppelte (unitId,abilityId) auch bei verschiedenem FireMethod oder unzulässige Kombination. Form der Liste ist gültig; semantische Kombination erst mit zulässigen Akteur-/Zielreferenzen und aufgelösten benötigten Waffendefinitionen prüfen; bloßer Verbrauch verhindert diese Definition nicht. |
+| 7 | ActorUnavailable | Ein erforderlicher Akteur fehlt, ist fremd, zerstört oder im für diese Aktion unzulässigen Grundzustand. Eingeschiffter Engineer unzulässig; zulässiges Infanterie-Bordfeuer bleibt erlaubt. |
+| 8 | TargetUnavailable | Explizites Einheiten-/Komponenten-/Tread-/Wrack-/Ruinen-/Angriffshexziel fehlt oder ist nach Zielregel unzulässig. Unbekannte oder nicht zugehörige DroneBay-Referenz ebenfalls hier; eine vorhandene zerstörte Bucht ist AbilityUnavailable. |
+| 9 | CargoTypeUnsupported | Transportvorgang mit bekannter CargoPolicy: Frachtart oder Mischung unzulässig. Fehlende Transportfähigkeit nicht durch erfundene Kapazität/Typregel ersetzen. |
+| 10 | CargoNotReady | Ausdrückliche Transport-Feuerbereitschaft oder intakte, aber noch unbereite Trägerbucht. Fähigkeit/Bucht muss als solche aufgelöst und vorhanden sein. Nicht für zerstörte Buchten oder Engineeringwerkzeuge. |
+| 11 | CargoTimingBlocked | Gewählte Ein-/Aussteige-/Wiederladefrist verletzt. Kein Ersatzcode für überschrittenen Zähler des einen Drohnentransfers; dieser ist BudgetExceeded. |
+| 12 | AbilityUnavailable | Fähigkeit/Instanz fehlt, ist zerstört/verbraucht oder nach konkreter Regel nicht einsetzbar; auch A0, unzulässiges Bordfeuer, NoMove bei tatsächlichem Move, wirkungslose Reparatur und fehlendes/unbereites Engineeringwerkzeug. Erschöpfte Waffenrechte/Munition hier; Bewegung/Engineering/Transferzähler und Material unter BudgetExceeded. |
+| 13 | CargoCapacityExceeded | Zulässige Kapazität mit bekannten Transportkosten überschritten. Typ-/Mischfehler hat Vorrang; unbekannte Kosten sind nicht0. |
+| 14 | DestinationUnavailable | Bestimmtes Zielhex fehlt auf der Karte oder ist für Bewegung, Absitzen bzw. Terrainjob unzulässig, etwa durch Belegung/Untergrund. Bloße Entfernung ist OutOfRange. |
+| 15 | PathUnavailable | Gewählter Weg leer, nicht benachbart, mit unzulässigem Zwischenfeld oder jenseits zwingenden Stopps fortgesetzt; Ram-Impact stimmt nicht mit aufgelöstem Ziel überein. Kein automatischer Ersatzweg; kein Ablehnen nur wegen einer anderen automatischen Wegpräferenz. |
+| 16 | OutOfRange | Mit bekannten Ursprüngen/Zielen verletzte Angriffs-/Transfer-/Engineeringentfernung. Bewegungskostenüberschreitung ist BudgetExceeded, kein zusätzliches OutOfRange. |
+| 17 | LineOfSightBlocked | Für den konkreten Feuermodus erforderliche LoS fehlt; keine neue LoS-Pflicht für Transport/Engineering. |
+| 18 | BudgetExceeded | Bewegungs-/Engineeringaktions-/Drohnentransferbudget oder Material reicht nicht; bekannte verfügbare und erforderliche Menge. Kein neues Kosten-, Waffenrecht- oder Kräftebudgetmodell. |
+
+**Referenzabhängigkeiten und Einzelfälle:**
+
+- Contribution-Leere/Dopplung ist ohne Einheitenzustand erkennbar. Ein fehlender Contributor verhindert dagegen
+  erfundene Kombinations-, Reichweiten- und LoS-Verletzungen für ihn. Mit zwei gültigen Waffendefinitionen kann
+  eine tatsächlich verbotene Kombination auch dann vor AbilityUnavailable liegen, wenn eine Waffe verbraucht ist.
+  Ein einzelner Beitrag mit A0 bleibt AbilityUnavailable, keine Umdeutung in einen zulässigen Angriff.
+- Bei Embark sind cargoId und carrierId eigene lebende aktive Mitakteure. Bei Disembark wird der Träger rein
+  aus der tatsächlichen Unterbringung abgeleitet; eine ausgeschiffte Einheit hat keine Absitzfähigkeit,
+  keinen erfundenen Träger. Ein Ladeversuch an einer vorhandenen aktiven Nichtträgereinheit liefert
+  AbilityUnavailable, nicht eine aus Nullwerten berechnete CargoCapacityExceeded.
+- Unbekannte Zielkomponente: TargetUnavailable; bekannte zerstörte Bucht: AbilityUnavailable; bekannte intakte
+  Bucht mit Readiness.From in der Zukunft: CargoNotReady. Werkzeugbereitschaft beim Engineer bleibt
+  AbilityUnavailable. Transport-Readiness geht dem allgemeinen verbrauchten Feuerrecht bewusst vor, damit
+  die verzögerte Feuerbereitschaft einer gerade abgesetzten U14 einen eigenen zutreffenden Code behalten kann.
+- Ein bestimmtes Zielhex lässt sich auch bei sonst unzulässigem Weg prüfen. Ohne Zielhex, z. B. leerer Move-Pfad,
+  kein erfundener DestinationUnavailable. Budget eines Wegs erst mit vollständiger zusammenhängender
+  Kostenfolge berechnen; keine Summen aus unverbundenen oder unbekannten Feldern. Ein belegtes bekanntes
+  Zielfeld mit bekanntem Eintrittspreis kann dagegen zugleich DestinationUnavailable und BudgetExceeded begründen.
+- Grundsätzlich unzulässige Zielart/Beziehung ist TargetUnavailable; die vom Angriffsziel abhängige Sperre einer
+  bekannten Waffe (z. B. U07-Zielbindung) ist AbilityUnavailable. Gesamte verbotene Beitragskombination bleibt
+  InvalidContributionSet. Keiner dieser Codes legitimiert eine nach Fachregeln unzulässige Aktion.
+
+**Operationsbezug und Ergebnisformen:**
+
+| Eingang | Auswahl und Ergebnis im Kandidaten |
+|---|---|
+| Rules.Apply mit Move/Attack/Embark/Disembark/Engineer/Ram | Anwendbare Ränge aus derselben reinen Vorprüfung; Rejected(Rejection) oder vollständiger Applied-Schritt. Keine allgemein erfundenen Phasen-, Ziel- oder Fähigkeitsprüfungen für einen Command ohne diese Bestandteile. |
+| Rules.Apply mit EndPhase | MatchEnded, InactiveSeat, ggf. tatsächlich ausgeschlossener CommandKind; keine Einheiten-/Budgetprüfung und kein Ablehnen wegen noch möglicher Aktionen. |
+| Rules.ApplySystem(TimeExpired) | Finished zuerst MatchEnded; bei Running falscher Token ExpiredTurnToken; bei PerActivation passender Token in jeder aktuellen Phase normaler vollständiger Aktivierungsabschluss; bei NoClock nach Tokenprüfung ProfileActionUnsupported. Kein InactiveSeat/WrongPhase aus dem Tokensitz, keine Zeitmessung in Rules. |
+| Rules.ValidateAttack/ValidateMove/ValidateRam | Exakt dieselbe Rejection wie entsprechendes Apply bei identischem Rules-Zustand/Sitz/Command; Illegal(rejection) statt ApplyResult.Rejected. Legale Prüfung zieht/verbraucht ebenfalls nichts. |
+| Session.Query mit Validate* nach äußeren Stufen | Das reine Validatorergebnis als Success mit bestehender AttackLegality-/MovementLegality-Payload, auch bei Illegal. Success bezeichnet hier erfolgreiche Abfrage, keine Aktionsfreigabe. StaleRuntime/StaleQuery/MatchPaused verbleiben davor als äußere Ergebnisse. |
+| LegalActions | Globale aktuelle Zulässigkeit zuerst (MatchEnded/InactiveSeat); bei explizitem unzulässigem Einheitenfilter ActorUnavailable. Sonst nur tatsächlich legale Angebote/coverage; keine Ablehnung der ganzen Abfrage wegen irgendeines unzulässigen Einzelkandidaten, leere legale Angebotsmenge bleibt Erfolg. Der vorhandene optionale Sessionfilter wird unverändert an Rules.LegalActions durchgereicht; keine eigene Host-Regelprüfung oder Zusatzrechte. |
+| Areas | Kein MatchEnded/InactiveSeat/WrongPhase/CargoNotReady allein wegen Terminalität, fremdem Zug, Phase oder Verbrauch. Nur anwendbare Geometrie-/Referenzgründe nach derselben Rangfolge; nicht zugelassene GEV-Stufe ProfileActionUnsupported, NoMove weiterhin leere Bewegungsfelder. Fehlender Akteur vor davon abhängiger GEV-/Fähigkeitsprüfung. |
+| Session.Query mit Areas/LegalActions | Erfolgreiche Daten in bestehender Success-Payload; fachlicher Gesamtfehler dieser Abfrage in QueryResult.Rejected. Keine neue Ergebnisvariante. |
+
+Die Zuordnung der vorhandenen Query-Resultzweige ist hier ausdrücklich konkretisiert, keine zusätzliche
+Wireform. Rules.LegalActions erhält als drittes Argument Option<UnitId> aus der schon vorhandenen
+Query.LegalActions.unitId-Form; None bedeutet kein Filter. Die reine Rules-Vorprüfung prüft einen Some-Filter
+nach den globalen Kontextgründen auf vorhandene eigene lebende Einheit; Disabled oder aktuell ohne legale
+Aktion bedeutet dagegen eine leere Angebotsmenge, keinen neuen Filterfehler. Runtime reicht den Filter durch
+und implementiert keine zweite Akteur-/Aktionsregel. Dies schließt eine bisher unvollständige Operationsbindung,
+fügt kein Wirefeld hinzu und bleibt mit der Rangfolge unabhängig zu reviewen. Bei Validate* ist die Rejection
+innerhalb Illegal zu vergleichen, bei Areas/LegalActions im
+äußeren Rejected; nicht beide Hüllen zugleich ausgeben. Validate*-Gleichheit gilt für Rules-Eingänge,
+nicht für einen zuvor durch Runtime wegen Stale/Pause verworfenen Request. ReadOnly darf autorisiert
+abfragen, aber nicht Submit ausführen; kein zusätzlicher Writercheck für die reine fachliche Gleichheit.
+
+**Folgen und Alternativen:** Eine globale Rangfolge hält Mehrfehlerfälle über Operationen vergleichbar;
+Anwendbarkeitsbedingungen verhindern unsinnige Folgegründe. Das braucht gezielte Mehrbeitrags-/Referenztests.
+Eine je Operation andere Priorität wäre länger und leichter widersprüchlich; beliebige zutreffende Codes
+würden eindeutige Mehrfehler-Assertions weiter ausschließen. Weder die öffentliche Rangfolge noch ihre
+Begründung schreiben die interne Ausführungsreihenfolge vor. Kein Schema-/Enum-/Hash-/RNG-/Fachwertwechsel;
+nur die bislang offene Auswahl und Resultzuordnung werden als prüfbarer technischer Vorschlag konkret.
+CT-101…112 spezifizieren die Gegenfälle, keine bestandenen Produkt-/Runtime-/WASM-Tests.
 
 ### Flächenraketen-Auswertungsfolge (C1-U13)
 
@@ -741,8 +861,8 @@ auf die in Eingangsreihenfolge zweite doppelte Seq (Field-/Index-PathParts). Kei
 9. Fachliche Vorprüfung/Apply: Rejected oder Accepted jeweils samt Receipt/Seq atomar committen.
    Ohne Pause ist z. B. MatchEnded ein fachliches Rejected mit Seq-Verbrauch.
 
-Die Stufen legen Ergebnis- und Seq-Priorität fest; innerhalb der fachlichen Ablehnungscodes weiterhin keine
-Priorität bei mehreren gültigen Gründen. Ein reiner historischer Receipt-/Conflict-Lookup ist kein neuer
+Die Stufen legen die äußere Ergebnis- und Seq-Priorität unverändert fest; erst innerhalb der fachlichen
+Vorprüfung folgt der technische Auswahlkandidat C1-CODE. Ein reiner historischer Receipt-/Conflict-Lookup ist kein neuer
 Regelbefehl; normale Host-Timer laufen unabhängig davon weiter. Keine neue Wirkung darf eine erreichte Deadline
 überholen. Ungültige/unautorisierte Frames gewähren keine zusätzliche Zeit. Abbruch vor dem Commit kann ohne
 Wirkung enden; nach Commit kein Rollback. Verlorene Antwort über denselben Originalrequest klären.
@@ -797,7 +917,7 @@ StreamItem.ResyncRequired-Variante entfällt.
 Stampbindung: bei Abweichung StaleRuntime, danach StateVersion/StaleQuery. Erst bei passenden Bindungen folgt
 Areas bzw. aktuelle Legalität. Aktionsqueries bei Pause liefern RequestRefused.MatchPaused **vor** fachlichen
 Codes wie MatchEnded/InactiveSeat/WrongPhase. Areas bleibt auch bei Pause/Finished geometrisch zulässig;
-innerhalb mehrerer fachlicher Gründe bleibt die Codepriorität als technischer Rest in C1-OPEN-08 offen.
+innerhalb mehrerer fachlicher Gründe gilt der technische Kandidat C1-CODE mit seinen Referenzabhängigkeiten.
 Dieser Rest ändert nicht die bereits feste äußere Prüfstufen-/Seq-Priorität. Diese lesende Reihenfolge ist bewusst
 anders als Submit: dort Pause vor versionsabhängiger Stale-Annahme mit Seq-Verbrauch. Query verbraucht in
 allen Fällen keine Seq. Success trägt beide Bezugsstände. ReadOnly darf autorisierte eigene Areas und auch aktuelle Aktionsabfragen
@@ -1435,6 +1555,30 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 
 | CT-100 | U13 auf eigenem Stadtzentrum; Nachbar0 und Nachbar4 je U05 auf Stadt, Nachbar2 U12 auf Stadt mit zwei geladenen U04 S1/S2 (Kapazität1+2=3); übrige Nachbarn leer. Alle vier Gruppen benötigen W6; Ladungs-IDs stehen ordinal vor den Träger-/Einzelgruppen-IDs. | C1-RNG-Seed1453/Stream54 ohne vorherige Spielziehung: Zentrum→1, Index0→2, Index2/U12 samt beiden Mitfahrern gemeinsam→3, Index4→4. Genau vier logische W6/Rohziehungen (hier keine Rejection); direkte U12- und beide Ladungsauswertungen verwenden denselben dritten W6, trotz unterschiedlicher effektiver D (Stadt: U12 D4, U04 S1 D2/S2 D4). Ladung weder zusätzlich sortieren noch würfeln; Folgeziehungen dürfen sich nicht verschieben. Vollständige direkte Auswertung vor etwaigen Transportfolgen, keine Folgeziehung/zweite Explosion. Karten-/Einheiten-/Ladungslisten variieren, Zuordnung bleibt; keine illegalen Start-Mehrbelegungen. |
 
+**C1-CODE-Fixturekonvention für CT-101…112:** Gewähltes offenes Vollprofil, reguläre Standardstarts und
+nur erreichbare Zwischenstände; A/B sind Sitze, nicht Mensch/KI. Soweit nicht abweichend: laufende
+Elimination, A am Zug, beide Seiten mit zusätzlicher lebender Truppe außerhalb der Prüfgeometrie,
+unverbrauchte Rechte, bekannte Referenzen, keine fällige Uhr. Koordinaten liegen auf einer ausreichend
+großen vollständigen Hexkarte, sonst offene unbesetzte Felder ohne Straßen/Reste. Ein fehlendes Objekt ist
+eine wohlgeformte Request-ID, keine fehlende Pflichtangabe. Geänderte Defektkombinationen sind getrennte
+Fixtures, kein nachträgliches Manipulieren des opaken MatchState. Alle angegebenen Schadens-/Verbrauchs-/
+Reparaturzustände durch zulässige Vorgeschichten herleiten. Keine neue Startschaden-/Profilfreigabe.
+
+| ID | Fall | Erwartete technische Abnahme |
+|---|---|---|
+| CT-101 | Nach legalem Missionsende mit letztem Stempel Movement: B versucht Attack mit leerer Beitragsliste. Gegenfälle vor Ende bei A-Movement, B-Anfrage bzw. A-Attack | Finished immer MatchEnded, keine laufende Phase/aktive Seite aus dem letzten Stempel erfinden. Im laufenden A-Zug B→InactiveSeat vor WrongPhase/InvalidContributionSet; A-Attack in Movement→WrongPhase; A-Fire mit leerem Satz→InvalidContributionSet. Direkte Prüfung/Apply bzw. entsprechende ValidateAttack gleich, äußere Runtime-Stufen separat CT-111. |
+| CT-102 | A-Fire, bekannte gegnerische lebende Ziele. Doppelter Beitrag (u,a), auch mit anderem FireMethod, plus weiterer unbekannter Contributor; danach eindeutiger einzelner unbekannter Akteur bei unbekanntem Ziel; danach bekannter Akteur/unbekannte Ability und unbekanntes bzw. bekanntes Ziel | Dopplung→InvalidContributionSet ohne Konsum/Sortierreparatur. Eindeutiger fehlender Akteur→ActorUnavailable, kein erfundener Kombinations-/Distanz-/LoS-Fehler. Bei gültigem Akteur fehlendes Ziel→TargetUnavailable vor AbilityUnavailable; mit gültigem Ziel unbekannte Ability→AbilityUnavailable. Fehlende ID-Form/Pflichtfelder dagegen bereits InvalidFrame, keine fachliche Seq. |
+| CT-103 | Ausgehend von zwei an sich kombinierbaren A-U01-Beiträgen: erster außerhalb Reichweite, im zweiten unitId durch unbekannte ID ersetzt; beide Reihenfolgen. Gegenfälle zwei verschiedene bekannte Akteure mit je unbekannter Ability; anschließend bekannte intakte U01-Waffen gegen Treads als verbotene Kombination | Über alle Beiträge ActorUnavailable vor OutOfRange, unabhängig davon, welcher zuerst untersucht wird. Gleicher Code AbilityUnavailable: Details des ersten deklarierten Beitrags; Umstellen der Ordered-Beiträge darf diesen Bezug ändern, keine Dictionaryordnung. Semantisches InvalidContributionSet nur bei vollständig aufgelösten benötigten Definitionen/Ziel, kein Erraten aus fehlender Ability. Bei tatsächlich verbotener Kombination Vorrang vor individuellem verbrauchtem Waffenrecht. |
+| CT-104 | A-U01 auf (0,0), B-U01 auf (4,0), freies Sichtblocker-Stadtfeld (2,0), A-Fire, Reichweite3. Gegenfall Ziel (3,0), danach Blocker entfernt | Zunächst OutOfRange vor LineOfSightBlocked; mit Ziel (3,0) allein LineOfSightBlocked; ohne Blocker legale Vorschau, noch keine Ziehung. Vorprüfung/Apply-Annahme identisch; ein abgelehnter Angriff verändert weder RNG noch Feuerrecht. |
+| CT-105 | A-U02 auf (0,0), Hauptbudget3, Move über (1,0),(2,0),(3,0),(4,0), eigenes lebendes Objekt am Endfeld. Gegenfälle Endfeld frei; nichtbenachbarter Weg (1,0),(3,0),(4,0),(5,0); leerer Weg; tatsächlicher Move einer aufgestellten U14 | Belegtes bekanntes Ziel und Kosten4→DestinationUnavailable vor BudgetExceeded. Freies zusammenhängendes Ziel→BudgetExceeded (available3/required4). Sprungfolge→PathUnavailable, keine erfundene Budgetsumme; leer→PathUnavailable ohne Zielhexfehler. U14-NoMove→AbilityUnavailable, kein M0-Transferverbot daraus ableiten. Kein Ersatzweg oder Teilweg. |
+| CT-106 | A-U12 mit bereits getragenem U04 S1, daneben aktives eigenes U14 zum Laden (Kosten3); Gegenfall daneben U04 S3. Alle Beteiligten/Fristen/Rechte sonst zulässig | U14 würde Infanterie/Drohne mischen und Kapazität4>3 ergeben: CargoTypeUnsupported vor CargoCapacityExceeded. U04 S3 ist typzulässig, aber Gesamt4>3: CargoCapacityExceeded. Vorzustand mit S1 ist legal, kein überladener Start. Aktive eigene Nichtträgereinheit statt U12→AbilityUnavailable, keine erfundene Kapazität0. |
+| CT-107 | U04 ist nach legalem Absitzen in derselben A-Aktivierung neben U12; Wiederladen trotz verbrauchter Hauptbewegung. Separat U14 nach legalem Absetzen, in derselben eigenen Feuerphase; ferner Forge-Bucht nach zulässiger Reparatur durch benachbarten U16 intakt, aber From nächste eigene Aktivierung | Wiederladen→CargoTimingBlocked vor BudgetExceeded. U14-Feuer→CargoNotReady vor allgemeinem verbrauchtem Feuerrecht. Noch unbereite intakte Bucht→CargoNotReady, auch bei bereits verbrauchtem Drohnentransferrecht; zerstörte Bucht dagegen AbilityUnavailable, unbekannte Bucht TargetUnavailable, kein Readiness-Default. Unbereites Engineeringwerkzeug→AbilityUnavailable, kein CargoNotReady. |
+| CT-108 | A-U16 mit Material0 nach früheren zulässigen Aufträgen, neue unbenutzte Aktivierung; RepairVehicle auf eigenes aktives U01 in Abstand2. Varianten Ziel Disabled, dann benachbart; schließlich fremdes Ziel | Wirkungslosigkeit bei aktivem Ziel→AbilityUnavailable vor OutOfRange und BudgetExceeded. Disabled in Abstand2→OutOfRange vor BudgetExceeded. Disabled benachbart→BudgetExceeded (Material available0/required1). Fremdes Ziel→TargetUnavailable. Voller Vorrat bei legaler Salvage bleibt zulässig, kein Budgetfehler wegen verfallenden Überschusses. |
+| CT-109 | U26 auf (0,0): Areas.Movement für Gev im Gegnerzug/bei Pause/nach Partieende; danach unbekannte Akteur-ID. Bekannter CommandKind in isolierter technischer RuleProfile.commandKinds-Fixture ausgeschlossen | Bekannter U26→ProfileActionUnsupported für unzulässige GEV-Stufe, keine MatchEnded/InactiveSeat/WrongPhase. Unbekannter Akteur→ActorUnavailable, da Stufenzulassung nicht bestimmbar. Die ausgeschlossene bekannte CommandKind-Variante ergibt nach passenden Kontextstufen ProfileActionUnsupported; dieser reine Profiltest erteilt keinen neuen produktiven Teilprofilstart. Unbekannter Tag bleibt UnsupportedVariant davor. |
+| CT-110 | ApplySystem(TimeExpired) bei PerActivation: Finished mit altem Token; Running mit anderem Sitz oder anderer eigener Nummer; passendes Token in Movement/Fire/Gev. Separat Running/NoClock mit passendem Token | Finished→MatchEnded vor ExpiredTurnToken. Running falscher Sitz/Nummer→ExpiredTurnToken, kein InactiveSeat/WrongPhase. Passender Token schließt jede aktuelle Phase über den normalen gesamten Aktivierungsabschluss ab, keine Phasennummer im Token. NoClock mit passendem Token→ProfileActionUnsupported. Keine Host-/Client-Zeitmessung durch Rules, kein Sitz-Submit von SystemCommand. |
+| CT-111 | Passender serieller Schnitt für dieselben konkreten Validate*/Apply-Eingänge; frischer korrekter Submit. Dazu jeweils StaleRuntime/StaleQuery, Pause, alter exakter Rejected-Retry und abgelaufene Deadline gemäß CT-71/85/86 | Fachlicher Primärcode/Rejection gleich; Rules.Validate*→Illegal, Session.Validate*→Success mit Illegal-Payload, Apply→Rejected, frischer Submit→gespeicherter Rejected-Receipt mit genau einem Seq-Verbrauch. Query ohne Seq/Receipt. Äußere Stufen gehen vor: Query Stamp→Version→Pause; Submit Receipt/Conflict und Pause/Stale wie C1-RUNTIME, Deadline kann erst Zustand ändern. Historischer Retry bleibt ursprünglicher Receipt ohne Neuauswahl. |
+| CT-112 | Autorisierte Areas eigener lebender Einheit und LegalActions mit/ohne Einheitenfilter; keine passende Grundaktion; Karten-/Definition-/Dictionaryaufzählung ändern, Abbruch/Repeat der reinen Vorprüfung | Areas behält FR-03 einschließlich NoMove-Leermenge, keine Rechte durch Vorschau. LegalActions bei Finished/anderem aktiven Sitz→MatchEnded/InactiveSeat, ungültiger Filter→ActorUnavailable; einzelne illegale Kandidaten nicht als Gesamtfehler, leere legale Angebotsmenge Erfolg. Gleicher Eingang→gleiche Auswahl/Details, keine Nebenwirkungen durch Wiederholung/Abbruch; keine andere RNG-/Material-/Rechte-/Version durch Prüfung. Kein behaupteter realer Abbruchlatenznachweis. |
+
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
@@ -1508,13 +1652,11 @@ Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregel
    Aktionen trennen; Hostpause-Refusal und Receipt-Retry prüfen, keine Zusatz-KI-Suche. Verdecktes/Training nicht über Tags aktivieren.
 7. CT-/FT-Erwartungen gegen freigegebenes Soll, keine Implementierungs- oder Leistungszusage aus einer Dokumentenprüfung.
 
-**Offener technischer Punkt: fachliche Codepriorität.** Die äußere Reihenfolge von Query und Submit ist fest
-(C1-RUNTIME). Treffen innerhalb der anschließenden Rules-Vorprüfung mehrere fachliche Ablehnungsgründe zu,
-fehlt noch die konkrete Primärcode-Reihenfolge. Vor Baseline-Freeze anhand gemeinsamer Rules-/Query-Fixtures
-festlegen und belegen; keine heutige Implementierungsreihenfolge als Soll übernehmen. Bis dahin dürfen
-Mehrfehler-Prüffälle Wirkungslosigkeit und die festgelegte Seq-/Receiptbehandlung prüfen, aber keinen einzelnen
-noch ungewählten Primärcode voraussetzen. Ein eindeutiger Fehlergrund bleibt exakt prüfbar. Dies ist eine
-offene technische Vertragsfestlegung, keine erneute Freigabefrage für bereits beschlossene Fachregeln.
+**Technischer Kandidat C1-CODE (#54):** Die bislang offene Primärcodeauswahl ist in §5 als Rangfolge mit
+Referenzabhängigkeiten/Resultzuordnung und CT-101…112 ausgearbeitet. Die äußere C1-RUNTIME-Reihenfolge bleibt.
+Unabhängige Nachprüfung dieses konkreten Kandidaten und spätere benannte Baseline-Abnahme stehen aus;
+keine aktuelle Implementierungsreihenfolge oder neue persönlich bestätigte Fachregel behaupten.
+Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt werden dadurch nicht geschlossen.
 
 ### Arbeitsteilung und Freigabegrenze
 
@@ -1562,12 +1704,14 @@ oder Vollprüfung historischer Ist-Belege. [Die danach eingetroffene unabhängig
 vergleicht ebenfalls die gewählten/bestätigten Soll-Zeilen von mov/ter/unt/wpn/los: der Soll-Abgleich ist damit
 im benannten Umfang vollständig, keine Vollprüfung historischer Ist-Belege. Sein replayrelevanter P2 zur
 U13-Nachbarfolge wird in C1-U13/CT-99 technisch konkretisiert, GEV ohne Hauptbewegung in FT-02 ausdrücklich
-gespiegelt. [Claude auf21d2a1f](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7620921154)
+gespiegelt. [Claude auf 21d2a1f](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7620921154)
 bestätigt den Nachtrag ohne P1/P2 und schließt die bisherigen Befunde; CT-99-Würfelvektor unabhängig nachgerechnet.
-Sein neuer nicht blockierender P3 zur gemeinsamen Träger-/Ladungsgruppe ist als CT-100 ergänzt; nur dieses
-kleine Delta bleibt nachzuprüfen, keine erneute Gesamtrunde zu bereits geprüften Algorithmen.
+Sein nicht blockierender P3 zur gemeinsamen Träger-/Ladungsgruppe ist als CT-100 ergänzt;
+[Claude auf 33bc17e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7621431237)
+bestätigt auch dieses Delta ohne P1/P2 und schließt den P3. Keine erneute Gesamtrunde zu bereits geprüften
+Algorithmen. Der neue C1-CODE-Kandidat aus #54 bleibt unabhängig zu prüfen.
 [DOC-SYNC #52](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/52) ist vom Auftraggeber freigegeben;
-Claudes Vier-Dateien-Stand in PR53 aufd3130f9 ist [von Codex ohne P1/P2 geprüft](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/53#issuecomment-7621215623),
+Claudes Vier-Dateien-Stand in PR53 auf d3130f9 ist [von Codex ohne P1/P2 geprüft](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/53#issuecomment-7621215623),
 Integration ausstehend. Historische Ist-Belege unverändert, Fachbeschlüsse und technische Kandidaten getrennt.
 Technische Restpunkte bleiben offen.
 Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
