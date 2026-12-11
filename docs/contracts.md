@@ -3,7 +3,7 @@
 Stand: 2026-12-11. **C1-DRAFT-11 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine freigegebene ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `30227d13488e4b20dee4fa89e6bb2ac92aa26a45`. PR #43, #45, #46, #49, #51, #53, #55 und #57 sind integriert. C1-DRAFT-11 ergänzt
+@ `1837df1e034f924a9e7c3c2bf2d37d0fe34720c9`. PR #43, #45, #46, #49, #51, #53, #55, #57 und #59 sind integriert. C1-DRAFT-11 ergänzt
 S-01/S-02 aus [Issue #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390) und den technischen Startkandidaten C1-START aus Review #47.
 C1-HOST/C1-RUNTIME konkretisieren weiterhin Runtime-/Hostoperationen,
 Historienepoche/Restore, Annahmereihenfolge und Resume-/Querybindung aus Review #44. Technischer Kandidat,

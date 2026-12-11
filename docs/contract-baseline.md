@@ -7,7 +7,7 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `30227d13488e4b20dee4fa89e6bb2ac92aa26a45`, einschließlich PR #43, #45, #46, #49, #51, #53, #55 und #57.
+Basis main @ `1837df1e034f924a9e7c3c2bf2d37d0fe34720c9`, einschließlich PR #43, #45, #46, #49, #51, #53, #55, #57 und #59.
 C1-DRAFT-11 konkretisiert die R1/S1/S2/S3-Lücken und verbundene P3 aus [C1-REV-B/#44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 Die bereits gewählte Wiederaufnahme des letzten vollständigen Saves bleibt erhalten; Accepted wird nicht
 nachträglich als crash-dauerhaftes Journal versprochen. Die positive Delta-Prüfung auf7217c31 schließt
@@ -1886,7 +1886,7 @@ deshalb steht die exakte SHA-Bindung im verlinkten externen Blatt und wird nicht
 |---|---|
 | G-01 Versions-/Fehlerbindung | Kandidatenkennungen und genaue D/E/N-Grenzen unabhängig geprüft; keine ungeklärte öffentliche Ergebnis-/Versionsform als fertige API ausgeben. |
 | G-02 Öffentlicher Endzusammenhang | Abgeschlossenes unabhängiges Review des kombinierten Typ-/Feld-/Operationsgraphen und der Informationswurzeln. Syntaktische Referenzauflösung/Zählungen ergänzen, ersetzen es nicht. Lokale Ergebnisalternativen wie AreaResult oder Rejection dürfen bei C#-Bindung keine ungeprüften neuen Payloads erzeugen. |
-| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt belegter Integration. Auf der Basis main762c69e mit PR51/53/55 ist PR #57 als [30227d1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/30227d13488e4b20dee4fa89e6bb2ac92aa26a45) integriert. Die beiden Vertragsdateien sind gegenüber Reviewhead 180ca85 unverändert. Die endgültige Abnahme-SHA extern binden und das Delta zu diesem Stand belegen. |
+| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt belegter Integration. Auf der Basis main762c69e mit PR51/53/55 ist PR #57 als [30227d1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/30227d13488e4b20dee4fa89e6bb2ac92aa26a45) integriert. Die beiden Vertragsdateien waren dabei gegenüber Reviewhead 180ca85 unverändert. PR59 führt als main1837df1 den G-02-Status nach; der neue P3-Nachtrag baut darauf auf und ist noch nicht integriert. Die endgültige Abnahme-SHA extern binden und das Delta zu diesem Stand belegen. |
 | G-04 Persönlicher Baselinebeschluss | Ausgefülltes obiges Blatt am konkreten Stand, Auftraggeberentscheidung mit Umfang/Vorbehalten. Weder Review, Merge, CI noch Kandidatenkennung erteilt diesen Beschluss allein. |
 
 **Belegter Reviewstand:** [Claude1 auf e8793af](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624741847)
