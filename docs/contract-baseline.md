@@ -7,7 +7,7 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `6e06d59f37f68e72a91b21614b5c8e3fc886cd00`, einschließlich PR #43, #45 und #46.
+Basis main @ `87ff040bfd200808efbc90ea03111cf233c388c4`, einschließlich PR #43, #45, #46 und #49.
 C1-DRAFT-11 konkretisiert die R1/S1/S2/S3-Lücken und verbundene P3 aus [C1-REV-B/#44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 Die bereits gewählte Wiederaufnahme des letzten vollständigen Saves bleibt erhalten; Accepted wird nicht
 nachträglich als crash-dauerhaftes Journal versprochen. Die positive Delta-Prüfung auf7217c31 schließt
@@ -15,9 +15,10 @@ C1-REV-B im geprüften Dokumentenbereich; keine technische Gesamtabnahme. C1-DRA
 Startgrenzen S-01/S-02 und den unabhängig zu prüfenden Start-/Ereignis-/Checkpointkandidaten C1-START.
 Die bestätigten FR-01…03 bleiben integriert; kein produktiver Freeze oder Implementierungsauftrag.
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
-Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48
-übernommen; decisions.md und SPEC liegen außerhalb dieses Schreibbereichs, ihre Synchronisation ist in #47
-beantragt. Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
+Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
+S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
+Synchronisation in DOC-SYNC #52/PR53 ist aufd3130f9 von Codex geprüft, Integration ausstehend (siehe §8).
+Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
 [SPEC-B #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) mit Korrektur #16,
@@ -99,10 +100,10 @@ einreichen und prüfen. Entspricht den in DP-04 gewählten getrennten Angriffen/
 vorbereiten. Dadurch kein ungeklärter Batch mit nutzlosen Würfen nach Treads 0. CRT-Kombination bleibt eine Attacke
 mit mehreren Beiträgen, U07-Ausnahme erlaubt zwei einzelne A3-Tread-Angriffe. Unabhängig reviewen.
 
-**Technisch zu prüfende feste Ordnung:** Kartenfelder (r,q), IDs ordinal. Axiale Nachbarordnung und exaktes
+**Technisch zu prüfende feste Ordnung:** Kanonische Kartenfeldlisten nach (r,q), IDs ordinal. Axiale Nachbarordnung und exaktes
 Supercover: C1-GEOM (§5); automatische Wege ausschließlich C1-PATH (§5), gewählte andere legale Wege unverändert.
-Zentrum vor Nachbarn, Units im Feld nach UnitId; Erholungswürfe nach UnitId, Systemkomponenten behalten
-Definitionsreihenfolge. Diese technischen Ordnungen sind keine persönlich bestätigten Wire-/C#-Detailentscheidungen.
+U13-Auswertung gemäß C1-U13: Zentrum vor Nachbarn in C1-GEOM-Indexordnung0…5, nicht nach (r,q);
+Units je Feld nach UnitId. Erholungswürfe nach UnitId, Systemkomponenten behalten Definitionsreihenfolge. Diese technischen Ordnungen sind keine persönlich bestätigten Wire-/C#-Detailentscheidungen.
 
 Wellen in Missionsreihenfolge, innerhalb Welle vollständige konfliktfreie Belegung suchen: erster vollständiger
 Kandidatenindex-Vektor in Definitionsreihenfolge, der für alle ausgeschifften Einheiten passt.
@@ -574,6 +575,32 @@ Die vorhandenen CT-09…13/CT-18 und der ergänzte CT-35 spezifizieren diese Gre
 abbilden, gültige Codes erhalten, unzulässige Felder/Varianten vor Ausführung ablehnen, Sequenzverbrauch richtig
 unterscheiden und Clientzustandsverlust klären. Der Katalog ist noch kein durch C# oder Wire-Loopback bestandener Nachweis.
 
+### Flächenraketen-Auswertungsfolge (C1-U13)
+
+**Technischer Kandidat zu [#47/P2-1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619984154):**
+Die gewählte feste U13-Reihenfolge wird wie folgt konkretisiert; kein zweites Laufzeit-Wahlfeld und keine
+persönlich bestätigte neue Indexwahl des Auftraggebers. Die gebundene Rulesversion verwendet genau diese Folge:
+
+1. Erst das Einschlagzentrum, dann dessen sechs Nachbarfelder in den **C1-GEOM-Indizes0…5**.
+   Nicht aufsteigend nach (r,q) sortieren; diese Ordnung gilt für kanonische Feldlisten, nicht die Ziehungsfolge.
+   Felder außerhalb der Karte auslassen.
+2. Innerhalb eines Feldes ausgeschiffte Einheiten nach UnitId in ordinaler UTF-8-Ordnung. Ein Träger mit Ladung
+   bleibt eine Gruppe an der Träger-UnitId; Mitfahrer werden nicht als zusätzliche ausgeschiffte Gruppen sortiert.
+   Zulässige Notaussteigermehrbelegung sind dagegen getrennte ausgeschiffte Einheiten.
+3. Opfer/Ladung/automatische Komponentenwahl vor direkter Wirkung einfrieren. Die Ordered-Folgen der
+   ResolutionGroups/Outcomes und die logischen W6-Ziehungen folgen derselben Feld-/Gruppenordnung.
+   Leere Felder und Gruppen mit ausschließlich automatischen Ergebnissen ziehen nicht; sie verschieben die
+   nächste tatsächliche Ziehung nicht durch Dummywürfe.
+4. Vollständige direkte Auswertung, dann Folgen/Once-Kette/Ziel nach bestehenden Regeln; Schützentod unterbricht
+   die eingefrorene Explosion nicht. Ein bereits ausgelöster Notausstieg erzeugt keine neue direkte Opfergruppe.
+
+CT-99 unterscheidet diese Folge ausdrücklich von (r,q): Mittelpunkt zuerst, Nachbarindex0 vor Index4, am Feld
+von Index4 zwei eigenständige Notaussteiger in UnitId-Ordnung. CT-100 ergänzt einen U12 mit zwei Mitfahrern
+als eine gemeinsame Gruppe zwischen zwei Einzelgruppen; die folgende Einzelgruppe behält ihren nächsten W6.
+Konkrete C1-RNG-Startkonfigurationen stehen in den CT;
+kein zusätzlicher echter RNG-Zugriff für Client/Agent. Allgemeine Kartensortierung, Nachbar-/Dictionary-
+Aufzählung oder zufällige Sammlungsreihenfolge darf die Wurfzuordnung nicht ändern.
+
 ### Start und Aktivierungsgrenzen (C1-START)
 
 **S-01/S-02 fachlich bestätigt:** [Auftraggeberdialog in #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390).
@@ -646,7 +673,11 @@ den gespeicherten Zustand, führt keinen Beginn oder RNG-Wurf erneut aus. Runtim
 Anfangsfolge im gespeicherten Record und überschreibt sie nicht mit diesem leeren Ladeergebnis. Synchronized,
 neue Runtime-/Stream-Epochen und erhaltene Restbudgets folgen weiterhin C1-RUNTIME/C1-HOST.
 Readiness.From wird jeweils gegen die aktuelle eigene Aktivierungsnummer desselben Sitzes ausgewertet:
-From.activation.number≤aktuelle Nummer bedeutet zeitlich bereit. Das erzeugt keinen weiteren Zustandsschritt, hebt keine
+From.activation.number≤aktuelle Nummer bedeutet zeitlich bereit. Im Gegnerzug/nach Partieende bleibt die
+zuletzt begonnene eigene Nummer maßgeblich; vor erstem eigenen Beginn gilt Vergleichswert0, keine tatsächliche
+Aktivierung0. Der Rules-Zustand erhält/ermöglicht diesen Vergleich auch bei Finished; kein externer Record,
+Query-/Lade-/Rundenzählerfortschritt oder fremder Sitz ersetzt oder erhöht ihn.
+Das erzeugt keinen weiteren Zustandsschritt, hebt keine
 anderen Lebens-/Phasen-/Rechte-/Recovery-Sperren auf und gibt verbrauchte Rechte nicht erneut frei. Query/Load
 verändert Grenze und Verbrauch nicht; die Hostprojektion/Legalitätsprüfung verwendet denselben Bezugsstand.
 Konkretes privates Schema und Laufzeit-/Projektion-/Abbruchnachweise bleiben offen.
@@ -1328,7 +1359,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
 | CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum; echte PCG-Verwerfungen zusätzlich CT-66 | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
-| CT-36 | TransportTiming und reparierte Komponenten-/Buchtbereitschaft vor/an/nach eigener From-Aktivierung; fremder Sitz, Snapshot/Save/Load/Query | Ready/From/Destroyed und Historie verlustfrei. Zeitlich bereit ab eigener Nummer≥From, keine fremde Nummer vergleichen, kein Zusatzschritt/Refire/Rechtereset durch Vergleich oder Query/Load. Andere Lebens-/Phasen-/Recovery-/Verbrauchssperren bleiben; gewählte Cargo-/Feuerfristen gelten. |
+| CT-36 | TransportTiming/Komponentenbereitschaft vor/an/nach eigener From-Grenze; Gegnerzug vor erstem eigenen Beginn sowie nach eigener A1, Save/Load/Query | Eigener Vergleichswert0 vor erstem Beginn, danach zuletzt begonnene eigene Nummer; fremde Nummer/Runde erzeugt keine Bereitschaft. From A2 bleibt während fremder Aktivierung nach eigener A1 unbereit. Keine Aktivierung0, Zusatzschritte, Refire oder Rechteresets; übrige Lebens-/Phasen-/Recovery-/Verbrauchssperren gelten. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
 | CT-38 | Vollständigen Feldkatalog/Beispielnachrichten lesen; unbekannte Tags/Felder, gebrochene Typ-/ID-Referenzen, doppelte oder fehlende System-WeaponSlot↔AbilityId-Bindungen und große U64 | Alle Referenzen/Unionfälle geschlossen, Zahl-/Option-/Fact-Form eindeutig; verlustfrei oder definierte Ablehnung, kein catch-all. System-Slot und Fähigkeitenliste bezeichnen dieselbe Waffe, keine doppelten Rechte; Komponentenpriorität aus SystemDefinition.components. |
 | CT-39 | Runtime erfasst RuntimeSave am selben seriellen Schnitt von Rules-Zustand, Record, Receipts und Uhr; ursprünglicher Request mit Stale-/Rejected-Receipt; Wiederaufnahme mit neuer Writerbindung/Epoche | Inkonsistente Save-/Record-/Receiptversionen vor Veröffentlichung ablehnen; internen RNG-Stand über Rules.Deserialize restaurieren. Exakter Requestvergleich bleibt möglich; gleicher Idempotenzschlüssel/anderer Inhalt ist Conflict. Gespeicherter Originalreceipt abrufbar, keine erneute Wirkung; kein View-Rollback innerhalb derselben Epoche. Älterer Restore nur über neue Epoche/autoritativen Snapshot, siehe CT-72. |
@@ -1398,6 +1429,12 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-96 | All[Begin A3, UnitDestroyed(u)]: u vorher/innerhalb derselben Beginnkette versus erst Feuer A3/A4 zerstört; anderer Sitz/Nummer/Grenzart | Zeitbedingung nur während exakt passender Grenzkette wahr. Vorher/innerhalb kann All noch dort auslösen; späterer Verlust löst es nicht nachträglich aus. End analog nur eigene Endkette, niemals im folgenden Begin. |
 | CT-97 | Any[Begin A4, UnitDestroyed(u)]: u fällt schon im Feuer A3, später Begin A4; bereits Fired, Query/Save/Load/Restore | Any löst schon über UnitDestroyed aus, bei Begin A4 nicht nochmals. Keine dauerhafte Zeit-Latch, Fired bleibt erhalten. Query/Save/Load/Restore erzeugen/verlängern keinen Grenzkontext; kein zusätzlicher Wellenversuch oder neuer Grenzscan. |
 
+| CT-98 | All[Begin A3, WaveResolved(W1,Entered)] mit W1 bereits in A2 versus erst im A3-Fenster eingetreten; Aktion gibt W2 mit earliest A3 frei, ferner falsches Terminalergebnis/späterer Eintritt | Früherer Abschluss: All in Beginnstufe3 wahr, W2 kann am einzigen A3-Fenster teilnehmen. Abschluss in Stufe5 desselben Beginns: All noch wahr, W2 aber erst A4 teilnahmeberechtigt, kein zusätzlicher A3-Versuch. Discarded erfüllt Entered nicht; erst nach Ende der A3-Grenze eingetretene W1 erfüllt den Zeitteil nicht rückwirkend. Once/Save/Restore bleiben erhalten. |
+
+| CT-99 | U13 auf eigenem Stadtzentrum; Nachbar0 U05 auf Stadt, Nachbar4 zulässige Notausstiegsmehrbelegung U04 S1/S2 mit IDs inf-a/inf-b auf Stadt; alle vier Gruppen benötigen W6, übrige Nachbarn leer | Mit C1-RNG-Seed1453/Stream54 (nach Initialisierung keine vorherige Spielziehung) logische W6-Folge1,2,3,4: Zentrum→1, Index0→2, Index4/inf-a→3, Index4/inf-b→4. Keine (r,q)-Umsortierung (würde Index4 vor0 setzen), keine zusätzlichen Würfe für Leerfelder, kein neuer direkter Treffer auf Folge-Notaussteiger. Einheiten-/Kartenlisten variieren, Zuordnung bleibt. |
+
+| CT-100 | U13 auf eigenem Stadtzentrum; Nachbar0 und Nachbar4 je U05 auf Stadt, Nachbar2 U12 auf Stadt mit zwei geladenen U04 S1/S2 (Kapazität1+2=3); übrige Nachbarn leer. Alle vier Gruppen benötigen W6; Ladungs-IDs stehen ordinal vor den Träger-/Einzelgruppen-IDs. | C1-RNG-Seed1453/Stream54 ohne vorherige Spielziehung: Zentrum→1, Index0→2, Index2/U12 samt beiden Mitfahrern gemeinsam→3, Index4→4. Genau vier logische W6/Rohziehungen (hier keine Rejection); direkte U12- und beide Ladungsauswertungen verwenden denselben dritten W6, trotz unterschiedlicher effektiver D (Stadt: U12 D4, U04 S1 D2/S2 D4). Ladung weder zusätzlich sortieren noch würfeln; Folgeziehungen dürfen sich nicht verschieben. Vollständige direkte Auswertung vor etwaigen Transportfolgen, keine Folgeziehung/zweite Explosion. Karten-/Einheiten-/Ladungslisten variieren, Zuordnung bleibt; keine illegalen Start-Mehrbelegungen. |
+
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
@@ -1406,7 +1443,7 @@ FR-01…03 sind ausdrücklich gewählt; die neuen CT-/FT-Fälle folgen diesem So
 | ID | Bezug | Erwarteter Abnahmefall |
 |---|---|---|
 | FT-01 | DP-08 | Beide Sitze Movement→Fire→Gev, freiwillig mit Restaktionen beenden; volle Runde nach beiden, eigene Aktivierung getrennt. |
-| FT-02 | MOV-REST | U02/U12 3+2, U10/U11 4+3; U26 Skimmer2 ohne GEV; eine ganze Bewegung je zulässiger Phase. |
+| FT-02 | MOV-REST | U02/U12 3+2, U10/U11 4+3; U26 Skimmer2 ohne GEV; eine ganze Bewegung je zulässiger Phase. Zugelassene GEV auch ohne Hauptbewegung, kein Budgetübertrag; übrige Phasen-/Zustandssperren gelten. |
 | FT-03 | DP-06 | Gegnerfeuer-D überspringt genau nächste eigene Aktivierung; zweites D zerstört; Gelände-Erholung1/2 bleibt,3…6 aktiv. |
 | FT-04 | DP-08/OBJ | Gegenüberstellung CT-53: Kern fällt, beide Seiten behalten Truppe → Core Angreifersieg, CoreAndDefenders läuft weiter. Bei gleichzeitigem eigenem Totalverlust priorisieren beide Kernziele Verteidiger; Elimination beidseitig leer: Draw. |
 | FT-05 | DP-02/MOV | Alle Kosten-/D-Zeilen, Straßenoverlay und Wasserzugang; stationäres Landobjekt darf platziert werden trotz NoMove. |
@@ -1512,10 +1549,27 @@ AfterStep entfällt als unbelegtes Aktivierungs-Zeitfenster; Begin/End werden au
 [Claude auf9f9adc7 / PR49](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7618338046)
 bestätigt S-01/S-02 und C1-START als schlüssig. Vier P3 sind durch Readiness-Vergleich, Replay-Fehlerrang,
 Create-/Deserialize-Ursprung und derzeitigen Start ohne Spielziehung präzisiert. S-03 beantwortet separat die
-neu benannte zeitliche All-/Any-Grenze. Dieser Nachtrag braucht unabhängige Delta-Prüfung.
+neu benannte zeitliche All-/Any-Grenze. [Claude auf9d336df](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7619836849)
+bestätigt alle fünf Nachführungen ohne P1/P2; PR #49 ist auf main87ff040 integriert. Zwei P3 werden durch die
+eigene Vergleichsnummer außerhalb des Zuges und CT-98 für WaveResolved nachgeführt; dieser getrennte kleine
+Nachtrag auf integriertem main bleibt gesondert prüfbar.
 [Ergänztes SPEC-Teilreview](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7618338409)
 bestätigt die gelesenen Soll-Zeilen von dmg/fir/trp/eng und trp-Randfälle ohne Abweichung, keinen Volltext-/
-Laufzeitnachweis. mov/ter/unt/wpn/los und relevante noch offene Soll-Verweise bleiben im Reviewumfang.
+Laufzeitnachweis. [Codex' ergänzender Soll-Abgleich auf9d336df](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619947539)
+liest zusätzlich die gewählten Soll-/Abweichungs-/Offen-Zeilen und Randfalltabellen von mov/ter/unt/wpn/los,
+ohne neuen Soll-Widerspruch. Das ist eigener Vertragsabgleich, keine zusätzliche unabhängige Claude-Abnahme
+oder Vollprüfung historischer Ist-Belege. [Die danach eingetroffene unabhängige Claude-Ergänzung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619984154)
+vergleicht ebenfalls die gewählten/bestätigten Soll-Zeilen von mov/ter/unt/wpn/los: der Soll-Abgleich ist damit
+im benannten Umfang vollständig, keine Vollprüfung historischer Ist-Belege. Sein replayrelevanter P2 zur
+U13-Nachbarfolge wird in C1-U13/CT-99 technisch konkretisiert, GEV ohne Hauptbewegung in FT-02 ausdrücklich
+gespiegelt. [Claude auf21d2a1f](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7620921154)
+bestätigt den Nachtrag ohne P1/P2 und schließt die bisherigen Befunde; CT-99-Würfelvektor unabhängig nachgerechnet.
+Sein neuer nicht blockierender P3 zur gemeinsamen Träger-/Ladungsgruppe ist als CT-100 ergänzt; nur dieses
+kleine Delta bleibt nachzuprüfen, keine erneute Gesamtrunde zu bereits geprüften Algorithmen.
+[DOC-SYNC #52](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/52) ist vom Auftraggeber freigegeben;
+Claudes Vier-Dateien-Stand in PR53 aufd3130f9 ist [von Codex ohne P1/P2 geprüft](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/53#issuecomment-7621215623),
+Integration ausstehend. Historische Ist-Belege unverändert, Fachbeschlüsse und technische Kandidaten getrennt.
+Technische Restpunkte bleiben offen.
 Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
@@ -1838,7 +1892,8 @@ Nicht mit anderen Waffen kombinierbar.
 Je betroffener Systemplattform ein Ziel nach Rakete ungebraucht → Haupt → Seite → positive Treads → AP → Werkzeug →
 Bucht; zerstörte/verbrauchte überspringen, intakte unbereite nicht, innerhalb Klasse Definitionsreihenfolge.
 Das ist Flächenzielregel, keine allgemeine KI-Priorität.
-Vorher Opfer/Ladung/Komponenten festlegen; Zentrum, feste Nachbarordnung, stabile UnitId; je unabhängiger Einheit eigener
+Vorher Opfer/Ladung/Komponenten festlegen; Zentrum, feste Nachbarordnung (technisch C1-U13: C1-GEOM-Indizes0…5),
+stabile UnitId; je unabhängiger Einheit eigener
 W6 soweit benötigt, Träger+Ladung ein geteilter W6; automatische Ergebnisse bleiben automatisch.
 Treads verwenden 5/6 mit A6/A3, kein D/CRT. Direkte Ergebnisse zuerst, dann DP-07-Folgen, keine zweite Explosion
 für Notaussteiger. Auch bei Tod des Schützen vollständiger Angriff, dann Missionskette/Ziel.
@@ -1882,8 +1937,8 @@ Kein Entfernen durch Durchfahren, Beschuss, Rammen oder Zeit; **Ausnahme Versink
 
 Straße Eintritt1 nur auf grundsätzlich passierbarem Untergrund, keine Ersatzbrücke.
 Stationär keine normale Bewegung; Stand-/Transferzulassung getrennt vom Bewegungsbudget.
-Eine ganze gewählte Bewegung je Hauptphase und eine weitere je GEV-zugelassener Einheit, keine Mikrobewegungen,
-kein Budgetübertrag. U02/U12 3+2, U10/U11 4+3; U26 Kostenmodus Skimmer, Budget2 **ohne GEV**.
+Eine ganze gewählte Bewegung je Hauptphase und eine je GEV-zugelassener Einheit auch bei ausgelassener
+Hauptbewegung; keine Mikrobewegungen, kein Budgetübertrag. Sonstige Phasen-/Zustandssperren bleiben. U02/U12 3+2, U10/U11 4+3; U26 Kostenmodus Skimmer, Budget2 **ohne GEV**.
 Strikt: M1 kann Kosten2 nicht betreten, keine garantierte Mindestbewegung.
 
 Kettenfahrzeuge einschließlich U07 in Sumpf/Trümmern: Ende plus W6. Skimmer einschließlich U26 in
