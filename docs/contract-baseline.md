@@ -7,7 +7,7 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `6e06d59f37f68e72a91b21614b5c8e3fc886cd00`, einschließlich PR #43, #45 und #46.
+Basis main @ `87ff040bfd200808efbc90ea03111cf233c388c4`, einschließlich PR #43, #45, #46 und #49.
 C1-DRAFT-11 konkretisiert die R1/S1/S2/S3-Lücken und verbundene P3 aus [C1-REV-B/#44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 Die bereits gewählte Wiederaufnahme des letzten vollständigen Saves bleibt erhalten; Accepted wird nicht
 nachträglich als crash-dauerhaftes Journal versprochen. Die positive Delta-Prüfung auf7217c31 schließt
@@ -646,7 +646,11 @@ den gespeicherten Zustand, führt keinen Beginn oder RNG-Wurf erneut aus. Runtim
 Anfangsfolge im gespeicherten Record und überschreibt sie nicht mit diesem leeren Ladeergebnis. Synchronized,
 neue Runtime-/Stream-Epochen und erhaltene Restbudgets folgen weiterhin C1-RUNTIME/C1-HOST.
 Readiness.From wird jeweils gegen die aktuelle eigene Aktivierungsnummer desselben Sitzes ausgewertet:
-From.activation.number≤aktuelle Nummer bedeutet zeitlich bereit. Das erzeugt keinen weiteren Zustandsschritt, hebt keine
+From.activation.number≤aktuelle Nummer bedeutet zeitlich bereit. Im Gegnerzug/nach Partieende bleibt die
+zuletzt begonnene eigene Nummer maßgeblich; vor erstem eigenen Beginn gilt Vergleichswert0, keine tatsächliche
+Aktivierung0. Der Rules-Zustand erhält/ermöglicht diesen Vergleich auch bei Finished; kein externer Record,
+Query-/Lade-/Rundenzählerfortschritt oder fremder Sitz ersetzt oder erhöht ihn.
+Das erzeugt keinen weiteren Zustandsschritt, hebt keine
 anderen Lebens-/Phasen-/Rechte-/Recovery-Sperren auf und gibt verbrauchte Rechte nicht erneut frei. Query/Load
 verändert Grenze und Verbrauch nicht; die Hostprojektion/Legalitätsprüfung verwendet denselben Bezugsstand.
 Konkretes privates Schema und Laufzeit-/Projektion-/Abbruchnachweise bleiben offen.
@@ -1328,7 +1332,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
 | CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum; echte PCG-Verwerfungen zusätzlich CT-66 | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
-| CT-36 | TransportTiming und reparierte Komponenten-/Buchtbereitschaft vor/an/nach eigener From-Aktivierung; fremder Sitz, Snapshot/Save/Load/Query | Ready/From/Destroyed und Historie verlustfrei. Zeitlich bereit ab eigener Nummer≥From, keine fremde Nummer vergleichen, kein Zusatzschritt/Refire/Rechtereset durch Vergleich oder Query/Load. Andere Lebens-/Phasen-/Recovery-/Verbrauchssperren bleiben; gewählte Cargo-/Feuerfristen gelten. |
+| CT-36 | TransportTiming/Komponentenbereitschaft vor/an/nach eigener From-Grenze; Gegnerzug vor erstem eigenen Beginn sowie nach eigener A1, Save/Load/Query | Eigener Vergleichswert0 vor erstem Beginn, danach zuletzt begonnene eigene Nummer; fremde Nummer/Runde erzeugt keine Bereitschaft. From A2 bleibt während fremder Aktivierung nach eigener A1 unbereit. Keine Aktivierung0, Zusatzschritte, Refire oder Rechteresets; übrige Lebens-/Phasen-/Recovery-/Verbrauchssperren gelten. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
 | CT-38 | Vollständigen Feldkatalog/Beispielnachrichten lesen; unbekannte Tags/Felder, gebrochene Typ-/ID-Referenzen, doppelte oder fehlende System-WeaponSlot↔AbilityId-Bindungen und große U64 | Alle Referenzen/Unionfälle geschlossen, Zahl-/Option-/Fact-Form eindeutig; verlustfrei oder definierte Ablehnung, kein catch-all. System-Slot und Fähigkeitenliste bezeichnen dieselbe Waffe, keine doppelten Rechte; Komponentenpriorität aus SystemDefinition.components. |
 | CT-39 | Runtime erfasst RuntimeSave am selben seriellen Schnitt von Rules-Zustand, Record, Receipts und Uhr; ursprünglicher Request mit Stale-/Rejected-Receipt; Wiederaufnahme mit neuer Writerbindung/Epoche | Inkonsistente Save-/Record-/Receiptversionen vor Veröffentlichung ablehnen; internen RNG-Stand über Rules.Deserialize restaurieren. Exakter Requestvergleich bleibt möglich; gleicher Idempotenzschlüssel/anderer Inhalt ist Conflict. Gespeicherter Originalreceipt abrufbar, keine erneute Wirkung; kein View-Rollback innerhalb derselben Epoche. Älterer Restore nur über neue Epoche/autoritativen Snapshot, siehe CT-72. |
@@ -1397,6 +1401,8 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 
 | CT-96 | All[Begin A3, UnitDestroyed(u)]: u vorher/innerhalb derselben Beginnkette versus erst Feuer A3/A4 zerstört; anderer Sitz/Nummer/Grenzart | Zeitbedingung nur während exakt passender Grenzkette wahr. Vorher/innerhalb kann All noch dort auslösen; späterer Verlust löst es nicht nachträglich aus. End analog nur eigene Endkette, niemals im folgenden Begin. |
 | CT-97 | Any[Begin A4, UnitDestroyed(u)]: u fällt schon im Feuer A3, später Begin A4; bereits Fired, Query/Save/Load/Restore | Any löst schon über UnitDestroyed aus, bei Begin A4 nicht nochmals. Keine dauerhafte Zeit-Latch, Fired bleibt erhalten. Query/Save/Load/Restore erzeugen/verlängern keinen Grenzkontext; kein zusätzlicher Wellenversuch oder neuer Grenzscan. |
+
+| CT-98 | All[Begin A3, WaveResolved(W1,Entered)] mit W1 bereits in A2 versus erst im A3-Fenster eingetreten; Aktion gibt W2 mit earliest A3 frei, ferner falsches Terminalergebnis/späterer Eintritt | Früherer Abschluss: All in Beginnstufe3 wahr, W2 kann am einzigen A3-Fenster teilnehmen. Abschluss in Stufe5 desselben Beginns: All noch wahr, W2 aber erst A4 teilnahmeberechtigt, kein zusätzlicher A3-Versuch. Discarded erfüllt Entered nicht; erst nach Ende der A3-Grenze eingetretene W1 erfüllt den Zeitteil nicht rückwirkend. Once/Save/Restore bleiben erhalten. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1512,10 +1518,16 @@ AfterStep entfällt als unbelegtes Aktivierungs-Zeitfenster; Begin/End werden au
 [Claude auf9f9adc7 / PR49](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7618338046)
 bestätigt S-01/S-02 und C1-START als schlüssig. Vier P3 sind durch Readiness-Vergleich, Replay-Fehlerrang,
 Create-/Deserialize-Ursprung und derzeitigen Start ohne Spielziehung präzisiert. S-03 beantwortet separat die
-neu benannte zeitliche All-/Any-Grenze. Dieser Nachtrag braucht unabhängige Delta-Prüfung.
+neu benannte zeitliche All-/Any-Grenze. [Claude auf9d336df](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7619836849)
+bestätigt alle fünf Nachführungen ohne P1/P2; PR #49 ist auf main87ff040 integriert. Zwei P3 werden durch die
+eigene Vergleichsnummer außerhalb des Zuges und CT-98 für WaveResolved nachgeführt; dieser getrennte kleine
+Nachtrag auf integriertem main bleibt gesondert prüfbar.
 [Ergänztes SPEC-Teilreview](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7618338409)
 bestätigt die gelesenen Soll-Zeilen von dmg/fir/trp/eng und trp-Randfälle ohne Abweichung, keinen Volltext-/
-Laufzeitnachweis. mov/ter/unt/wpn/los und relevante noch offene Soll-Verweise bleiben im Reviewumfang.
+Laufzeitnachweis. [Codex' ergänzender Soll-Abgleich auf9d336df](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619947539)
+liest zusätzlich die gewählten Soll-/Abweichungs-/Offen-Zeilen und Randfalltabellen von mov/ter/unt/wpn/los,
+ohne neuen Soll-Widerspruch. Das ist eigener Vertragsabgleich, keine zusätzliche unabhängige Claude-Abnahme
+oder Vollprüfung historischer Ist-Belege; unabhängige Ergänzung/relevante offene Soll-Verweise bleiben sichtbar.
 Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
