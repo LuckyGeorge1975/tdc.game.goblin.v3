@@ -3,7 +3,7 @@
 Stand: 2026-12-11. **C1-DRAFT-11 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine freigegebene ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `762c69ef218dfeadcafc5293801a90f2a6b5899a`. PR #43, #45, #46, #49, #51, #53 und #55 sind integriert. C1-DRAFT-11 ergänzt
+@ `30227d13488e4b20dee4fa89e6bb2ac92aa26a45`. PR #43, #45, #46, #49, #51, #53, #55 und #57 sind integriert. C1-DRAFT-11 ergänzt
 S-01/S-02 aus [Issue #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390) und den technischen Startkandidaten C1-START aus Review #47.
 C1-HOST/C1-RUNTIME konkretisieren weiterhin Runtime-/Hostoperationen,
 Historienepoche/Restore, Annahmereihenfolge und Resume-/Querybindung aus Review #44. Technischer Kandidat,
@@ -16,7 +16,8 @@ Auswahlvorlage; daraus folgt keine heutige Fünf-Typen-Grenze. Alte HP-/HiddenMo
 migriert, keine parallele API bleibt bestehen. FR-01…03 sind jetzt ausdrücklich gewählt: Gebäude im Deaktivierungsmodell,
 Erholung nach Eigenbeschuss mit Reparaturausnahme und reine Vorschauen auch außerhalb eigener Aktivierung.
 [Belege und Grenzen](contract-baseline.md#fachliche-restfragen-aus-dem-schlussabgleich); technische Formen benötigen
-weiterhin unabhängiges C1-OPEN-08-Review. Keine neue Fachfreigabeschleife für diese drei beantworteten Fragen.
+die in C1-BASE belegten unabhängigen Teilreviews; das P3-Nachtragsdelta wird gesondert geprüft.
+Keine neue Fachfreigabeschleife für diese drei beantworteten Fragen.
 
 ## 0. Baseline und Reihenfolge
 
@@ -145,6 +146,9 @@ SimulatorHandle.Legal -> SimulationLegalResult; Apply -> SimulationResult
 
 Host verdrahtet Rules-Simulator und Agent über Contracts; Ai kennt keine konkrete Rules-Assembly.
 Eigene Simulationszustände und Suchzufallsquelle, keine echte MatchState-/RNG-Instanz; auch bei offener Information.
+Der Simulationszustand bestimmt den handelnden Sitz; die Quellsicht bleibt an ihren ursprünglichen Sitz gebunden.
+Nach einem hypothetischen Aktivierungsende kann der neue aktive Sitz im selben Suchzweig handeln, ohne echte
+Aktionsrechte zu erhalten. Handlungssitz, Horizont und Planübernahme sind in C1-HOST konkretisiert.
 Keine Wirkung auf echte Ressourcen, Cursor oder Spieluhr durch hypothetische Schritte.
 Jeder übernommene Planbefehl wird erneut auf aktuelle Sicht/Version/Zulässigkeit geprüft.
 
@@ -255,7 +259,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-120 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-123 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-11-Skizzen;
 keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
@@ -358,7 +362,7 @@ FIR-D1 macht die bisherige Implementierungsreihenfolge nicht zum Vertrag; C1-COD
 |---|---|
 | FR-01…03 | gewählt, Soll synchronisiert und im benannten REV-B/REV-C/CODE-Umfang geprüft; echte Implementierungsnachweise bleiben später |
 | Spezifikation | benannter SPEC-Soll-Abgleich vollständig, DOC-SYNC integriert; endgültigen Abnahmestand/G-03 belegen, keine historische Ist-Gesamtabnahme |
-| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten. [C1-REV-D auf 180ca85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071) schließt G-02 für den benannten Dokumentenumfang ab. Zwölf Operationsketten geprüft, keine P1/P2, fünf nicht blockierende P3. |
+| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten. [C1-REV-D auf 180ca85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071) schließt G-02 für den benannten Dokumentenumfang ab. Zwölf Operationsketten geprüft, keine P1/P2. P3-A…E im Nachtrag konkretisiert; gezieltes Delta-Review vor endgültiger Abnahme, siehe C1-BASE. |
 | Versionen | Versionsmatrix auf e8793af unabhängig geprüft und redaktionell nachgeführt. PR #57 ist seit [30227d1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/30227d13488e4b20dee4fa89e6bb2ac92aa26a45) als Dokumentationskandidat integriert. Der persönliche Baselinebeschluss G-04 steht aus. |
 | Nachweise | echte CT/FT/Serializer/Rules-private Engine-Schemata und Browser/WASM/Abbruch/Modellressourcen/Wechseltest nach gesonderter Implementierungsfreigabe; kein Zirkel vor Vertragsfreigabe |
 
@@ -368,7 +372,7 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…120 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…123 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
@@ -1028,7 +1032,8 @@ Deserialize prüft Kanonform, Format, Hash, alle Gleichheiten und das zur Engine
 private Schema vor Created; keine generischen Ersatzbytes. Deserialize liefert Created.initialEvents leer,
 führt keinen Aktivierungsbeginn aus und zieht nicht erneut. CreateMatch liefert dagegen die vollständige
 Anfangsfolge nach C1-START; Runtime übernimmt sie unverändert nach MatchRecord.initialEvents, ausschließlich
-aus CreateMatch, niemals aus Deserialize.
+aus CreateMatch, niemals aus Deserialize. Sie wird nicht durch Projector.Filter zu PlayerEvents oder
+ViewUpdates verarbeitet; der erste Snapshot zeigt den vollständig initialisierten Stand (C1-START).
 data enthält sämtlichen aktuellen Regelzustand:
 RNG-State/Inkrement, Rechte, U07-Zielbindung,
 Ein-/Ausstiegs- und Carrierhistorie, Readiness, ursachenbezogene Erholung, Wellenversuche/Freigaben,
@@ -1112,14 +1117,29 @@ Der vertrauenswürdige Kompositions-/Transportadapter bindet IGameSession an die
 und den berechtigten Match-/Sitz-/Lese-/Writerkontext. Herstellung und Credentialdarstellung sind lokale
 Implementierungsgrenzen, kein zusätzlicher serialisierter Berechtigungsnachweis. Host.Pause und Release bei
 Finished liefern beide Refused.MatchFinished, vor der Prüfung auf Unchanged.
+Host.Release bedeutet ausschließlich Freigabe/Wiederaufnahme nach Pause, keine Entsorgung des HostHandle.
+Hostabbau und Freigabe lokaler Ressourcen liegen beim vertrauenswürdigen Besitzer, nicht in diesem Spieler-Netzvertrag.
+
+**Lokale Rules-Ergebnisbindung (P3-B):** Die bisherige Schreibweise `AreaResult | Rejection` bzw.
+`LegalActionsResult | Rejection` wird für TYPES-0 durch zwei benannte geschlossene lokale Helfer konkretisiert:
+
+| Lokaler Ergebnistyp | Genau zwei Alternativen | Abbildung nach erfolgreicher äußerer Queryprüfung |
+|---|---|---|
+| AreaQueryResult | Success(result: AreaResult) oder Rejected(rejection: Rejection) | Success → QueryResult.Success.payload = QueryPayload.Areas(result); Rejected → QueryResult.Rejected(rejection) |
+| LegalActionsQueryResult | Success(result: LegalActionsResult) oder Rejected(rejection: Rejection) | Success → QueryResult.Success.payload = QueryPayload.LegalActions(result); Rejected → QueryResult.Rejected(rejection) |
+
+Diese Namen sind lokale C#-Bindungshilfen außerhalb des serialisierten Feld-/Variantenkatalogs, keine zusätzlichen
+Wiretags/-felder und kein `object`-Ersatz. Der Host ergänzt bei Success StateVersion/ViewHash/RuntimeStamp vom
+geprüften Queryschnitt. Rejection wird nach denselben Informationsgrenzen ausgegeben. Stale/RequestRefused und
+andere äußere Queryfehler entstehen weiterhin in der Session, nicht als zusätzliche Rules-Helfervarianten.
 
 ```text
 Rules.CreateMatch(StartSnapshot, RngStart) -> StartResult
 Rules.Summarize(MatchState) -> MatchSummary
 Rules.Apply(MatchState, SeatId, Command) -> ApplyResult
 Rules.ApplySystem(MatchState, SystemCommand) -> ApplyResult
-Rules.QueryAreas(MatchState, SeatId, AreaRequest) -> AreaResult | Rejection
-Rules.LegalActions(MatchState, SeatId, Option<UnitId>) -> LegalActionsResult | Rejection
+Rules.QueryAreas(MatchState, SeatId, AreaRequest) -> AreaQueryResult (lokal)
+Rules.LegalActions(MatchState, SeatId, Option<UnitId>) -> LegalActionsQueryResult (lokal)
 Rules.ValidateAttack(MatchState, SeatId, Seq<Contribution>, TargetRef) -> AttackLegality
 Rules.ValidateMove(MatchState, SeatId, UnitId, Seq<Hex>) -> MovementLegality
 Rules.ValidateRam(MatchState, SeatId, UnitId, UnitId, Seq<Hex>) -> MovementLegality
@@ -1129,7 +1149,9 @@ Runtime bindet Cursor am atomaren Commit an ProjectedStep -> ViewUpdate
 Session.Join(JoinRequest, autorisierter Kontext) -> JoinResult
 Session.Submit(CommandEnvelope, Writerkontext) -> SubmitResult
 Session.Query(QueryEnvelope, Sitzkontext) -> QueryResult
-Session.Subscribe(Cursor?, Sitzkontext) -> SubscribeResult; Handle liefert StreamItem (Snapshot/Replay, Synchronized, Livefolge, terminales End)
+Session.Subscribe(Cursor?, Sitzkontext) -> SubscribeResult
+SubscriptionHandle.ReadAllAsync(ct) -> asynchrone geordnete Folge von StreamItem (Snapshot/Replay, Synchronized, Livefolge, terminales End)
+SubscriptionHandle.DisposeAsync() -> lokale Abmeldung/Ressourcenfreigabe; keine Wireantwort
 Content.Load(ContentRequest, RequestLimits) -> ContentResult
 Rules.ValidateStart(StartSnapshot) -> ValidationIssue[]
 Replay.Verify(MatchRecord) -> ReplayResult
@@ -1140,11 +1162,15 @@ SimulatorHandle.Legal(SimulationState) -> SimulationLegalResult; Apply(Simulatio
 Host.Create(HostStartRequest, HostCapabilities, RequestLimits, HostControlHandle, ct) -> HostStartResult
 Host.Restore(RuntimeSave, HostCapabilities, RequestLimits, HostControlHandle, ct) -> HostRestoreResult
 Host.CaptureSave(HostHandle, HostControlHandle, ct) -> HostCaptureResult
-Host.Pause / Release(HostHandle, HostControlHandle, ct) -> HostControlResult
+Host.Pause / Release(HostHandle, HostControlHandle, ct) -> HostControlResult (Release = Wiederaufnahme, kein Dispose)
 Host.CheckAdmission(AgentProfile, HostCapabilities) -> ProfileAdmission
 Clock.Now -> DurationMs (monotone Hostzeit); TimeExpired ist ausschließlich eine hostgebundene Systemursache
 ```
 
-Alle Resultformen sind unten/oben typisiert; keine technische Ausnahme wird als Spielzug ausgegeben.
-C1-OPEN-08 prüft auch Signaturen, Abbruch, Datenbesitz, kanonische Bytes und Grenzordnung unabhängig.
+ReadAllAsync liest genau das bestehende Abonnement, erzeugt weder einen zweiten Subscribe noch einen neuen
+Schnitt/Cursor. Abbruch/Dispose und erreichbares terminales End sind in C1-HOST konkretisiert; keine garantierte
+Endzustellung an einen bereits abgebrochenen Leser. Technische Abbruchausnahmen sind keine Spielablehnung.
+Alle Resultformen sind oben typisiert; lokale Bindungshilfen werden nicht als neue Wiretypen serialisiert.
+C1-OPEN-08 umfasst die belegten unabhängigen Reviews von Signaturen, Abbruch, Datenbesitz, Bytes und Grenzordnung;
+das P3-Nachtragsdelta bleibt gezielt nachzuprüfen.
 Noch kein C#-/Wire-/Browser-Konformitätsnachweis oder produktiver Freeze.

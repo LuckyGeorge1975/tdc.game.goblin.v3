@@ -7,7 +7,7 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `762c69ef218dfeadcafc5293801a90f2a6b5899a`, einschließlich PR #43, #45, #46, #49, #51, #53 und #55.
+Basis main @ `30227d13488e4b20dee4fa89e6bb2ac92aa26a45`, einschließlich PR #43, #45, #46, #49, #51, #53, #55 und #57.
 C1-DRAFT-11 konkretisiert die R1/S1/S2/S3-Lücken und verbundene P3 aus [C1-REV-B/#44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 Die bereits gewählte Wiederaufnahme des letzten vollständigen Saves bleibt erhalten; Accepted wird nicht
 nachträglich als crash-dauerhaftes Journal versprochen. Die positive Delta-Prüfung auf7217c31 schließt
@@ -28,7 +28,9 @@ Dokumentationsnachtrag historisch auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a
 Nur Fehlerauswahl/Resultzuordnung und Prüffälle konkretisieren; Schema und gewählte §9-Fachregeln unverändert.
 C1-VERSION/C1-BASE / [Issue #56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) setzt auf
 PR55-Head54f58049474479fb2e128ae1e4c3d19816867120 auf (historische Ausgangsbasis);
-der Arbeitsbranch enthält inzwischen main762c69e. Versionskennungen und Abnahme bleiben Kandidaten.
+PR57 ist inzwischen auf main30227d1 integriert. Versionskennungen und Abnahme bleiben Kandidaten.
+Der beauftragte P3-Nachtrag zu C1-REV-D/#58 konkretisiert lokale Bindungen und den Simulationskontext;
+sein gezieltes Delta-Review und der persönliche Baselinebeschluss werden im Abnahmeblatt #56 getrennt geführt.
 Daten-/Engineunterstützung/Konformitätsnachweis trennen, keine aktuelle Engine-/Modellzulassung behaupten.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
@@ -63,22 +65,23 @@ Ein späteres kleines Implementierungspaket darf schrittweise liefern, aber kein
 
 C1-OPEN-01…07 (Typen/Waffen/Gelände, Schaden/Transport, Belegung/LoS, Ziele, A0, Uhr/RNG) sind im in §9 belegten
 Umfang beantwortet. Ihre alten Frageformulierungen sind keine erneut erforderlichen Freigaben.
-**FR-01…03 sind fachlich beantwortet** (Belege in §8/§9). Rest: unabhängiges C1-OPEN-08,
-Konsistenz des integrierten SPEC-/Vertragsstands und benannter Baseline-Freeze nach Review. Es wird keine Vollständigkeit des gesamten künftigen Spiels behauptet.
+**FR-01…03 sind fachlich beantwortet** (Belege in §8/§9). C1-OPEN-08 ist durch die in C1-BASE belegten
+Teilreviews einschließlich G-02 im benannten Dokumentenumfang geprüft. Rest: gezieltes Review des P3-Nachtrags,
+Bindung des endgültigen integrierten Stands und persönlicher Baselinebeschluss. Es wird keine Vollständigkeit des gesamten künftigen Spiels behauptet.
 
 ## 3. Abhängigkeit der Vertragsfamilien
 
 | Familie | Ausgewählter Umfang / technische Form | Reststatus nach C1-BASE |
 |---|---|---|
-| IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | C1-GEOM/C1-PATH im benannten Umfang geprüft; endgültige Versions-/Operationsbindung, Sonderstarts weiterhin ausgeschlossen |
-| IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | Soll-/Wirkungsabgleich REV-C und C1-CODE geprüft; endgültiger Typ-/Operations-/Informationszusammenhang G-02 |
+| IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | C1-GEOM/C1-PATH im benannten Umfang geprüft; G-01/G-02 im benannten Umfang geprüft, P3-Delta/G-03/G-04 nach C1-BASE; Sonderstarts ausgeschlossen |
+| IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | Soll-/Wirkungsabgleich REV-C und C1-CODE geprüft; G-02 im benannten Umfang geprüft; gezieltes P3-Delta-Review nach C1-BASE |
 | IF-03 Rules/Projektion | atomarer ganzer Schritt, reine Vorprüfung, eindeutige Ursachen/Verbrauch | Start-/Grenzkandidat unabhängig geprüft; echte private State-/Rules-Konformität im nachfolgenden Implementierungsauftrag |
-| IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | REV-B/C1-CODE geprüft; neue Versionsbindung reviewen, tatsächliche Session-/Wire-Konformität später |
-| IF-05 Agent | kooperativ, Planbindung, BestSoFar/EndPhase-Fallback, aggregiertes Phasenbudget | Budget-/Sliceform aus REV-B; endgültige öffentliche/Agentengrenzen G-02, Laufzeit-/Abbruchnachweise später |
-| IF-06 Simulation | offene Sicht, eigener Zustand/Such-RNG | offene Informationsgrenze beibehalten; endgültige Simulator-/Agentenwurzelprüfung G-02, echte Konformität später |
-| IF-07 Content/Replay | geschlossener Snapshot mit Regeln/Preisen, Kanonisierung/PCG, vollständiger aktueller Save | Versionsmatrix C1-VERSION zur Prüfung; reale Serializer-/Start-/Replay-CT nach separater Implementierungsfreigabe |
+| IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | REV-B/C1-CODE/G-01 geprüft; lokale Ergebnis-/Streambindung als P3-Nachtrag, echte Session-/Wire-Konformität später |
+| IF-05 Agent | kooperativ, Planbindung, BestSoFar/EndPhase-Fallback, aggregiertes Phasenbudget | REV-B/G-02 im benannten Umfang geprüft; reale Laufzeit-/Abbruchnachweise später |
+| IF-06 Simulation | offene Sicht, eigener Zustand/Such-RNG | G-02 im benannten Umfang geprüft; Handlungssitz/Horizont im P3-Nachtrag, echte Konformität später |
+| IF-07 Content/Replay | geschlossener Snapshot mit Regeln/Preisen, Kanonisierung/PCG, vollständiger aktueller Save | C1-VERSION/G-01 geprüft; reale Serializer-/Start-/Replay-CT nach separater Implementierungsfreigabe |
 | IF-08 Uhr | NoClock/PerActivation120 s, EndActivation, Deadline/Pause/Restore | REV-B im benannten Dokumentenumfang abgeschlossen; reale Uhr-/Restorekonformität später |
-| IF-11 Hostfähigkeiten | Browser≤Medium, Trainiert nur belegt, Preflight | Modell-/Versionszulassung konkretisieren; reale Ressourcen-/Abbruch-/WASM-Nachweise nach Implementierungsfreigabe |
+| IF-11 Hostfähigkeiten | Browser≤Medium, Trainiert nur belegt, Preflight | Modell-/Versionszulassung in G-01/G-02 geprüft; reale Ressourcen-/Abbruch-/WASM-Nachweise nach Implementierungsfreigabe |
 
 ### Vollständigkeitsziel und Verhältnis zum ersten Spielprofil
 
@@ -850,7 +853,8 @@ Aufzählung oder zufällige Sammlungsreihenfolge darf die Wurfzuordnung nicht ä
 
 **S-01/S-02 fachlich bestätigt:** [Auftraggeberdialog in #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390).
 Die folgende Ereignis-/Versions-/Checkpointform ist dagegen ein **technischer Kandidat zu #47**, kein
-persönlich gewählter API-Typ oder produktiver Freeze. Sie ersetzt nicht die ausstehende unabhängige Prüfung.
+persönlich gewählter API-Typ oder produktiver Freeze. Die unabhängigen Teilreviews sind in C1-BASE belegt;
+die P3-A-Klarstellung zur Startprojektion bleibt Teil des gezielt zu prüfenden Nachtrags.
 
 **Startvalidierung vor Wirkung:** Standardanfangsbestand, Definitionen/IDs, Cargo, Budget, genau ein gültiges
 Ziel und Kernrollen prüfen. Elimination benötigt je Sitz mindestens eine tatsächlich vorhandene Anfangstruppe;
@@ -909,7 +913,12 @@ zuerst initialEvents exakt vergleichen: Abweichung → Rejected(InvalidValue am 
 danach Checkpoint0 vergleichen: abweichender Zustandshash → Mismatch(stateVersion0). Sind beide falsch,
 meldet der Replayprüfer den Ereignisfehler vor der Hashabweichung. Die erste öffentliche Sicht ist der
 vollständig projizierte Snapshot0; Anfangsereignisse
-sind historische Host-/Replaydaten, keine vom Client erneut anzuwendenden Schritte. Keine rohe GameEvent-,
+sind historische Host-/Replaydaten, keine vom Client erneut anzuwendenden Schritte. **P3-A:** Sie werden weder
+als PlayerEvent-Folge veröffentlicht noch in ein ViewUpdate bei Version0 umgewandelt; Projector.Filter wird
+dafür nicht aufgerufen und erhält keinen erfundenen Vorzustand. Beim Start sieht der Client das vollständige
+Ergebnis ausschließlich im Snapshot0. Erst ein nachfolgender akzeptierter Regelschritt kann das erste
+reguläre ViewUpdate von Version0 auf1 erzeugen; bei initial Finished entsteht keines. Ein späterer Join/Resync
+liefert den dann aktuellen Snapshot statt einer erneuten Anfangsereignisfolge. Keine rohe GameEvent-,
 RNG- oder Hostzustandsliste in Session/Agent ergänzen. Ein vor erster Eingabefreigabe terminales Match hat
 keinen laufenden Uhr-/KI-Token.
 
@@ -1080,7 +1089,7 @@ kein spielerseitiges Pausenrecht. Host-Wiederaufnahme/Freigabe bleibt autorisier
 | Host.Restore(save,capabilities,limits,control,ct) → HostRestoreResult | Geschlossenen Save/Hash/Versionen/Referenzen/Receipts/Uhr-/KI-Reste und Modellzulassung prüfen; neue Epoche/Bindings, Paused, Reststände erhalten; savedStateVersion/restoredFrom benannt. |
 | Host.CaptureSave(host,control,ct) → HostCaptureResult | Einen konsistenten abgeschlossenen seriellen Schnitt erfassen, Captured mit RuntimeSave; keine Dateipersistenz-/WAL-Zusage und keine implizite Pause. |
 | Host.Pause(host,control,ct) → HostControlResult | Am abgeschlossenen Regelschritt und sicheren kooperativen Think-Schnitt wirksam; bis dahin laufende Uhr-/Suchzeit zählt, Deadline vor Pause; Changed/Unchanged oder Refused. |
-| Host.Release(host,control,ct) → HostControlResult | Neue monotone Bezugszeit, gespeicherte Reste statt neuer Allowances; bei abgelaufenem Rest Timeout vor neuer Eingabefreigabe; kein neues Budget durch Wiederholung. |
+| Host.Release(host,control,ct) → HostControlResult | Pause aufheben/Wiederaufnahme, kein Dispose des Hosts. Neue monotone Bezugszeit, gespeicherte Reste statt neuer Allowances; bei abgelaufenem Rest Timeout vor neuer Eingabefreigabe; kein neues Budget durch Wiederholung. |
 
 Create lehnt eine bereits belegte oder als alte Partie bekannte MatchId mit Refused.MatchIdUnavailable ab;
 keine neue Partie unter einer verworfenen Identität. Restore ist der ausdrückliche Weg für dieselbe Partie.
@@ -1091,6 +1100,26 @@ Failed nur mit hostinternem Diagnosebezug. Keine nutzbare Teilpartie oder stille
 Ein parallel laufender autoritativer Host wird dadurch nicht automatisch ersetzt; der vertrauenswürdige Besitzer
 muss alte Instanz/Transporte aus dem Verkehr nehmen. Dieses API implementiert keine verteilte Host-Lease.
 Eine nicht autorisierte Clientdatei ersetzt keine Multiplayer-Partie.
+
+**P3-E – Lebensdauer:** Release gibt eine pausierte Instanz für den Betrieb frei; es beendet sie nicht und
+entsorgt weder HostHandle noch Abonnements. Hostabbau/Dispose und Ressourcenfreigabe sind lokale Aufgaben
+des vertrauenswürdigen Besitzers. Sie sind kein zusätzlicher Spielerbefehl, keine Niederlage, kein Save und
+keine neue Host.Release-Variante. Eine fertige lokale C#-Lebensdauerbindung wird im Implementierungsauftrag
+nachgewiesen; dadurch wird kein entfernter Hostabbau-Vertrag eingeführt.
+
+**P3-C – Lokaler Abonnement-Lesevertrag:** SubscriptionHandle.ReadAllAsync(ct) stellt die geordnete
+asynchrone Folge der vorhandenen StreamItem-Varianten bereit. Ein Handle gehört genau einem Abonnement
+mit einem Leser; Lesen startet kein zweites Subscribe und keinen neuen Snapshot-/Barriereschnitt.
+SubscriptionHandle.DisposeAsync() meldet lokal ab und gibt zugehörige Ressourcen frei; Abbruch des Lesens
+meldet ebenfalls ab. Wiederholtes Dispose erzeugt weder ein neues Abonnement noch ein weiteres End.
+Der regulär lesbare Strom endet mit genau einem StreamItem.End, danach liefert er keine Items mehr.
+Cancelled bezeichnet den Abbruch, Disposed die lokale Beendigung durch Dispose/Hostabbau;
+ResyncRequired/MatchUnavailable/TransportLost behalten ihre vorhandenen Bedeutungen. Ist das Ende noch
+auslieferbar, verwendet es diesen bestehenden End-Grund. An einen bereits abgebrochenen/entsorgten Leser
+oder über eine verlorene Verbindung wird keine abschließende Endzustellung garantiert. Eine lokale
+Cancellation-/Transportausnahme ersetzt keine fachliche Rejection und keinen rückgängig gemachten Commit.
+Das Beenden nur dieses Abonnements pausiert/beendet die Partie nicht; ein neuer Leser muss Subscribe
+mit seinem Cursor/Resyncpfad erneut aufrufen. Keine neue Wirevariante, kein zusätzlicher Cursor/Recordeintrag.
 
 Capture wartet einen abgeschlossenen Regelschritt und kooperativen ThinkSlice-Schnitt ab und erfasst dort
 verbrauchte Suchdauer und Restbudget. **Allein Capture ruft weder Cancel auf noch verwirft es ThinkHandle,
@@ -1150,6 +1179,28 @@ Agent.Begin liefert AgentBeginResult.Started oder Stopped mit AgentStopReason st
 ThinkHandles bei ungültigem Kontext/verlorenem Modell. Runtime prüft aktuelle Bindung und nutzt den bestätigten
 Diagnose-/EndPhase-Fallback, keine neue KI-Ersetzung. SimulatorHandle.Legal liefert SimulationLegalResult,
 also Legal oder Rejected. Technische Ausnahmen werden nicht zu einem angenommenen Spielzug.
+
+**P3-D – Simulierter Handlungssitz und Horizont (technische Präzisierung):** Die Factory bindet den lokalen
+Simulator an SimulationRequest.view.seatId, sourceVersion/sourceViewHash und die eigene Suchzufallsquelle.
+Dieser ursprüngliche Sicht-/Plansitz wechselt nicht. Davon getrennt ist der hypothetisch aktive Sitz:
+Legal(state) und Apply(state,command) verwenden bei Running den Aktivierungsbesitzer aus dem TurnState
+des übergebenen SimulationState, an der Wurzel also aus der Quellsicht. Sie beziehen sich auf diesen
+simulierten Sitz und dessen Phase/Rechte, nicht immer auf den ursprünglichen Plansitz und nicht auf den
+inzwischen echten Hostzug. Der Zustand muss zu demselben Simulator gehören; fremde Zustände werden
+abgelehnt, nicht als Fortsetzung einer anderen Wurzel interpretiert.
+
+EndPhase verarbeitet dieselben hypothetischen Phasen-/Aktivierungs-/Beginn-/Ziel-/Limitübergänge wie der
+Regelvertrag. Wechselt Running dadurch zum anderen Sitz, kann der Suchzweig mit dessen legalen Commands
+fortgesetzt werden; der Simulator endet nicht allein am Ende der ursprünglichen Aktivierung. Bei Finished
+liefern Legal und Apply Rejected mit MatchEnded statt weiterer Aktionen. Suchtiefe, ThinkBudget/ThinkSlice
+und Abbruch begrenzen die tatsächlich gerechnete Suche, keine zusätzliche Spielregel oder feste Zugzahl.
+Alle Ereignisse bleiben für den ursprünglichen Sichtkontext projizierte PlayerEvents; ein Gegenzug
+gewährt weder zusätzliche Informationen noch echte Sitz-/Writerrechte. Die Simulation ist ausschließlich
+OpenInformation mit eigenem Zustand/Zufall. Sie lässt keine echte Uhr ablaufen und erfindet kein TimeExpired
+aus Such-/Wanduhrzeit. AgentPlan enthält daraus nur für den echten ursprünglichen Sitz zur Ausführung
+vorgesehene Commands; hypothetische Gegenzüge sind Suchdaten. Runtime prüft Herkunft/Kontext und jeden
+übernommenen Command weiterhin aktuell, keine Zusage einer vorab gültigen Folge über künftige Aktivierungen.
+
 ThinkStatus nennt pro Step workUsed≤ThinkSlice.workUnits; Runtime misst aktive Begin-/Step-/Planungsdauer selbst.
 Cancel ist eine Abbruchanforderung, kein Rollback. Runtime ruft Handleoperationen nicht parallel auf;
 am sicheren Schnitt wird die Suche terminal Stopped(Cancelled). Weiteres Step auf einem gestoppten Handle
@@ -1668,7 +1719,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-91 | AtActivation mit BeforeActivation/AfterActivation versus altem AfterStep; UnitDestroyed/WaveResolved nach Regelschritt | Begin/End einer benannten eigenen Aktivierung eindeutig abgebildet; AfterStep als ungewählter Enumwert vor Ausführung ablehnen. Zustandsbedingungen und vollständige Once-Kette nach Schritten bleiben erhalten. |
 | CT-92 | ByTrigger-Welle frühestens A3, Freigabe durch Beginn-A3; Folgefreigabe einer anderen Welle erst durch WaveResolved in diesem Fenster; Blockierung/Save | Erste Welle gehört noch zum A3-Fenster und verbraucht nur bei tatsächlichem Versuch einen Versuch. Im Fenster neu freigegebene zweite Welle frühestens A4, kein Re-Scan/Zusatzversuch/Reset. Gespeicherte Teilnahmefolgen/attempts/nextAttempt bleiben erhalten. |
 | CT-93 | Beginn-A1 mit Startwelle und einmaligem Brückeneinsturz, Verlust/Ladung/Reste, geänderter Eintrittskarte; initial terminaler Ausgang | Beginnkette/Stufe3 vollständig vor Eintritt; danach nur gültige vollständige Welle oder regulärer Fehlversuch. Kein früher Sieger/zweiter Notaussteiger-Treffer. Created.initialEvents und Record.initialEvents exakt, Zustand/Checkpoint0 nach ganzem Beginn, erster Snapshot0 vollständig; bei Finished keine Uhr/KI. |
-| CT-94 | Create/Replay bei Version0; initialEvents und Checkpoint0 einzeln/beide manipuliert, gültig geänderte Seed-/Streamkonfiguration bei altem Checkpoint; Deserialize/Restore | Nach Vorvalidierung zuerst Ereignisse: Rejected/InvalidValue; erst bei gleicher Folge Hash: Mismatch0. Standardstart ohne weitere Spielziehung bindet den aus RngStart initialisierten RngState an Checkpoint0, nicht Seed als Rohzustand. Recordfolge nur aus CreateMatch; Deserialize leer und überschreibt sie nie. Kein Start-Seq/Entry/Refire, erster normaler Schritt Version1. |
+| CT-94 | Create/Replay bei Version0; initialEvents und Checkpoint0 einzeln/beide manipuliert, gültig geänderte Seed-/Streamkonfiguration bei altem Checkpoint; Deserialize/Restore | Nach Vorvalidierung zuerst Ereignisse: Rejected/InvalidValue; erst bei gleicher Folge Hash: Mismatch0. Standardstart ohne weitere Spielziehung bindet den aus RngStart initialisierten RngState an Checkpoint0, nicht Seed als Rohzustand. Recordfolge nur aus CreateMatch; Deserialize leer und überschreibt sie nie. Kein Start-Seq/Entry/Refire oder projiziertes Anfangs-ViewUpdate; Snapshot0 vollständig, erstes reguläres Update erst0→1, bei initial Finished keines. |
 | CT-95 | Core/CAD ohne tatsächliche Angreifer-Anfangstruppe (auch Reserve-only), Verteidiger nur mit gültigem Kern; CAD mit null Verteidigertruppen | Leerer Angreifer vor Beginn StartRejected/InvalidRoster. Verteidiger ohne weitere Truppe zulässig; CAD-Truppen-Teilbedingung bereits erfüllt, Kernauftrag/Angreiferüberleben gelten weiter. Ein durch Beginnfolgen sofort terminaler zulässiger Start ist dagegen Finished0, keine Startvalidierungsablehnung. |
 
 | CT-96 | All[Begin A3, UnitDestroyed(u)]: u vorher/innerhalb derselben Beginnkette versus erst Feuer A3/A4 zerstört; anderer Sitz/Nummer/Grenzart | Zeitbedingung nur während exakt passender Grenzkette wahr. Vorher/innerhalb kann All noch dort auslösen; späterer Verlust löst es nicht nachträglich aus. End analog nur eigene Endkette, niemals im folgenden Begin. |
@@ -1721,6 +1772,9 @@ Validierungsfehler begründen keine hier erfundene globale Diagnosepriorität.
 | CT-118 | Je Mutation ein eigenes Fixture gemäß C1-VERSION-Fixturekonvention oberhalb: Record/Start-Versionkopien, äußerer Image-/innerer Headerstand einzeln widersprüchlich; unbekanntes goblin.rules-state-Format, Hash falsch, bekanntes privates Schema verletzt | Bekannte widersprüchliche Werte InvalidValue; Format UnsupportedSchemaVersion; Hash DigestMismatch; verletztes bekanntes Privatschema InvalidValue. Für isolierte Versionswidersprüche explizit bekannte technische Testkennungen verwenden. Deserialize.Created erst nach ganzer Prüfung mit initialEvents leer; Restore.Invalid statt Failed/Refused, keine Teilveröffentlichung. |
 | CT-119 | Version-/Unterstützungsfehler vor Replaylauf vs gültiger reproduzierter Lauf mit falschem Checkpoint; Modellartefakt/InputSchema/Format/Ressourcen einzeln unpassend | ReplayResult.Rejected bei ersterem, Mismatch nur für tatsächlich berechneten Hashunterschied; bestehende initialEvents-vor-Checkpoint0-Priorität erhalten. Modellzulassung getrennt: ModelUnavailable/InputSchemaMismatch/ModelFormatUnsupported/ResourcesUnverified in ProfileAdmission.Rejected oder HostStart/Restore.AdmissionFailed, keine neue Validation-/Protokollvariante. Fehlendes KI-Modell sperrt den Hostrestore mit dieser KI, nicht die Verifikation des ansonsten gültigen gespeicherten Befehlsrecords. |
 | CT-120 | Kandidatenkennung in anderer Großschreibung oder mit vermeintlich äquivalentem Minor-/Patchsuffix; erlaubter Regelschritt und Restore bei unverändertem VersionSet | Keine Alias-/Semververhandlung: unpassende Kennung definiert ablehnen. Regelschritt ändert StateVersion, Restore Runtime-/Sitzstream-Epoche, nicht ContractVersion/Regel-/Contentversion. Gleiche ContractVersion allein genügt weder für fremde private Statebytes noch für fehlende Engine-/Modellzulassung. |
+| CT-121 | Je ein lokaler Success-/Rejected-Fall für QueryAreas und LegalActions, daneben äußere Stale-/Pauseablehnung | AreaQueryResult bzw. LegalActionsQueryResult sind geschlossene lokale Helfer. Success wird ausschließlich als QueryPayload.Areas bzw. LegalActions samt Bindungen des geprüften Schnitts ausgegeben; Rejected als QueryResult.Rejected. Keine zusätzlichen Wiretags/-felder, keine äußeren Sessionfehler als Rules-Helfervarianten. |
+| CT-122 | Abonnement nach Subscribe lesen, kooperativ beenden, Lesen abbrechen, wiederholt Dispose; Verbindung vor End verloren, Pufferüberlauf separat | Ein geordneter Leser, kein zweiter Subscribe/Schnitt; regulär genau ein terminales End und danach nichts. Abbruch/Dispose meldet ab; keine Endzustellung nach lokalem Abbruch/Transportverlust garantiert, keine zusätzliche Wirevariante und kein Commitrollback. Neuer Leser verwendet Subscribe/Resync; Partie läuft weiter. |
+| CT-123 | OpenInformation-Simulationswurzel für A; EndPhase über Aktivierungsende zu B, legale B-Aktion, terminaler Zweig und Zustand aus anderer Wurzel | Legal/Apply folgen dem hypothetisch aktiven Sitz/Phase/Rechten, Sicht-/Plansitz bleibt A. Gegenzüge nur im Suchzweig, kein automatisches Horizontende bei Sitzwechsel; Finished → Rejected.MatchEnded, fremde Wurzel abgelehnt. PlayerEvents bleiben an A projiziert, echte RNG/State/Cursor/Uhr und Writerrechte unverändert; Planübernahme für A weiterhin vollständig revalidiert. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1840,8 +1894,27 @@ bestätigt Versionsbindungen/Resultformen und Abnahmegrenzen ohne P1/P2; zwei re
 [Claude2](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624776432) ergänzt die
 statische Erreichbarkeit von 14 Informationswurzeln und Links/Anker. G-01 ist im benannten Dokumentenumfang
 geprüft. **G-02 ist im benannten Dokumentenumfang abgeschlossen.** [C1-REV-D auf 180ca85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071)
-belegt zwölf Operationsketten ohne P1/P2. Fünf nicht blockierende P3 (A–E) bleiben dokumentiert.
+belegt zwölf Operationsketten ohne P1/P2. Die fünf nicht blockierenden P3 (A–E) sind im beauftragten
+Nachtrag unten konkretisiert. Der ursprüngliche G-02-Nachweis bleibt erhalten; das neue Delta wird am
+veröffentlichten Head gesondert reviewt, keine fingierte unabhängige Prüfung des neuen Texts.
 Der persönliche Baselinebeschluss G-04 und die späteren Implementierungs- und Konformitätsnachweise stehen aus.
+
+**P3-Nachtrag und gezielte Abnahmevorbereitung:**
+
+| Befund aus C1-REV-D | Nachgeführte Stelle / begrenzter Nachweis |
+|---|---|
+| P3-A Startprojektion | C1-START: initialEvents nur Host/Record, kein Projector.Filter/Anfangs-ViewUpdate; Snapshot0, danach regulär0→1. CT-94 ergänzt. |
+| P3-B Lokale Ergebnisalternativen | contracts.md §12: AreaQueryResult/LegalActionsQueryResult mit je Success/Rejected und exakter Sessionabbildung. Lokale Helfer, unveränderter serialisierter Katalog. CT-121 spezifiziert. |
+| P3-C Streamlesen/Abbruch | Operationsblock plus C1-HOST: ReadAllAsync/DisposeAsync lokal, vorhandene StreamItem/End-Gründe, Abmeldung; keine Endzustellung nach bereits beendetem Lesen/Transportverlust versprochen. CT-122 spezifiziert. |
+| P3-D Simulation | C1-HOST: ursprünglicher Sicht-/Plansitz gegen simulierten aktiven Sitz getrennt, Fortsetzung über Gegenzüge bis Finished möglich. Keine echte Uhr/Writerrechte; eigene Suche und aktuelle Planrevalidierung. Technische Kontext-/Horizontpräzisierung im neuen Delta, kein früher persönlich gewählter Horizont behauptet. CT-123 spezifiziert. |
+| P3-E Release/Lebensdauer | Operationsblock plus C1-HOST: Release = Pause aufheben; Hostabbau beim lokalen Besitzer. Keine neue Wireoperation oder Save-/Forfeitzusage. |
+
+Vor endgültiger Abnahme das veröffentlichte P3-Delta durch Claude prüfen lassen, insbesondere C/D und die
+lokalen Ergebnishelfer. Im externen Issue56-Blatt vollständige neue SHA, Reviewantwort und tatsächliche
+Prüfresultate binden; vor dem Freeze keine offene konkrete Vertragslücke als erledigt behandeln. G-03 führt
+den neuen Nachtrag bis zu seiner Integration bzw. deren belegter Gleichheit ausdrücklich mit. Erst danach
+persönlichen G-04-Beschluss am konkret benannten Stand einholen. Ein bloßes „ja“ zu einem wechselnden
+Branch oder ein grüner CI-Lauf ist keine gebundene Baselinefreigabe.
 
 **Nach Vertragsfreigabe, vor tatsächlicher Engine-/Produktzulassung:** Die jeweilige akzeptierte Engine liefert
 ihr geschlossenes privates data-Schema einschließlich sämtlicher regelwirksamer Zustände/Arrayordnungen,
@@ -1936,11 +2009,13 @@ Claudes Vier-Dateien-Stand in PR53 auf d3130f9 ist [von Codex ohne P1/P2 geprüf
 [PR53 ist als main6ed0126 integriert](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/6ed012673b7ac3dae7d73c51250dc3c0620633aa),
 #52 geschlossen. Historische Ist-Belege unverändert, Fachbeschlüsse und technische Kandidaten getrennt.
 Technische Restpunkte bleiben offen.
-Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
+Keine gemeinsame Dateibearbeitung. Für C1-OPEN-08 gilt der konkrete Teilreview-/P3-Status aus C1-BASE;
+Rules-private Schemas und produktive Nachweise bleiben spätere Implementierungspflichten.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
-FR-01…03 sind entschieden. Danach C1-OPEN-08 nacharbeiten, SPEC abgleichen und geprüften Commit/Umfang/ContractVersion
-als Baseline ausdrücklich freigeben.
+FR-01…03 sind entschieden, der benannte SPEC-Soll-Abgleich ist vollständig. Nach dem gezielten
+P3-Delta-Review und der Bindung des integrierten Stands Commit/Umfang/ContractVersion als Baseline
+ausdrücklich freigeben; vorhandene Teilreviews nicht pauschal wieder öffnen.
 Erst dann TEST-1/RULES-1 oder andere konkret freigegebene Konsumenten starten.
 Preise erste Spieltestwerte; Spielbarkeit/Balance, Browser/WASM/Modell-/Abbruch-/Speicher- und Maschinenwechseltests
 bleiben spätere Nachweise. Die fünf bestehenden Architekturtests ersetzen keinen davon.
