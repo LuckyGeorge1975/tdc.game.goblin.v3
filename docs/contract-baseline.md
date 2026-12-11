@@ -99,10 +99,10 @@ einreichen und prüfen. Entspricht den in DP-04 gewählten getrennten Angriffen/
 vorbereiten. Dadurch kein ungeklärter Batch mit nutzlosen Würfen nach Treads 0. CRT-Kombination bleibt eine Attacke
 mit mehreren Beiträgen, U07-Ausnahme erlaubt zwei einzelne A3-Tread-Angriffe. Unabhängig reviewen.
 
-**Technisch zu prüfende feste Ordnung:** Kartenfelder (r,q), IDs ordinal. Axiale Nachbarordnung und exaktes
+**Technisch zu prüfende feste Ordnung:** Kanonische Kartenfeldlisten nach (r,q), IDs ordinal. Axiale Nachbarordnung und exaktes
 Supercover: C1-GEOM (§5); automatische Wege ausschließlich C1-PATH (§5), gewählte andere legale Wege unverändert.
-Zentrum vor Nachbarn, Units im Feld nach UnitId; Erholungswürfe nach UnitId, Systemkomponenten behalten
-Definitionsreihenfolge. Diese technischen Ordnungen sind keine persönlich bestätigten Wire-/C#-Detailentscheidungen.
+U13-Auswertung gemäß C1-U13: Zentrum vor Nachbarn in C1-GEOM-Indexordnung0…5, nicht nach (r,q);
+Units je Feld nach UnitId. Erholungswürfe nach UnitId, Systemkomponenten behalten Definitionsreihenfolge. Diese technischen Ordnungen sind keine persönlich bestätigten Wire-/C#-Detailentscheidungen.
 
 Wellen in Missionsreihenfolge, innerhalb Welle vollständige konfliktfreie Belegung suchen: erster vollständiger
 Kandidatenindex-Vektor in Definitionsreihenfolge, der für alle ausgeschifften Einheiten passt.
@@ -573,6 +573,30 @@ nicht ausgewählter weiterer Roster-/Zielvarianten fest. Parser-/Vertragsformatf
 Die vorhandenen CT-09…13/CT-18 und der ergänzte CT-35 spezifizieren diese Grenzen für die spätere Testimplementierung: alle Ergebnisvarianten
 abbilden, gültige Codes erhalten, unzulässige Felder/Varianten vor Ausführung ablehnen, Sequenzverbrauch richtig
 unterscheiden und Clientzustandsverlust klären. Der Katalog ist noch kein durch C# oder Wire-Loopback bestandener Nachweis.
+
+### Flächenraketen-Auswertungsfolge (C1-U13)
+
+**Technischer Kandidat zu [#47/P2-1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619984154):**
+Die gewählte feste U13-Reihenfolge wird wie folgt konkretisiert; kein zweites Laufzeit-Wahlfeld und keine
+persönlich bestätigte neue Indexwahl des Auftraggebers. Die gebundene Rulesversion verwendet genau diese Folge:
+
+1. Erst das Einschlagzentrum, dann dessen sechs Nachbarfelder in den **C1-GEOM-Indizes0…5**.
+   Nicht aufsteigend nach (r,q) sortieren; diese Ordnung gilt für kanonische Feldlisten, nicht die Ziehungsfolge.
+   Felder außerhalb der Karte auslassen.
+2. Innerhalb eines Feldes ausgeschiffte Einheiten nach UnitId in ordinaler UTF-8-Ordnung. Ein Träger mit Ladung
+   bleibt eine Gruppe an der Träger-UnitId; Mitfahrer werden nicht als zusätzliche ausgeschiffte Gruppen sortiert.
+   Zulässige Notaussteigermehrbelegung sind dagegen getrennte ausgeschiffte Einheiten.
+3. Opfer/Ladung/automatische Komponentenwahl vor direkter Wirkung einfrieren. Die Ordered-Folgen der
+   ResolutionGroups/Outcomes und die logischen W6-Ziehungen folgen derselben Feld-/Gruppenordnung.
+   Leere Felder und Gruppen mit ausschließlich automatischen Ergebnissen ziehen nicht; sie verschieben die
+   nächste tatsächliche Ziehung nicht durch Dummywürfe.
+4. Vollständige direkte Auswertung, dann Folgen/Once-Kette/Ziel nach bestehenden Regeln; Schützentod unterbricht
+   die eingefrorene Explosion nicht. Ein bereits ausgelöster Notausstieg erzeugt keine neue direkte Opfergruppe.
+
+CT-99 unterscheidet diese Folge ausdrücklich von (r,q): Mittelpunkt zuerst, Nachbarindex0 vor Index4, am Feld
+von Index4 zwei eigenständige Notaussteiger in UnitId-Ordnung. Eine konkrete C1-RNG-Startkonfiguration steht im CT;
+kein zusätzlicher echter RNG-Zugriff für Client/Agent. Allgemeine Kartensortierung, Nachbar-/Dictionary-
+Aufzählung oder zufällige Sammlungsreihenfolge darf die Wurfzuordnung nicht ändern.
 
 ### Start und Aktivierungsgrenzen (C1-START)
 
@@ -1404,6 +1428,8 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 
 | CT-98 | All[Begin A3, WaveResolved(W1,Entered)] mit W1 bereits in A2 versus erst im A3-Fenster eingetreten; Aktion gibt W2 mit earliest A3 frei, ferner falsches Terminalergebnis/späterer Eintritt | Früherer Abschluss: All in Beginnstufe3 wahr, W2 kann am einzigen A3-Fenster teilnehmen. Abschluss in Stufe5 desselben Beginns: All noch wahr, W2 aber erst A4 teilnahmeberechtigt, kein zusätzlicher A3-Versuch. Discarded erfüllt Entered nicht; erst nach Ende der A3-Grenze eingetretene W1 erfüllt den Zeitteil nicht rückwirkend. Once/Save/Restore bleiben erhalten. |
 
+| CT-99 | U13 auf eigenem Stadtzentrum; Nachbar0 U05 auf Stadt, Nachbar4 zulässige Notausstiegsmehrbelegung U04 S1/S2 mit IDs inf-a/inf-b auf Stadt; alle vier Gruppen benötigen W6, übrige Nachbarn leer | Mit C1-RNG-Seed1453/Stream54 (nach Initialisierung keine vorherige Spielziehung) logische W6-Folge1,2,3,4: Zentrum→1, Index0→2, Index4/inf-a→3, Index4/inf-b→4. Keine (r,q)-Umsortierung (würde Index4 vor0 setzen), keine zusätzlichen Würfe für Leerfelder, kein neuer direkter Treffer auf Folge-Notaussteiger. Einheiten-/Kartenlisten variieren, Zuordnung bleibt. |
+
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
@@ -1412,7 +1438,7 @@ FR-01…03 sind ausdrücklich gewählt; die neuen CT-/FT-Fälle folgen diesem So
 | ID | Bezug | Erwarteter Abnahmefall |
 |---|---|---|
 | FT-01 | DP-08 | Beide Sitze Movement→Fire→Gev, freiwillig mit Restaktionen beenden; volle Runde nach beiden, eigene Aktivierung getrennt. |
-| FT-02 | MOV-REST | U02/U12 3+2, U10/U11 4+3; U26 Skimmer2 ohne GEV; eine ganze Bewegung je zulässiger Phase. |
+| FT-02 | MOV-REST | U02/U12 3+2, U10/U11 4+3; U26 Skimmer2 ohne GEV; eine ganze Bewegung je zulässiger Phase. Zugelassene GEV auch ohne Hauptbewegung, kein Budgetübertrag; übrige Phasen-/Zustandssperren gelten. |
 | FT-03 | DP-06 | Gegnerfeuer-D überspringt genau nächste eigene Aktivierung; zweites D zerstört; Gelände-Erholung1/2 bleibt,3…6 aktiv. |
 | FT-04 | DP-08/OBJ | Gegenüberstellung CT-53: Kern fällt, beide Seiten behalten Truppe → Core Angreifersieg, CoreAndDefenders läuft weiter. Bei gleichzeitigem eigenem Totalverlust priorisieren beide Kernziele Verteidiger; Elimination beidseitig leer: Draw. |
 | FT-05 | DP-02/MOV | Alle Kosten-/D-Zeilen, Straßenoverlay und Wasserzugang; stationäres Landobjekt darf platziert werden trotz NoMove. |
@@ -1527,7 +1553,12 @@ bestätigt die gelesenen Soll-Zeilen von dmg/fir/trp/eng und trp-Randfälle ohne
 Laufzeitnachweis. [Codex' ergänzender Soll-Abgleich auf9d336df](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619947539)
 liest zusätzlich die gewählten Soll-/Abweichungs-/Offen-Zeilen und Randfalltabellen von mov/ter/unt/wpn/los,
 ohne neuen Soll-Widerspruch. Das ist eigener Vertragsabgleich, keine zusätzliche unabhängige Claude-Abnahme
-oder Vollprüfung historischer Ist-Belege; unabhängige Ergänzung/relevante offene Soll-Verweise bleiben sichtbar.
+oder Vollprüfung historischer Ist-Belege. [Die danach eingetroffene unabhängige Claude-Ergänzung](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619984154)
+vergleicht ebenfalls die gewählten/bestätigten Soll-Zeilen von mov/ter/unt/wpn/los: der Soll-Abgleich ist damit
+im benannten Umfang vollständig, keine Vollprüfung historischer Ist-Belege. Sein replayrelevanter P2 zur
+U13-Nachbarfolge wird in C1-U13/CT-99 technisch konkretisiert, GEV ohne Hauptbewegung in FT-02 ausdrücklich
+gespiegelt. SPEC-/Register-Synchronisation (auch R-WPN-006-Formulierung) beantragt, unabhängige Delta-Prüfung
+dieser Nachträge und konkrete technische Restpunkte bleiben offen.
 Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
@@ -1850,7 +1881,8 @@ Nicht mit anderen Waffen kombinierbar.
 Je betroffener Systemplattform ein Ziel nach Rakete ungebraucht → Haupt → Seite → positive Treads → AP → Werkzeug →
 Bucht; zerstörte/verbrauchte überspringen, intakte unbereite nicht, innerhalb Klasse Definitionsreihenfolge.
 Das ist Flächenzielregel, keine allgemeine KI-Priorität.
-Vorher Opfer/Ladung/Komponenten festlegen; Zentrum, feste Nachbarordnung, stabile UnitId; je unabhängiger Einheit eigener
+Vorher Opfer/Ladung/Komponenten festlegen; Zentrum, feste Nachbarordnung (technisch C1-U13: C1-GEOM-Indizes0…5),
+stabile UnitId; je unabhängiger Einheit eigener
 W6 soweit benötigt, Träger+Ladung ein geteilter W6; automatische Ergebnisse bleiben automatisch.
 Treads verwenden 5/6 mit A6/A3, kein D/CRT. Direkte Ergebnisse zuerst, dann DP-07-Folgen, keine zweite Explosion
 für Notaussteiger. Auch bei Tod des Schützen vollständiger Angriff, dann Missionskette/Ziel.
@@ -1894,8 +1926,8 @@ Kein Entfernen durch Durchfahren, Beschuss, Rammen oder Zeit; **Ausnahme Versink
 
 Straße Eintritt1 nur auf grundsätzlich passierbarem Untergrund, keine Ersatzbrücke.
 Stationär keine normale Bewegung; Stand-/Transferzulassung getrennt vom Bewegungsbudget.
-Eine ganze gewählte Bewegung je Hauptphase und eine weitere je GEV-zugelassener Einheit, keine Mikrobewegungen,
-kein Budgetübertrag. U02/U12 3+2, U10/U11 4+3; U26 Kostenmodus Skimmer, Budget2 **ohne GEV**.
+Eine ganze gewählte Bewegung je Hauptphase und eine je GEV-zugelassener Einheit auch bei ausgelassener
+Hauptbewegung; keine Mikrobewegungen, kein Budgetübertrag. Sonstige Phasen-/Zustandssperren bleiben. U02/U12 3+2, U10/U11 4+3; U26 Kostenmodus Skimmer, Budget2 **ohne GEV**.
 Strikt: M1 kann Kosten2 nicht betreten, keine garantierte Mindestbewegung.
 
 Kettenfahrzeuge einschließlich U07 in Sumpf/Trümmern: Ende plus W6. Skimmer einschließlich U26 in

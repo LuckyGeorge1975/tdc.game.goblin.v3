@@ -246,7 +246,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-98 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-99 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-11-Skizzen;
 keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
@@ -341,7 +341,7 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…98 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…99 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
@@ -832,7 +832,9 @@ lebenden Units; zerstörte Units belegen nicht zusätzlich das Feld. Eindeutige 
 
 **Rechte und Erholung:** ActivationRef.number/TurnToken.activation/TurnStamp.activation sind dieselbe sitzbezogene
 eigene Aktivierung, Beginn1; round ist die volle Runde, Beginn1. Bereitschaft nur innerhalb desselben Sitzes vergleichen.
-MovementUse erfasst getrennt Movement/Gev, höchstens eine Aktion je Phase. WeaponUse inklusive lastTarget bindet
+MovementUse erfasst getrennt Movement/Gev, höchstens eine Aktion je Phase. Bei GEV-zugelassenem Typ ist
+die GEV-Bewegung auch ohne vorherige Hauptbewegung möglich; aktuelle eigene GEV-Phase, Budget und übrige
+Zustandssperren bleiben erforderlich, kein Übertrag ungenutzten Hauptbudgets (MOV-REST, FT-02). WeaponUse inklusive lastTarget bindet
 angenommene U07-Hauptwaffenziele auch bei NE; nur derselbe Schuss mit beiden Hauptbeiträgen darf dasselbe normale
 Ziel nutzen. Tread-Ausnahme bleibt. EngineeringUse und CarrierUse.droneTransfersConsumed verhindern
 Neuverbrauch/zweiten Drohnentransfer, auch nach Save/Load. TransportTiming erhält Übertrittsfolge/Feuerbereitschaft.
@@ -962,7 +964,11 @@ Verschiedene Empfänger derselben Transportgruppe können unterschiedliche D/Bä
 Hex ist Zielpunkt, kein Empfänger mit D. Ein Tread-Angriff trägt im Entwurf genau einen Waffenbeitrag, mehrere
 Waffen werden nacheinander separat eingereicht (DP-04: getrennte Angriffe). Kein Batch mit Würfeln nach Treads 0;
 Kombinationsbedienung auf CRT-Beiträge begrenzt. Diese technische Ausgestaltung ist unabhängig zu reviewen.
-Für U13 werden Opfer/Ladung/ausgewählte Systemziele vor direkter Wirkung eingefroren, dann alle Folgen;
+Für U13 konkretisiert C1-U13 die Feld-/Wurfgruppenfolge: Zentrum, dann C1-GEOM-Nachbarindizes0…5, je Feld
+ausgeschiffte Einheiten nach UnitId (ordinale UTF-8-Ordnung), Träger/Ladung eine Gruppe an der Träger-ID.
+Kanonische (r,q)-Feldlisten sind keine alternative Ziehungsordnung. Automatische/Leergruppen keine Dummywürfe;
+ResolutionGroups/Outcomes folgen derselben Auswertungsfolge. Der Indexablauf ist technischer Kandidat,
+keine persönlich bestätigte neue Fachwahl. Opfer/Ladung/ausgewählte Systemziele vor direkter Wirkung einfrieren, dann alle Folgen;
 keine Zusatzattacke gegen neue Notaussteiger und kein Abbruch beim Schützentod.
 BridgeCollapsed und Wreck/RuinRemoved(reason=BridgeCollapse) dokumentieren Versinken ohne Bergungsertrag.
 Environment/MissionAction/RuleAction/DirectAttack/Consequential sind Ursachen, keine doppelten Schadensbefehle.
