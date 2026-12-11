@@ -246,7 +246,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-95 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-97 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-11-Skizzen;
 keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
@@ -285,7 +285,7 @@ Normierte Daten und sämtliche regelwirksamen Definitionen bilden den Startsnaps
 
 ```text
 MatchRecord = FormatVersion + EngineVersion + RulesVersion + RngStart + StartSnapshot
-              + geordnete RecordEntries + Checkpoints
+              + initialEvents bei Version0 + geordnete RecordEntries ab Version1 + Checkpoints
 StartSnapshot = normalisierte Mission + effektive Regeldefinitionen/Profile + Digest
 RecordEntry = Version + actor? + CommandOrSystem + optionale Hostzeit zur Diagnose
 Checkpoint = Version + kanonischer StateHash
@@ -341,7 +341,7 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…95 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…97 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
@@ -837,6 +837,10 @@ angenommene U07-Hauptwaffenziele auch bei NE; nur derselbe Schuss mit beiden Hau
 Ziel nutzen. Tread-Ausnahme bleibt. EngineeringUse und CarrierUse.droneTransfersConsumed verhindern
 Neuverbrauch/zweiten Drohnentransfer, auch nach Save/Load. TransportTiming erhält Übertrittsfolge/Feuerbereitschaft.
 Reparatur setzt weder bereits verbrauchte Rechte noch andere Readiness-Sperren zurück.
+Readiness.From ist am geprüften Bezugsstand bereit, wenn die aktuelle **eigene** Aktivierungsnummer des
+gebundenen Sitzes mindestens die gespeicherte From.activation.number erreicht hat; fremde Sitznummern werden
+nicht verglichen. Das ist eine Auswertung, kein zusätzlicher Regelschritt oder pauschaler Reset. Query/Load
+ändern weder Grenze noch Verbrauch; Leben/Phase/Rechte/Recovery bleiben zusätzliche Voraussetzungen (CT-36/55).
 
 DamageDefinition.Disabling und UnitCondition.Disabling bilden Active/Disabled/Destroyed ohne HP für Fahrzeuge und
 Gebäude ab; die alten Vehicle-Tags entfallen vollständig. UnitCategory bleibt getrennt und bestimmt weiter
@@ -877,7 +881,12 @@ Rules-intern persistieren Trigger-Fired, nächste Eintrittsgrenze und alle erfol
 Pending→Pending als Ersatz für die Versuchszählung. Ein vollständiger Einstieg benötigt für alle ausgeschifften
 Einheiten eine konfliktfreie Feldzuordnung; technische stabile Auswahl siehe Kandidat §4.
 TriggerCondition.AtActivation verwendet nur BeforeActivation=Begin und AfterActivation=End einer benannten
-eigenen Aktivierung. AfterStep ist kein gewähltes Zeitfenster und entfällt aus Boundary. Das entfernt weder
+eigenen Aktivierung. [S-03](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/50#issuecomment-7619598212): AtActivation ist nur im passenden vollständigen
+Grenzkontext des exakten Sitzes, der Nummer und der Grenzart wahr, danach wieder falsch; kein dauerhaftes
+„hat begonnen/geendet“. Innerhalb derselben Kette später wahr werdendes UnitDestroyed/WaveResolved kann All
+erfüllen. Any kann außerhalb über seinen anderen passenden Zweig auslösen, sofern noch nicht Fired. Query,
+Save, Deserialize und Restore erzeugen keine Grenze. End-Kontext endet vor dem folgenden Begin-Kontext.
+AfterStep ist kein gewähltes Zeitfenster und entfällt aus Boundary. Das entfernt weder
 UnitDestroyed/WaveResolved-Bedingungen noch ihre vollständige Once-Verkettung nach einem Regelschritt.
 TriggerCondition.WaveResolved nennt Entered/Discarded. Conditions und actions nichtleer; Once, feste Reihenfolge.
 Die Priorität ist die **Arrayreihenfolge MissionDefinition.triggers**. RuleProfile.triggerOrder referenziert die
@@ -982,7 +991,8 @@ Header und vollständige Rules-private data liegen innerhalb der gehashten Bytes
 Deserialize prüft Kanonform, Format, Hash, alle Gleichheiten und das zur Engine-/Rulesversion geschlossene
 private Schema vor Created; keine generischen Ersatzbytes. Deserialize liefert Created.initialEvents leer,
 führt keinen Aktivierungsbeginn aus und zieht nicht erneut. CreateMatch liefert dagegen die vollständige
-Anfangsfolge nach C1-START; Runtime übernimmt sie unverändert nach MatchRecord.initialEvents.
+Anfangsfolge nach C1-START; Runtime übernimmt sie unverändert nach MatchRecord.initialEvents, ausschließlich
+aus CreateMatch, niemals aus Deserialize.
 data enthält sämtlichen aktuellen Regelzustand:
 RNG-State/Inkrement, Rechte, U07-Zielbindung,
 Ein-/Ausstiegs- und Carrierhistorie, Readiness, ursachenbezogene Erholung, Wellenversuche/Freigaben,
@@ -997,9 +1007,13 @@ RuntimeSave.matchId=record.matchId, start=record.start einschließlich Digest/al
 rngStart=record.rngStart in allen fünf Feldern. Versions- und aktueller Record-/Checkpointstand müssen ebenfalls
 passen. Checkpoint0 ist verpflichtend und bindet den vollständig initialisierten Zustand bei Version0 nach
 der Anfangsfolge; RngStart beschreibt die Generatorinitialisierung davor und liegt außerhalb des Startdigests.
-Replay.Verify erzeugt Anfangsfolge/Checkpoint0 aus Start/RngStart erneut und vergleicht initialEvents exakt.
-Abweichende Anfangsereignisse: ReplayResult.Rejected mit InvalidValue am initialEvents-Pfad; abweichender
-Zustandshash: Mismatch an Version0. Restore spielt die historische Anfangsfolge nicht erneut ab.
+Replay.Verify erzeugt Anfangsfolge/Checkpoint0 aus Start/RngStart erneut. Nach struktureller/Versions-/
+Startvalidierung zuerst initialEvents exakt vergleichen: Abweichung → Rejected mit InvalidValue am Feldpfad.
+Nur bei gleicher Anfangsfolge danach Checkpoint0 prüfen: abweichender Zustandshash → Mismatch an Version0.
+Bei beiden Abweichungen gewinnt also der Ereignisfehler. Der derzeitige Standardstart zieht keine Spielwürfe:
+der nach dem gewählten Verfahren aus Seed/Stream initialisierte interne RngState bleibt bei Version0 erhalten,
+einschließlich Initialisierungs-Warmups, aber ohne zusätzliche Roh-/W6-Ziehung. RngStart ist die Konfiguration,
+kein identischer Rohzustand oder Seed als Zustandsersatz. Restore spielt die Anfangsfolge nicht erneut ab.
 RngStart.streamId≤9223372036854775807 trotz U64-Wiretyp; größere Werte InvalidValue, kein Abschneiden.
 Keine dieser Startdaten ersetzt den laufenden Generatorstand.
 

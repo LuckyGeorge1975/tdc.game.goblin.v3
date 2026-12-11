@@ -594,7 +594,7 @@ keine neuen nichtstandardisierten Anfangszustände.
 
 | Stufe | Geordnete Verarbeitung |
 |---|---|
-| 1 | Sitzbezogene Aktivierungsnummer setzen; bestehende Bewegungs-/Feuer-/Engineering-/Transferrechte für diese Aktivierung zurücksetzen, ohne fremde Readiness-/Recovery-Sperren aufzuheben. |
+| 1 | Sitzbezogene Aktivierungsnummer setzen; bestehende Bewegungs-/Feuer-/Engineering-/Transferrechte für diese Aktivierung zurücksetzen, ohne fremde Readiness-/Recovery-Sperren aufzuheben. Readiness.From wirkt durch Vergleich mit dieser eigenen Aktivierungsnummer, nicht durch einen zusätzlichen Zustandsschritt (CT-36/55). |
 | 2 | Fällige automatische Erholung des aktiven Sitzes ohne RNG, danach fällige Geländeerholung nach UnitId in ordinaler UTF-8-Ordnung. Das ist der bereits in §4 vorgeschlagene deterministische Wurfablauf. |
 | 3 | BeforeActivation=Begin für diesen Sitz/Nummer aktivieren und passende Once-Ereigniskette in Missionsarrayordnung samt allen Folgen abschließen. |
 | 4 | Das einzige Wellenfenster öffnen: fällige Pending-Wellen dieses Sitzes nach earliest/nextAttempt und bereits vorhandener Freigabe als Teilnehmer festhalten. Feste Missionswellen- und Eintrittsfeldpriorität, höchstens ein tatsächlicher Versuch je Teilnehmer. |
@@ -606,6 +606,14 @@ freigegebene Welle wartet mindestens bis k+1; Warten auf Freigabe verbraucht kei
 ändert weder Teilnahme noch attempts/nextAttempt. Pro Fenster keine Wiederholungsrunde und kein erneutes
 Begin-Ereignis. Der Begin-Grenzbezug gilt für die vollständige Beginnkette; eine dort später wahr werdende
 All-Bedingung kann einmalig auslösen, öffnet aber kein zweites Wellenfenster.
+[S-03 ist bestätigt](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/50#issuecomment-7619598212): AtActivation ist ausschließlich im passenden vollständigen Begin-/End-Kontext des
+exakten Sitzes und der benannten Nummer wahr. Danach wieder falsch; keine gespeicherte „war einmal wahr“-Latch.
+All[Begin A3, UnitDestroyed(u)] kann während Beginn A3 auslösen, wenn u schon zerstört ist oder durch Folgen
+derselben Kette zerstört wird. Fällt u erst im Feuer A3, löst dieses All weder dann noch bei A4 aus.
+Any[Begin A4, UnitDestroyed(u)] kann dagegen bereits im Feuer A3 über den anderen passenden Zweig auslösen;
+beim Beginn A4 feuert dieses bereits erledigte Once-Ereignis nicht nochmals. UnitDestroyed/WaveResolved
+behalten ihre Zustands-/Abschlussbedeutung; noch nicht erschienene Units sind nicht zerstört. End-Kontext gilt nur in der Endkette und endet vor dem folgenden Begin-Kontext.
+Query/Save/Load/Restore erzeugen oder verlängern keinen Grenzkontext und feuern nichts erneut.
 Ein Missions-Brückeneinsturz in Stufe3 wird mit allen Verlusten/Ladungs-/Reste-Folgen vor Stufe4 abgeschlossen;
 Eintritt prüft danach die tatsächlich gültige Karte. Ein Einsturz in Stufe5 kann Felder späterer Teilnehmer
 ändern, ergänzt aber keine Teilnehmer und erzeugt keine zweite direkte Trefferprüfung auf Notaussteiger.
@@ -620,12 +628,15 @@ ein RecordEntry, ein StateVersion-Fortschritt und ausschließlich Projektion des
 ersten Beginn und liefert Created.state samt geordneter Created.initialEvents. Running/Finished ist bereits
 durch TurnState ausdrückbar. Die Initialisierung ist kein Apply- oder Clientcommit; weder RecordEntry noch
 ClientSeq-Verbrauch oder eine unvollständige Sicht davor. MatchRecord.initialEvents übernimmt diese Folge
-exakt. Checkpoint0 bindet den Zustand **nach** der Folge; RngStart beschreibt die Generatorinitialisierung davor.
+exakt und ausschließlich aus CreateMatch, niemals aus Deserialize. Checkpoint0 bindet den Zustand **nach**
+der Folge; RngStart beschreibt die Generatorinitialisierung davor.
 Danach beginnen normale RecordEntries/akzeptierte Schritte mit Version1.
 
-Replay.Verify führt CreateMatch aus Start/RngStart erneut aus und vergleicht die Anfangsfolge sowie
-Checkpoint0. Abweichende initialEvents → Rejected(InvalidValue am Feldpfad), abweichender Zustandshash →
-Mismatch(stateVersion0). Die erste öffentliche Sicht ist der vollständig projizierte Snapshot0; Anfangsereignisse
+Replay.Verify führt CreateMatch aus Start/RngStart erneut aus. Nach struktureller/Versions-/Startvalidierung
+zuerst initialEvents exakt vergleichen: Abweichung → Rejected(InvalidValue am Feldpfad). Nur bei gleicher Folge
+danach Checkpoint0 vergleichen: abweichender Zustandshash → Mismatch(stateVersion0). Sind beide falsch,
+meldet der Replayprüfer den Ereignisfehler vor der Hashabweichung. Die erste öffentliche Sicht ist der
+vollständig projizierte Snapshot0; Anfangsereignisse
 sind historische Host-/Replaydaten, keine vom Client erneut anzuwendenden Schritte. Keine rohe GameEvent-,
 RNG- oder Hostzustandsliste in Session/Agent ergänzen. Ein vor erster Eingabefreigabe terminales Match hat
 keinen laufenden Uhr-/KI-Token.
@@ -634,6 +645,10 @@ Deserialize verwendet dieselbe StartResult-Form, aber Created.initialEvents **im
 den gespeicherten Zustand, führt keinen Beginn oder RNG-Wurf erneut aus. Runtime.Restore erhält die historische
 Anfangsfolge im gespeicherten Record und überschreibt sie nicht mit diesem leeren Ladeergebnis. Synchronized,
 neue Runtime-/Stream-Epochen und erhaltene Restbudgets folgen weiterhin C1-RUNTIME/C1-HOST.
+Readiness.From wird jeweils gegen die aktuelle eigene Aktivierungsnummer desselben Sitzes ausgewertet:
+From.activation.number≤aktuelle Nummer bedeutet zeitlich bereit. Das erzeugt keinen weiteren Zustandsschritt, hebt keine
+anderen Lebens-/Phasen-/Rechte-/Recovery-Sperren auf und gibt verbrauchte Rechte nicht erneut frei. Query/Load
+verändert Grenze und Verbrauch nicht; die Hostprojektion/Legalitätsprüfung verwendet denselben Bezugsstand.
 Konkretes privates Schema und Laufzeit-/Projektion-/Abbruchnachweise bleiben offen.
 
 ### Runtime-Historie, Annahme und Wiederverbindung (C1-RUNTIME)
@@ -1072,7 +1087,11 @@ Implementierungs-/Konformitätsnachweise, kein bestandener CT allein durch diese
 **RngStart und Save-Kohärenz:** RngStart liegt außerhalb StartSnapshot und ist daher nicht im Startdigest.
 Der verpflichtende Checkpoint0 bindet nach vollständiger Rules-Initialisierung einschließlich erstem Beginn
 den Zustand bei Version0 an Start und RngStart. RngStart bezeichnet den Generatoranfang vor dieser Folge;
-eventuelle Startziehungen gehören in den gebundenen Folgezustand. MatchRecord.initialEvents hält die geordnete
+im derzeit gewählten Standardstart gibt es keine Spielziehungen: alle Standardanfangseinheiten unbeschädigt,
+keine fällige Geländeerholung, Aufstellung/Wellen und zugelassene Missionsaktionen ohne Zufall. Der interne
+Generator steht damit auf dem Ergebnis des gewählten Seed-/Stream-Initialisierungsverfahrens einschließlich
+seiner Warmups, ohne weitere Roh-/W6-Ziehung. Nicht mit Seed oder dem RngStart-Konfigurationsrecord gleichsetzen.
+Ein künftiger Start mit zusätzlichem Zufall wäre gesondert zu entscheiden. MatchRecord.initialEvents hält die geordnete
 Anfangsfolge; Replay erzeugt und vergleicht sie nach C1-START. Ohne Checkpoint0 ist ein Record nicht gültig.
 Aktuelle Checkpoints ersetzen Checkpoint0 nicht.
 RuntimeSave.matchId=record.matchId; RuntimeSave.start=record.start einschließlich Digest und aller normalisierten
@@ -1309,7 +1328,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-33 | ValidateAttack bei derselben bzw. veralteter Sichtversion | Konsistente konkrete Prüfung oder StaleQuery; keine Reservierung, keine Ressourcen-/RNG-/Seq-Wirkung. |
 | CT-34 | W6-Abbildung erhält Rohfolge 0,3,4 sowie uint32-Maximum; echte PCG-Verwerfungen zusätzlich CT-66 | Verwerfungen gezählt; Ergebnis 5 nach drei Rohziehungen bzw. Ergebnis 4. Logische Würfe und Rohschritte getrennt. |
 | CT-35 | Jede geschlossene Start-/Join-/Submit-/Query-Antwort und der vorgeschlagene Codekatalog; mehrere zutreffende Gründe | Jede Antwort eindeutig abbildbar; kein unbekannter Variantenfallback. Nur erstmaliges Accepted/Rejected/Stale verbraucht eine autorisierte Seq; nur Accepted wirkt als Regelschritt. Ein tatsächlich zutreffender öffentlicher Code genügt, keine zugesicherte Priorität/Fehlervollständigkeit. StartRejected liefert keine Teilpartie; fremde Bindungen erhalten keine fremden Kontrollstände. |
-| CT-36 | TransportTiming und Buchtbereitschaft an einer gewählten Aktivierungsgrenze, Snapshot/Save/Load/Query | Transferhistorie und Ready/From/Destroyed unterscheidbar und verlustfrei erhalten; Load/Query setzt nichts zurück. Nur die ausdrücklich gewählte Regel bestimmt Gleichzug-/Feuerzulässigkeit und passende Cargo-Codes. |
+| CT-36 | TransportTiming und reparierte Komponenten-/Buchtbereitschaft vor/an/nach eigener From-Aktivierung; fremder Sitz, Snapshot/Save/Load/Query | Ready/From/Destroyed und Historie verlustfrei. Zeitlich bereit ab eigener Nummer≥From, keine fremde Nummer vergleichen, kein Zusatzschritt/Refire/Rechtereset durch Vergleich oder Query/Load. Andere Lebens-/Phasen-/Recovery-/Verbrauchssperren bleiben; gewählte Cargo-/Feuerfristen gelten. |
 | CT-37 | Fixture eines ausdrücklich gewählten Träger-/Buchtverlustprofils: direkte Passagierauswertung NE, anschließender Folgeverlust | Direkte Auswertung bleibt erhalten; ursächlicher Träger/Buchtverlust und endgültiges DestroyUnit sind getrennt referenziert. Keine neue Wurfgruppe/RNG-Ziehung für den Folgeverlust und nur eine tatsächliche Zerstörung pro Empfänger. NotDirectlyEvaluated braucht keine erfundenen CRT-Werte. |
 | CT-38 | Vollständigen Feldkatalog/Beispielnachrichten lesen; unbekannte Tags/Felder, gebrochene Typ-/ID-Referenzen, doppelte oder fehlende System-WeaponSlot↔AbilityId-Bindungen und große U64 | Alle Referenzen/Unionfälle geschlossen, Zahl-/Option-/Fact-Form eindeutig; verlustfrei oder definierte Ablehnung, kein catch-all. System-Slot und Fähigkeitenliste bezeichnen dieselbe Waffe, keine doppelten Rechte; Komponentenpriorität aus SystemDefinition.components. |
 | CT-39 | Runtime erfasst RuntimeSave am selben seriellen Schnitt von Rules-Zustand, Record, Receipts und Uhr; ursprünglicher Request mit Stale-/Rejected-Receipt; Wiederaufnahme mit neuer Writerbindung/Epoche | Inkonsistente Save-/Record-/Receiptversionen vor Veröffentlichung ablehnen; internen RNG-Stand über Rules.Deserialize restaurieren. Exakter Requestvergleich bleibt möglich; gleicher Idempotenzschlüssel/anderer Inhalt ist Conflict. Gespeicherter Originalreceipt abrufbar, keine erneute Wirkung; kein View-Rollback innerhalb derselben Epoche. Älterer Restore nur über neue Epoche/autoritativen Snapshot, siehe CT-72. |
@@ -1373,8 +1392,11 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-91 | AtActivation mit BeforeActivation/AfterActivation versus altem AfterStep; UnitDestroyed/WaveResolved nach Regelschritt | Begin/End einer benannten eigenen Aktivierung eindeutig abgebildet; AfterStep als ungewählter Enumwert vor Ausführung ablehnen. Zustandsbedingungen und vollständige Once-Kette nach Schritten bleiben erhalten. |
 | CT-92 | ByTrigger-Welle frühestens A3, Freigabe durch Beginn-A3; Folgefreigabe einer anderen Welle erst durch WaveResolved in diesem Fenster; Blockierung/Save | Erste Welle gehört noch zum A3-Fenster und verbraucht nur bei tatsächlichem Versuch einen Versuch. Im Fenster neu freigegebene zweite Welle frühestens A4, kein Re-Scan/Zusatzversuch/Reset. Gespeicherte Teilnahmefolgen/attempts/nextAttempt bleiben erhalten. |
 | CT-93 | Beginn-A1 mit Startwelle und einmaligem Brückeneinsturz, Verlust/Ladung/Reste, geänderter Eintrittskarte; initial terminaler Ausgang | Beginnkette/Stufe3 vollständig vor Eintritt; danach nur gültige vollständige Welle oder regulärer Fehlversuch. Kein früher Sieger/zweiter Notaussteiger-Treffer. Created.initialEvents und Record.initialEvents exakt, Zustand/Checkpoint0 nach ganzem Beginn, erster Snapshot0 vollständig; bei Finished keine Uhr/KI. |
-| CT-94 | Create/Replay mit vollständiger Anfangsfolge bei Version0; manipulierte initialEvents/Checkpoint0; Deserialize/Restore | Kein ClientSeq-/RecordEntry-Verbrauch für Initialisierung, erster normaler Schritt Version1. Replay vergleicht Ereignisse und Checkpoint0: Ereignisfehler Rejected/InvalidValue, Hashfehler Mismatch0. Deserialize.initialEvents leer, Record-Anfangsfolge bleibt erhalten; kein Refire/RNG-Neustart/halbfertiger Snapshot. |
+| CT-94 | Create/Replay bei Version0; initialEvents und Checkpoint0 einzeln/beide manipuliert, gültig geänderte Seed-/Streamkonfiguration bei altem Checkpoint; Deserialize/Restore | Nach Vorvalidierung zuerst Ereignisse: Rejected/InvalidValue; erst bei gleicher Folge Hash: Mismatch0. Standardstart ohne weitere Spielziehung bindet den aus RngStart initialisierten RngState an Checkpoint0, nicht Seed als Rohzustand. Recordfolge nur aus CreateMatch; Deserialize leer und überschreibt sie nie. Kein Start-Seq/Entry/Refire, erster normaler Schritt Version1. |
 | CT-95 | Core/CAD ohne tatsächliche Angreifer-Anfangstruppe (auch Reserve-only), Verteidiger nur mit gültigem Kern; CAD mit null Verteidigertruppen | Leerer Angreifer vor Beginn StartRejected/InvalidRoster. Verteidiger ohne weitere Truppe zulässig; CAD-Truppen-Teilbedingung bereits erfüllt, Kernauftrag/Angreiferüberleben gelten weiter. Ein durch Beginnfolgen sofort terminaler zulässiger Start ist dagegen Finished0, keine Startvalidierungsablehnung. |
+
+| CT-96 | All[Begin A3, UnitDestroyed(u)]: u vorher/innerhalb derselben Beginnkette versus erst Feuer A3/A4 zerstört; anderer Sitz/Nummer/Grenzart | Zeitbedingung nur während exakt passender Grenzkette wahr. Vorher/innerhalb kann All noch dort auslösen; späterer Verlust löst es nicht nachträglich aus. End analog nur eigene Endkette, niemals im folgenden Begin. |
+| CT-97 | Any[Begin A4, UnitDestroyed(u)]: u fällt schon im Feuer A3, später Begin A4; bereits Fired, Query/Save/Load/Restore | Any löst schon über UnitDestroyed aus, bei Begin A4 nicht nochmals. Keine dauerhafte Zeit-Latch, Fired bleibt erhalten. Query/Save/Load/Restore erzeugen/verlängern keinen Grenzkontext; kein zusätzlicher Wellenversuch oder neuer Grenzscan. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1487,8 +1509,14 @@ Beginnordnung; Erholungswürfe nach UnitId standen bereits in §4, kein neuer of
 P2-B betrifft explizite Start-/Ereignis-/Version-/Checkpointgrenze, nicht die grundsätzliche Ausdrucksfähigkeit
 von Finished im opaken Zustand. C1-START konkretisiert diese technische Form; S-01/S-02 sind separat bestätigt.
 AfterStep entfällt als unbelegtes Aktivierungs-Zeitfenster; Begin/End werden ausdrücklich zugeordnet.
-Die übrigen SPEC-Wirkungsketten, der neue Startkandidat und CT-90…95 benötigen unabhängige Prüfung. Keine gemeinsame
-Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
+[Claude auf9f9adc7 / PR49](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7618338046)
+bestätigt S-01/S-02 und C1-START als schlüssig. Vier P3 sind durch Readiness-Vergleich, Replay-Fehlerrang,
+Create-/Deserialize-Ursprung und derzeitigen Start ohne Spielziehung präzisiert. S-03 beantwortet separat die
+neu benannte zeitliche All-/Any-Grenze. Dieser Nachtrag braucht unabhängige Delta-Prüfung.
+[Ergänztes SPEC-Teilreview](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7618338409)
+bestätigt die gelesenen Soll-Zeilen von dmg/fir/trp/eng und trp-Randfälle ohne Abweichung, keinen Volltext-/
+Laufzeitnachweis. mov/ter/unt/wpn/los und relevante noch offene Soll-Verweise bleiben im Reviewumfang.
+Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
 FR-01…03 sind entschieden. Danach C1-OPEN-08 nacharbeiten, SPEC abgleichen und geprüften Commit/Umfang/ContractVersion
@@ -1946,3 +1974,14 @@ Kernauftrag. Elimination benötigt weiterhin beidseitige tatsächliche Anfangstr
 Technische Darstellung initialEvents/Version0/Checkpoint0 sowie konkreter InvalidRoster-Pfad sind C1-START-
 Kandidaten, keine persönlich gewählten Wiretypen. Die fachliche Bestätigung erzeugt keinen produktiven Freeze
 oder Produktimplementierungsauftrag. SPEC-/Register-Synchronisation außerhalb dieses Schreibbereichs in #47 beantragt.
+
+### S-03 – Zeitbedingungen als Grenzereignis (11.12.2026)
+
+[Auftraggeberbestätigung in Issue #50](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/50#issuecomment-7619598212):
+AtActivation gilt nur im vollständigen passenden Begin-/End-Kontext des konkreten Sitzes und der exakten
+eigenen Aktivierungsnummer, danach wieder falsch. Innerhalb derselben Kette dürfen später eintretende andere
+Bedingungen noch All erfüllen. Ein späterer Abschuss außerhalb dieser Kette erfüllt den Zeitteil nicht
+nachträglich. Any kann über einen anderen passenden Zweig auslösen, sofern das Once-Ereignis noch nicht Fired ist.
+Kein persistiertes „hat begonnen/geendet“ und kein neuer „ab Zug“-Tag. End und folgender Begin sind getrennt;
+Query/Save/Load/Restore erzeugen keinen Zeitpunkt. S-01/S-02 und die vorhandenen Zustands-/Abschlussbedingungen
+bleiben bestehen. Keine Implementierungs- oder Freeze-Freigabe; SPEC-/Register-Synchronisation in #47 beantragt.
