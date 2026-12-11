@@ -17,7 +17,8 @@ Die bestätigten FR-01…03 bleiben integriert; kein produktiver Freeze oder Imp
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
 Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
 S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
-Synchronisation in DOC-SYNC #52/PR53 ist auf d3130f9 von Codex geprüft, Integration ausstehend (siehe §8).
+Synchronisation in DOC-SYNC #52/PR53 ist auf d3130f9 von Codex geprüft und als main6ed0126 integriert;
+#52 ist geschlossen (siehe §8). Die eigene Vertragsbranchbasis bleibt der unten benannte PR51-Head.
 Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 C1-CODE / [Issue #54](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/54) baut als separater
 Dokumentationsnachtrag auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf; dessen Integration steht aus.
@@ -618,6 +619,9 @@ Bei einheitenabhängiger GEV-Zulassung muss der Akteur vorhanden, eigen und lebe
 Geometrie-/Aktionsursprung zulässig sein; erst dann ist ProfileActionUnsupported für diese Stufe anwendbar.
 Ein fremder/fehlender/zerstörter Akteur ergibt ActorUnavailable, keine vorgezogene Typauskunft.
 Der profilweite Ausschluss eines bekannten CommandKind braucht dagegen keine Einheitenreferenz.
+
+**Rang gilt nur für anwendbare, verletzte Prädikate; Referenzvoraussetzungen aus Schritt 4 und den folgenden
+Einzelfällen beachten.** Ein kleinerer Rang allein erzeugt keinen zulässigen Ablehnungsgrund.
 
 | Rang | RuleFailureCode | Anwendbarkeit und Abgrenzung |
 |---:|---|---|
@@ -1510,7 +1514,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-62 | Rationaler C1-GEOM-Vergleich mit einer unabhängigen exakten Polygon-/Segmentprüfung, gemeinsame gültige I32-Translation und weit auseinanderliegende I32-Endpunkte | Unveränderte Berührungsentscheidung bei Translation; keine gerundeten Bruchgrenzen oder 64-Bit-Kreuzproduktüberläufe. Normale Karte/Zielvorprüfung bleibt erforderlich, keine neue Karte durch die Diagnosefixture. |
 | CT-63 | C1-PATH-Gegenfall (0,0)→(−1,2), gleich teure Wege, wechselnde Karten-/Nachbar-Aufzählung; positiver gewichteter Graph mit Stoppfeldern | Vorschlag Kosten 2 mit Indexfolge [1,2], nicht [2,1]; allgemeines Minimum nach (Kosten,Indexfolge). Kein Expandieren eines betretenen Stoppfelds, Start darf heraus. Manueller anderer legaler Weg bleibt unverändert; Budget-/Belegungs-/RNG-Regeln weiterhin CT-43/57. |
 
-| CT-64 | Jedes Seq-Feld gegen C1-ORDER; Sorted-Listen permutieren/doppelte Schlüssel, Ordered-Listen vertauschen; entryCosts.kind/defense.unitTypeId wiederholen | Alle 92 Felder explizit abgedeckt. Sorted-Permutationen gleicher Elemente gleiche kanonische Bytes, doppelte Schlüssel vor Hashen ablehnen. Ordered-Folge erhalten und bei geänderten Elementpositionen verschiedene Bytes; auch Trigger/Wellen/Slots nicht nach ID sortieren. triggerOrder referenziert die Arrayreihenfolgen-Regel, keine zweite Prioritätsquelle. |
+| CT-64 | Jedes Seq-Feld gegen C1-ORDER; Sorted-Listen permutieren/doppelte Schlüssel, Ordered-Listen vertauschen; entryCosts.kind/defense.unitTypeId wiederholen | Alle 94 Felder explizit abgedeckt. Sorted-Permutationen gleicher Elemente gleiche kanonische Bytes, doppelte Schlüssel vor Hashen ablehnen. Ordered-Folge erhalten und bei geänderten Elementpositionen verschiedene Bytes; auch Trigger/Wellen/Slots nicht nach ID sortieren. triggerOrder referenziert die Arrayreihenfolgen-Regel, keine zweite Prioritätsquelle. |
 | CT-65 | Gültiges HostStateImage mit C1-CANON-Header; nur äußere stateVersion ändern, inneren Header/data/Startdigest ändern, unbekanntes Format oder nichtkanonische Bytes | Äußerer Headerwiderspruch ohne nutzbare Partie abgelehnt; innere Änderung ändert Hashbody, Hash/Start-/Versionsabgleich erforderlich. Exakt domain+LF+canonicalState, keine Selbstreferenz. Kein Ersatz privater Rules-Schemaprüfung durch Digestgleichheit. |
 | CT-66 | PCG-Rejection-Vektoren 166426116/54 und 1739563282/54 aus frisch initialisiertem Generator | Erstes Wort 3 bzw. 0 verworfen; W6=2 bzw. 5 nach genau zwei Rohziehungen/einem logischen Wurf. Keine neue Seedinitialisierung oder Partie-Speichergrenze innerhalb eines laufenden W6. |
 | CT-67 | C1-CANON-Escape-Skalarfolge, reine UTF-8-Keyordnung, Unionkind an späterer Keyposition; I32/U32-Token 1.0/1e0/-0/+1 | Exakte vorgegebene Encoderbytes, keine Unicode-Normalisierung; Parser erkennt flache Union unabhängig von Keyposition. Nichtganzzahlige/unkanonische Zahlformen ablehnen, kein Cast. Testfixture erzeugt kein neues Freitext-Snapshotfeld. |
@@ -1654,7 +1658,10 @@ Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregel
 
 **Technischer Kandidat C1-CODE (#54):** Die bislang offene Primärcodeauswahl ist in §5 als Rangfolge mit
 Referenzabhängigkeiten/Resultzuordnung und CT-101…112 ausgearbeitet. Die äußere C1-RUNTIME-Reihenfolge bleibt.
-Unabhängige Nachprüfung dieses konkreten Kandidaten und spätere benannte Baseline-Abnahme stehen aus;
+[Claude auf 058a4e4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/55#issuecomment-7622248623)
+hat Rangfolge, Referenzabhängigkeiten, Operationsbindung/Resultformen und CT-101…112 ohne P1/P2 geprüft.
+Drei redaktionelle P3 sind nachgeführt: CT-64-Zählung 94, DOC-SYNC-Mergestatus und Hinweis direkt an der Rangtabelle.
+Das Redaktionsdelta ist keine neue Rang-/Schema-/Fachwahl. Die spätere benannte Baseline-Abnahme steht aus;
 keine aktuelle Implementierungsreihenfolge oder neue persönlich bestätigte Fachregel behaupten.
 Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt werden dadurch nicht geschlossen.
 
@@ -1709,10 +1716,11 @@ bestätigt den Nachtrag ohne P1/P2 und schließt die bisherigen Befunde; CT-99-W
 Sein nicht blockierender P3 zur gemeinsamen Träger-/Ladungsgruppe ist als CT-100 ergänzt;
 [Claude auf 33bc17e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7621431237)
 bestätigt auch dieses Delta ohne P1/P2 und schließt den P3. Keine erneute Gesamtrunde zu bereits geprüften
-Algorithmen. Der neue C1-CODE-Kandidat aus #54 bleibt unabhängig zu prüfen.
+Algorithmen. C1-CODE aus #54 ist auf 058a4e4 von Claude ohne P1/P2 geprüft (siehe oben); keine technische Gesamtfreigabe.
 [DOC-SYNC #52](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/52) ist vom Auftraggeber freigegeben;
 Claudes Vier-Dateien-Stand in PR53 auf d3130f9 ist [von Codex ohne P1/P2 geprüft](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/53#issuecomment-7621215623),
-Integration ausstehend. Historische Ist-Belege unverändert, Fachbeschlüsse und technische Kandidaten getrennt.
+[PR53 ist als main6ed0126 integriert](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/6ed012673b7ac3dae7d73c51250dc3c0620633aa),
+#52 geschlossen. Historische Ist-Belege unverändert, Fachbeschlüsse und technische Kandidaten getrennt.
 Technische Restpunkte bleiben offen.
 Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
