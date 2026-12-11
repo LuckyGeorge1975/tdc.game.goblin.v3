@@ -358,8 +358,8 @@ FIR-D1 macht die bisherige Implementierungsreihenfolge nicht zum Vertrag; C1-COD
 |---|---|
 | FR-01…03 | gewählt, Soll synchronisiert und im benannten REV-B/REV-C/CODE-Umfang geprüft; echte Implementierungsnachweise bleiben später |
 | Spezifikation | benannter SPEC-Soll-Abgleich vollständig, DOC-SYNC integriert; endgültigen Abnahmestand/G-03 belegen, keine historische Ist-Gesamtabnahme |
-| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten; C1-VERSION/C1-BASE ohne P1/P2 geprüft, zusätzliche Erreichbarkeitsprüfung belegt. Logischen Operationsabschluss G-02 gezielt in #58 schließen, kein erneuter Algorithmusreview |
-| Versionen | Versionsmatrix auf e8793af unabhängig geprüft, redaktionell nachgeführt; integrierte Quelle main762c69e enthält PR51/53/55. Neuer Kandidatenhead extern gebunden, endgültiger Beschluss nach G-02 weiterhin persönlich nötig |
+| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten. [C1-REV-D auf 180ca85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071) schließt G-02 für den benannten Dokumentenumfang ab. Zwölf Operationsketten geprüft, keine P1/P2, fünf nicht blockierende P3. |
+| Versionen | Versionsmatrix auf e8793af unabhängig geprüft und redaktionell nachgeführt. PR #57 ist seit [30227d1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/30227d13488e4b20dee4fa89e6bb2ac92aa26a45) als Dokumentationskandidat integriert. Der persönliche Baselinebeschluss G-04 steht aus. |
 | Nachweise | echte CT/FT/Serializer/Rules-private Engine-Schemata und Browser/WASM/Abbruch/Modellressourcen/Wechseltest nach gesonderter Implementierungsfreigabe; kein Zirkel vor Vertragsfreigabe |
 
 Verdeckte Profile, Training, zusätzliche Startzustände und Bibliothekswahl sind zurückgestellt bzw. eigene Aufträge.
