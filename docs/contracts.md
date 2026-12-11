@@ -1,9 +1,9 @@
 # Verträge (CONTRACT-1 · Entwurf v11)
 
 Stand: 2026-12-11. **C1-DRAFT-11 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
-keine neue ContractVersion und keine fachliche API-Implementierung.**
+keine freigegebene ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
-@ `87ff040bfd200808efbc90ea03111cf233c388c4`. PR #43, #45, #46 und #49 sind integriert. C1-DRAFT-11 ergänzt
+@ `762c69ef218dfeadcafc5293801a90f2a6b5899a`. PR #43, #45, #46, #49, #51, #53 und #55 sind integriert. C1-DRAFT-11 ergänzt
 S-01/S-02 aus [Issue #48](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390) und den technischen Startkandidaten C1-START aus Review #47.
 C1-HOST/C1-RUNTIME konkretisieren weiterhin Runtime-/Hostoperationen,
 Historienepoche/Restore, Annahmereihenfolge und Resume-/Querybindung aus Review #44. Technischer Kandidat,
@@ -31,6 +31,14 @@ eigenen Beauftragung, und seine Existenz allein beweist keine Regelkonformität.
 Codex, SPEC-Änderungen bleiben bei Claude. Änderungen betreffen eine benannte Baseline mit Version, Auswirkungen
 und Migration sämtlicher betroffener Konsumenten. Dokumentationsauftrag und Fachzustimmung autorisieren weder
 Code noch Merge oder eine unbenannte Gesamtfreigabe. Frühere Quellenreviews sind keine Prüfung dieses neuen Katalogs.
+
+[C1-VERSION](contract-baseline.md#versions--und-unterstützungsmatrix-c1-version) legt konkrete reservierte
+Versionskennungen, Feldbindungen und vorhandene Ablehnungspfade als technischen Kandidaten vor.
+[C1-BASE](contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) enthält das Abnahmeblatt,
+vor dem Freeze nötige Gates und die getrennten späteren Implementierungsnachweise. Das konkrete Blatt mit
+40-stelliger SHA wird in Issue #56 nach Veröffentlichung ausgefüllt; keine Selbstreferenz auf einen noch
+entstehenden Git-Commit, keine bereits erteilte Freigabe. TYPES-0 geht später TEST-1/RULES-1 voraus;
+Dokumentationsabnahme beauftragt keines dieser Produktpakete automatisch.
 
 ## 1. Assemblies und erlaubte direkte Projektreferenzen
 
@@ -247,7 +255,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-112 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-120 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-11-Skizzen;
 keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
@@ -322,8 +330,13 @@ Ziehverbrauch werden im Kandidaten nach bestätigten und weiterhin offenen Fäll
 
 Jede implementierte Regel braucht freigegebene ID, Geltungsbereich und Soll aus `spec/`; Tests und Ablehnungen
 referenzieren diese Quelle. Alt-Fixtures erst nach bewusster Übernahme/Korrektur als Orakel verwenden.
-ContractVersion und Replay-/Content-Schemaversionen haben getrennte Zuständigkeit; Kompatibilitäts-/Ablehnungsmatrix
-vor Baseline festlegen. Fachliche Ablehnung ist kein technischer Crash, ein technischer Fehler keine stillschweigende
+ContractVersion und Replay-/Content-Schemaversionen haben getrennte Zuständigkeit. C1-VERSION im
+Baseline-Kandidaten bindet alle 19 VersionId-Feldpositionen, exakte Verfahrens-/Formatkennungen und die
+Annahme-/Ablehnungsmatrix an den konkreten Eingabepfad. Bekannte Datenform, tatsächlich ausführbare Engine
+und Konformitätsnachweis sind verschiedene Aussagen. Kein stiller Alias-/Minor-/Patch-/Backendwechsel.
+Für lokale Versions-/Schemafehler gelten vorhandene ValidationCode/Resultformen; nur am Sessionprotokoll
+RequestRefused.UnsupportedContractVersion. Modellzulassung bleibt CapabilityFailure, kein neuer Schemafehler.
+Fachliche Ablehnung ist kein technischer Crash, ein technischer Fehler keine stillschweigende
 Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten enthalten.
 
 [C1-CODE](contract-baseline.md#fachliche-fehlerpriorität-c1-code) konkretisiert auf Auftrag #54 die bislang
@@ -341,13 +354,13 @@ FIR-D1 macht die bisherige Implementierungsreihenfolge nicht zum Vertrag; C1-COD
 
 ## 10. Offene Baseline-Fragen
 
-| Thema | Konkreter Rest vor Freeze |
+| Thema | Status / verbleibende Grenze nach C1-BASE |
 |---|---|
-| FR-01…03 | fachlich beantwortet; Disabling-/Recovery-/Areas-Ableitung und Hostpause-Abgrenzung technisch prüfen, Belege im Kandidaten §8 |
-| Spezifikation | SPEC-H/#37 mit PR #38…40 integriert und nachgeprüft; Quellenstatus unverändert, technischer Konsistenzabgleich weiter erforderlich |
-| C1-OPEN-08 | REV-A/Geometrie/Array-/Hashrahmen unabhängig geprüft; REV-B-R1/S1/S2/S3 und verbundene P3 in C1-RUNTIME/HOST konkretisiert, neue Typ-/Operations-/Epochengrenzen erneut zu prüfen; Wirkungsketten/Rules-private Schemas/Nachweise weiter offen |
-| Versionen | eindeutiger geprüfter Commit, ContractVersion und Content-/Replay-/Rulesversionen samt Matrix vor Freigabe |
-| Nachweise | CT/FT noch nicht ausgeführt; Browser/WASM/Abbruch/Modellressourcen, Preisbalance und Rechner-/Agentenwechsel unbewiesen |
+| FR-01…03 | gewählt, Soll synchronisiert und im benannten REV-B/REV-C/CODE-Umfang geprüft; echte Implementierungsnachweise bleiben später |
+| Spezifikation | benannter SPEC-Soll-Abgleich vollständig, DOC-SYNC integriert; endgültigen Abnahmestand/G-03 belegen, keine historische Ist-Gesamtabnahme |
+| C1-OPEN-08 | Teilreviews REV-A/B/C/CODE erhalten; C1-VERSION/C1-BASE ohne P1/P2 geprüft, zusätzliche Erreichbarkeitsprüfung belegt. Logischen Operationsabschluss G-02 gezielt in #58 schließen, kein erneuter Algorithmusreview |
+| Versionen | Versionsmatrix auf e8793af unabhängig geprüft, redaktionell nachgeführt; integrierte Quelle main762c69e enthält PR51/53/55. Neuer Kandidatenhead extern gebunden, endgültiger Beschluss nach G-02 weiterhin persönlich nötig |
+| Nachweise | echte CT/FT/Serializer/Rules-private Engine-Schemata und Browser/WASM/Abbruch/Modellressourcen/Wechseltest nach gesonderter Implementierungsfreigabe; kein Zirkel vor Vertragsfreigabe |
 
 Verdeckte Profile, Training, zusätzliche Startzustände und Bibliothekswahl sind zurückgestellt bzw. eigene Aufträge.
 Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsumentenfreigabe durch diesen Entwurf.
@@ -355,7 +368,7 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…112 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…120 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 

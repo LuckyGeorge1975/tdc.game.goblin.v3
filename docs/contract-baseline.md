@@ -7,7 +7,7 @@ Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--
 
 ## 1. Grundlage und Abnahmegrenze
 
-Basis main @ `87ff040bfd200808efbc90ea03111cf233c388c4`, einschließlich PR #43, #45, #46 und #49.
+Basis main @ `762c69ef218dfeadcafc5293801a90f2a6b5899a`, einschließlich PR #43, #45, #46, #49, #51, #53 und #55.
 C1-DRAFT-11 konkretisiert die R1/S1/S2/S3-Lücken und verbundene P3 aus [C1-REV-B/#44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 Die bereits gewählte Wiederaufnahme des letzten vollständigen Saves bleibt erhalten; Accepted wird nicht
 nachträglich als crash-dauerhaftes Journal versprochen. Die positive Delta-Prüfung auf7217c31 schließt
@@ -18,11 +18,18 @@ Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §
 Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
 S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
 Synchronisation in DOC-SYNC #52/PR53 ist auf d3130f9 von Codex geprüft und als main6ed0126 integriert;
-#52 ist geschlossen (siehe §8). Die eigene Vertragsbranchbasis bleibt der unten benannte PR51-Head.
+#52 ist geschlossen (siehe §8). Historische Nachtragsbasen bleiben unten nachvollziehbar; aktueller
+integrierter Quellenstand ist main762c69e mit diesem noch nicht auf main gemergten PR57-Nachtrag.
 Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 C1-CODE / [Issue #54](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/54) baut als separater
-Dokumentationsnachtrag auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf; dessen Integration steht aus.
+Dokumentationsnachtrag historisch auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf.
+[PR51 ist als e7d01e2 integriert](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/e7d01e28fd9fa4c1d0a684def6634558904c3e29);
+[PR55 als 762c69e](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/762c69ef218dfeadcafc5293801a90f2a6b5899a).
 Nur Fehlerauswahl/Resultzuordnung und Prüffälle konkretisieren; Schema und gewählte §9-Fachregeln unverändert.
+C1-VERSION/C1-BASE / [Issue #56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) setzt auf
+PR55-Head54f58049474479fb2e128ae1e4c3d19816867120 auf (historische Ausgangsbasis);
+der Arbeitsbranch enthält inzwischen main762c69e. Versionskennungen und Abnahme bleiben Kandidaten.
+Daten-/Engineunterstützung/Konformitätsnachweis trennen, keine aktuelle Engine-/Modellzulassung behaupten.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
 [SPEC-B #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) mit Korrektur #16,
@@ -61,17 +68,17 @@ Konsistenz des integrierten SPEC-/Vertragsstands und benannter Baseline-Freeze n
 
 ## 3. Abhängigkeit der Vertragsfamilien
 
-| Familie | Ausgewählter Umfang / technische Form | Rest vor Freeze |
+| Familie | Ausgewählter Umfang / technische Form | Reststatus nach C1-BASE |
 |---|---|---|
-| IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | exakter Koordinaten-/Importkandidat C1-GEOM unabhängig prüfen; nichtstandardisierte Startzustände kein stiller Default |
-| IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | Disabling-/Combat-/Projektionsableitung und vollständige Typ-/Effektprüfung |
-| IF-03 Rules/Projektion | atomarer ganzer Schritt, reine Vorprüfung, eindeutige Ursachen/Verbrauch | Grenzordnung/Start, Symmetrie und Stopps C1-OPEN-08 |
-| IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | Areas-Geometrie vs aktuelle Aktionen/Hostpause, Wire-/Aufbewahrungs-/Abbruch-/Saveprüfung unabhängig |
-| IF-05 Agent | kooperativ, Planbindung, BestSoFar/EndPhase-Fallback, aggregiertes Phasenbudget | Arbeitszähler/Slice/Planlimits technisch prüfen, Laufzeitnachweis später |
-| IF-06 Simulation | offene Sicht, eigener Zustand/Such-RNG | kein HiddenModel; Granularität/Information/Chance-Abbildung prüfen |
-| IF-07 Content/Replay | geschlossener Snapshot mit Regeln/Preisen, Kanonisierung/PCG, vollständiger aktueller Save | Versionen/Serializer/Startprüfung; reale CT/FT noch ausstehend |
-| IF-08 Uhr | NoClock/PerActivation120 s, EndActivation, Deadline/Pause/Restore | serielle Annahme/Bindung und Budgetpersistenz unabhängig prüfen |
-| IF-11 Hostfähigkeiten | Browser≤Medium, Trainiert nur belegt, Preflight | Kompatibilitäts-/Ressourcen-/Abbruch-/WASM-Nachweis |
+| IF-01 IDs/Start | alle 26 Typen, Systemslots, beide Infanteriemodelle, Standardstart/Cargo, Straße, ganzzahlige SetupCost | C1-GEOM/C1-PATH im benannten Umfang geprüft; endgültige Versions-/Operationsbindung, Sonderstarts weiterhin ausgeschlossen |
+| IF-02 Command/Event/View | gewählter Weg, Angriff/Fläche, Transport, Engineering/Ram, Reste/Umwelt, genau ein Missionsziel | Soll-/Wirkungsabgleich REV-C und C1-CODE geprüft; endgültiger Typ-/Operations-/Informationszusammenhang G-02 |
+| IF-03 Rules/Projektion | atomarer ganzer Schritt, reine Vorprüfung, eindeutige Ursachen/Verbrauch | Start-/Grenzkandidat unabhängig geprüft; echte private State-/Rules-Konformität im nachfolgenden Implementierungsauftrag |
+| IF-04 Session/Query | Cursor≠StateVersion, exakte Seq/Receipt, Full-View, ValidateAttack/Move/Ram | REV-B/C1-CODE geprüft; neue Versionsbindung reviewen, tatsächliche Session-/Wire-Konformität später |
+| IF-05 Agent | kooperativ, Planbindung, BestSoFar/EndPhase-Fallback, aggregiertes Phasenbudget | Budget-/Sliceform aus REV-B; endgültige öffentliche/Agentengrenzen G-02, Laufzeit-/Abbruchnachweise später |
+| IF-06 Simulation | offene Sicht, eigener Zustand/Such-RNG | offene Informationsgrenze beibehalten; endgültige Simulator-/Agentenwurzelprüfung G-02, echte Konformität später |
+| IF-07 Content/Replay | geschlossener Snapshot mit Regeln/Preisen, Kanonisierung/PCG, vollständiger aktueller Save | Versionsmatrix C1-VERSION zur Prüfung; reale Serializer-/Start-/Replay-CT nach separater Implementierungsfreigabe |
+| IF-08 Uhr | NoClock/PerActivation120 s, EndActivation, Deadline/Pause/Restore | REV-B im benannten Dokumentenumfang abgeschlossen; reale Uhr-/Restorekonformität später |
+| IF-11 Hostfähigkeiten | Browser≤Medium, Trainiert nur belegt, Preflight | Modell-/Versionszulassung konkretisieren; reale Ressourcen-/Abbruch-/WASM-Nachweise nach Implementierungsfreigabe |
 
 ### Vollständigkeitsziel und Verhältnis zum ersten Spielprofil
 
@@ -578,6 +585,120 @@ nicht ausgewählter weiterer Roster-/Zielvarianten fest. Parser-/Vertragsformatf
 Die vorhandenen CT-09…13/CT-18 und der ergänzte CT-35 spezifizieren diese Grenzen für die spätere Testimplementierung: alle Ergebnisvarianten
 abbilden, gültige Codes erhalten, unzulässige Felder/Varianten vor Ausführung ablehnen, Sequenzverbrauch richtig
 unterscheiden und Clientzustandsverlust klären. Der Katalog ist noch kein durch C# oder Wire-Loopback bestandener Nachweis.
+
+### Versions- und Unterstützungsmatrix (C1-VERSION)
+
+**Technischer Kandidat zu [Issue #56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56).**
+Die folgenden Kennungen sind zur Abnahme vorgeschlagen, noch keine aktive ContractVersion oder Liste
+implementierter Produkte. Eine reservierte Kennung, ein grüner Architekturtest und ein syntaktisch passender
+Snapshot beweisen keine vorhandene Engine. Keine automatische Minor-/Patch-Kompatibilität, Versionsalias,
+Groß-/Kleinschreibungsanpassung, Migration alter JavaScript-Replays oder Auswahl der „nächstbesten“ Engine.
+
+**Drei getrennte Aussagen:** (D) Daten-/Formatstand ist bekannt; (E) eine konkrete konfigurierte Implementierung
+kann den exakten Stand ausführen; (N) die dafür vereinbarten Nachweise sind erbracht. D impliziert weder E noch N.
+Der öffentliche Vertragsfreeze legt die Daten-/Operationssemantik fest; eine Enginezulassung braucht zusätzlich
+ihre tatsächliche Implementierung, ihr geschlossenes privates Schema und die beauftragten Nachweise.
+Kein neues Registry-/Plug-in-API: die konkrete Komposition muss die unterstützten Stände eindeutig binden.
+
+#### Kennungen und Feldbindungen
+
+| Familie | Konkreter Kandidat / bereits ausgearbeitete Kennung | Bestehende Bindung und Bedeutung |
+|---|---|---|
+| Öffentlicher Vertrag | goblin.contracts.v1 | VersionSet.contract; JoinRequest.contractVersion; JoinResult.Joined.contractVersion. Exakte Gleichheit des zugelassenen Vertrags; spätere Frames nutzen die autorisierte Join-/Transportbindung, kein neues Feld in CommandEnvelope/QueryEnvelope. |
+| Regelsemantik | goblin.rules.v1 | VersionSet.rules; HostStateImage.rulesVersion; inneres canonicalState.rulesVersion. Gewählte §9-Semantik/Parameter und zugelassene Regelbindungen; keine Gleichsetzung mit der Zustandsnummer. |
+| Erste echte Rules-Engine | goblin.rules-engine.v1, ausschließlich reserviert | VersionSet.engine; HostStateImage.engineVersion; inneres canonicalState.engineVersion. Konkrete Implementierungs-/Privatschemaidentität. Derzeit keine produktive Engine als vorhanden/unterstützt erklärt. |
+| Content-/Snapshot-Datenform | goblin.content.v1 | VersionSet.content und ContentRequest.expectedSchema. Form der normalisierten Startdaten; deren konkrete Mission/Definitionen stehen vollständig im Snapshot und werden vom Startdigest gebunden. |
+| Replay-Datenform | goblin.replay.v1 | VersionSet.replay in MatchRecord.versions und MatchRecord.start.versions. Geschlossene Record-/Cause-/Checkpoint-/initialEvents-Form. |
+| Gewählte offene Profilfamilie | ProfileId goblin.open-complete.v1, RuleProfile.revision r1 | Alle 26 gewählten Typen/Varianten, offene Information, drei Phasen, genau eine gewählte Zielart je Mission. Bestehende zulässige Einstellungen einschließlich NoClock/PerActivation stehen konkret im Snapshot; ID/Revision ersetzen ihn nicht. Kein verdecktes Profil, kein Training und keine Sonderstarts. |
+| Einzelregelbindung | RuleRef.version des exakt aufgelösten RuleRef.id/version-Paars | Keine automatische Gleichsetzung mit VersionSet.rules oder RuleProfile.revision. Alle benutzten Referenzen müssen im konkret gebundenen Regelpaket auflösbar sein; eine bloß passende globale Versionszeichenfolge reicht nicht. |
+| RNG-Algorithmus | pcg32-xsh-rr-setseq-v1 | RngStart.algorithm und RngState.algorithm; exakt gleich bei Start/Fortsetzung. |
+| RNG-Initialisierung | pcg32-seed-stream-v1 | RngStart.initialization; gewähltes Seed-/Stream-Verfahren samt Warmups. |
+| Logischer W6 | u32-reject4-mod6-plus1-v1 | RngStart.dieMapping; bestehende Verwerfung raw<4, danach 1+raw mod6. |
+| Modellartefakt | keine konkrete Modellversion zugelassen | ModelRef.version zusammen mit id/digest benennt das genaue Artefakt. Nicht VersionSet.engine/rules; kein Beispielmodell als tatsächlich verfügbar behandeln. |
+| Modelleingang | artefaktgebundene Kennung, derzeit kein bestimmter Eingang zugelassen | ModelRef.inputSchema muss exakt in HostCapabilities.modelInputSchemas unterstützt sein. ModelRef.format ist IdText, kein zusätzlicher VersionSet- oder VersionId-Schlüssel. |
+
+Damit sind alle 19 VersionId-Feldpositionen des unveränderten Katalogs erfasst, einschließlich der
+Seq<VersionId>-Position in HostCapabilities. Die drei RNG-Kennungen und die Bindung an Seed/Stream ändern
+C1-RNG nicht. Seed ist 0…2^64−1, Stream 0…2^63−1; RngState enthält Fortsetzungszustand/Inkrement, keine
+Neuinitialisierung aus Seed.
+
+Ein neues zulässiges Szenario unter demselben freigegebenen Regelsatz ändert den Startdigest, nicht automatisch
+die Schema-/Regelversion. Eine Änderung gewählter Regelparameter, Preise oder zulässiger Semantik darf dagegen
+nicht als beliebiger unvermerkter Contentwechsel passieren: freigegebene Änderung und eindeutige Paket-/Versionsbindung
+sind nötig. „Datenform kompatibel“ bedeutet keine Freigabe beliebiger neuer Einheitenwerte/Regeln.
+Die Profilfamilie lässt nur die bereits gewählten Einstellungen zu; konkrete ClockPolicy/allowance ist weiterhin
+Teil von StartSnapshot.profile und dessen Digest. Keine versteckte Profilkonfiguration außerhalb des Snapshots.
+
+**Feste Formatkennungen, keine zusätzlichen VersionSet-Felder:**
+
+- C1-CANON benutzt unverändert goblin.start.v1, goblin.state.v1 und goblin.view.v1 als Hashdomänen.
+- HostStateImage.canonicalState benutzt unverändert den geschlossenen Umschlag goblin.rules-state.v1.
+  Sein data-Schema ist an das exakte Engine-/Rulespaar gebunden; gleiche Formatkennung bedeutet keine
+  beliebige Kompatibilität der privaten data-Felder.
+- RuntimeSave hat im Katalog kein eigenes formatVersion-Feld. Seine typisierte Form folgt dem Vertrag in RuntimeSave.start.versions.contract,
+  die Recordform dem gebundenen Replaystand; alle duplizierten VersionSet-Werte müssen übereinstimmen.
+  Ein äußerer Datei-/Kompressions-/Transportcontainer ist hier nicht freigegeben. Kein erfundenes Save-Wirefeld.
+- Ein ScriptedFake darf später eine eigene eindeutig benannte Test-Engineidentität mit eigenem geschlossenen
+  privatem Schema benutzen, nicht die reservierte Produktengine vortäuschen. Gleiche Contracts heißt weder
+  gleiche Engine noch identische private Bytes oder vollständige Spielregelkonformität.
+
+#### Änderung und Beibehaltung von Kennungen
+
+Vor persönlicher Freigabe bleiben die obigen Werte Kandidaten. Danach bezeichnet dieselbe Kennung keine
+heimlich geänderte Bedeutung; betroffene Konsumenten werden gemeinsam migriert, keine parallelen Aliasfelder
+oder Obsolete-Zyklen. Ein neuer Git-Commit allein ist dagegen keine neue ContractVersion.
+
+| Änderung | Erforderliche Versionsentscheidung |
+|---|---|
+| Öffentliche Feld-/Varianten-/Operationssemantik | Neue ContractVersion und ausdrückliche Migration/Matrix; lokale C#-Repräsentationsdetails ohne geänderte vertragliche Form gesondert nachvollziehbar binden, nicht still neue Payloads einführen. |
+| Content-/Snapshot-Datenform oder Replay-Recordform | Betroffene versions.content bzw. versions.replay ändern; Parser-/Encoder-/Fehlerzuordnung und Konsumenten migrieren. |
+| Gewählte Regelsemantik/Parameter oder zugelassene Profilfamilie | Neues freigegebenes Rulespaket und betroffene RuleRef-/Profilrevision; passende Engineunterstützung belegen. Zulässige konkrete Missions-/Uhrparameter unter unveränderter Familie bleiben Snapshotdaten, kein automatischer Versionsbump. |
+| Privates Engine-Schema, kanonische Statebytes oder sonstige reproduktionsrelevante Enginewirkung | Neue engine-Identität, geschlossenes Schema und Kompatibilitätsentscheidung. Gleiche Enginekennung nur bei erhaltener gebundener Semantik/Byteform; Optimierung oder redaktionelle Dokuänderung ist keine automatische neue Datenform. |
+| Modellartefakt/-eingang | Geändertes Artefakt eindeutig über ModelRef.id/version/digest, geänderter Eingang über inputSchema binden; entsprechende Zulassung erneut belegen. Kein automatischer Rules-/Replayversionswechsel bloß durch andere KI-Gewichte. |
+| Nur redaktionelle Dokumentation | Neue geprüfte Commitbindung und angemessenes Delta-Review, kein erfundener Schema-/Regelbump. Ein bereits signierter Abnahmestand wird nicht still auf einen neuen Head umgeschrieben. |
+
+Ein Befehlsreplay benötigt nach dem bestehenden Vertrag kein KI-Modell: seine Eingaben sind die gespeicherten
+Client-/Systembefehle plus vollständiger Start/RNG und passende Rules-Engine. Für Host.Restore mit aktiver
+trainierter KI bleibt das exakt gespeicherte Modell erforderlich; sonst AdmissionFailed, kein Ersatzmodell.
+Ein deshalb nicht wiederaufnehmbarer Hostsave ist kein Beweis, dass sein an sich gültiger Befehlsrecord
+nicht ohne Modell verifiziert werden kann.
+
+#### Annahme, Ablehnung und Kohärenz
+
+Die folgenden Zeilen benennen **isolierte** Fehler bei ansonsten gültigem, autorisiertem Eingang.
+Mehrere gleichzeitig wahre ValidationIssue dürfen nach bestehender Policy ausgegeben werden; keine neue
+Primärpriorität für ValidationCode. C1-CODE ordnet RuleFailureCode, nicht diese Versionsdiagnosen.
+Pfade beziehen sich auf das jeweils genannte Eingangsobjekt; beim zusammengesetzten Hostrequest gelten
+z. B. start.versions.rules oder rngStart.algorithm, bei Rules.CreateMatch der benannte StartSnapshot-
+bzw. RngStart-Parameter. Diagnoseargumente erfinden keine zusätzlichen Wireobjekte.
+
+| Eingang / geprüfte Tatsache | Bedingung für Annahme | Isolierter Ablehnungspfad, vorhandene Resultform |
+|---|---|---|
+| Session.Join / gebundener Protokollvertrag | JoinRequest.contractVersion exakt zum zugelassenen Vertrag; Joined echoiert genau diesen Wert. Authentisierte Folgebindung bleibt gleich. | RequestRefused.UnsupportedContractVersion; kein Joined/Writerrecht/Seq-Verbrauch durch einen unpassenden Vertrag. Unbekannte Tags/Formfehler bleiben UnsupportedVariant/InvalidFrame nach bestehenden Framegrenzen. |
+| Content.Load: erwartete Datenform | ContentRequest.expectedSchema ist bekannt und gleich dem erkannten StartSnapshot.versions.content. Alle Schema-/Datenbedingungen gelten weiterhin. | ContentResult.Invalid mit ValidationCode.UnsupportedSchemaVersion am expectedSchema- bzw. versions.content-Pfad. Keine Kürzung, kein stilles Umdeuten. Unzugängliche Quelle allein bleibt ContentResult.Unavailable. |
+| Gespeicherte Start-/Recorddaten: contract/content/replay | Die jeweiligen VersionSet-Felder sind für die betreffende Datenform exakt bekannt; Start und Record stimmen in allen fünf Werten überein. | UnsupportedSchemaVersion am betroffenen versions.contract/content/replay-Pfad; bekannte, aber untereinander widersprüchliche Kopien InvalidValue. In ContentResult.Invalid, StartResult.StartRejected, ReplayResult.Rejected oder HostStartResult.Invalid/HostRestoreResult.Invalid entsprechend dem Eingang. Kein neuer ValidationCode.UnsupportedContractVersion. |
+| Rules-/Profil-/RuleRef-Bindung | rules bekannt; Profilfamilie/Revision zugelassen; verwendete RuleRef-Paare auflösbar. | UnsupportedRulesVersion bei nicht unterstützter rules-Version oder Version einer bekannten Einzelregel; UnsupportedProfile bei unbekanntem/unzulässigem Profil oder dessen Revision; UnknownDefinition bei unbekannter Regel-ID. Konkreter Eingabepfad, nicht C1-CODE-ProfileActionUnsupported einer einzelnen aktuellen Aktion. |
+| Datenkenntnis versus echte Enginezulassung | Content.Load kann einen datenvaliden Snapshot mit bekannter deklarierter Engine-/Rulesbindung liefern. Rules.CreateMatch/Host.Create/Replay/Restore brauchen zusätzlich die tatsächlich konfigurierte ausführbare exakte Engine und unterstützte Kombination. | Unbekannte deklarierte engine-Kennung: UnsupportedEngineVersion. Bekannte Datenbindung, aber keine passende ausführbare Engine: spätestens Start-/Replay-/Hostvalidierung UnsupportedEngineVersion; kein Teilhost, kein anderes Backend. Loaded allein ist keine Startzusage. |
+| Rules.ValidateStart / CreateMatch | ValidateStart prüft seinen StartSnapshot einschließlich Versions-/Profil-/Datenbedingungen. CreateMatch prüft zusätzlich den tatsächlich übergebenen RngStart und führt erst danach C1-START aus. | ValidateStart liefert ValidationIssue[], CreateMatch liefert StartResult.StartRejected(issues); keine nutzbare Partie/Initialwirkung. ValidateStart hat keinen RngStart-Parameter und darf dessen Prüfung nicht vortäuschen. Für dieselben Datenbedingungen gilt derselbe Gültigkeitsmaßstab wie beim Loader; zusätzliche Engineausführbarkeit ist kein Datenvalidierungswiderspruch. |
+| RngStart / RngState | Exakte drei Verfahrenskennungen zum gebundenen Rulesstand; zulässige Seed-/Streamwerte, passender Fortsetzungsalgorithmus/ungerades Inkrement. | Unbekannte oder im Rulesstand nicht unterstützte Verfahrenskennung/-kombination UnsupportedRulesVersion am algorithm/initialization/dieMapping-Pfad; ungültiger Stream oder Widerspruch bei bekannten unterstützten Fortsetzungsdaten InvalidValue. Keine neue Generatorwahl oder verlorene hohe Bits. |
+| Replay.Verify | Record-/Start-Versionen und RngStart vollständig gültig; exakte passende Engine verfügbar; danach erneutes CreateMatch, initialEvents-Vergleich, Checkpoint0 und folgende Schritte nach bestehender Reihenfolge. | ReplayResult.Rejected(issues) bei fehlender Unterstützung/ungültigen Eingaben. Mismatch nur für tatsächlich ermittelte Hashabweichung eines ansonsten gültigen Replaylaufs. Keine Versionsablehnung als Mismatch oder fingiertes Verified. |
+| Rules.Deserialize | Äußere engine/rules bekannt, passend zum Start und zum kanonischen inneren Umschlag; goblin.rules-state.v1, Hash und vollständiges geschlossenes privates Schema gültig. | StartRejected: UnsupportedEngineVersion/UnsupportedRulesVersion für fehlende Unterstützung; UnsupportedSchemaVersion für unbekanntes Umschlagformat; InvalidValue für widersprüchliche Kopien oder verletztes bekanntes Privatschema; DigestMismatch für falschen behaupteten Hash. Innere Byte-/Formatfehler am äußeren canonicalState-Pfad melden. Created erst nach vollständiger Prüfung, initialEvents leer, kein Refire. |
+| Host.Restore | Sämtliche start/record/rngStart/Image-/Receipt-/Uhr-/KI-Kohärenzbedingungen und Enginezulassung erfüllt; kein Zusammenführen verschiedener Zweige. | HostRestoreResult.Invalid(issues), nicht Refused/Failed/Teilhost bei Versions-/Schemadatenfehler. Erst danach Zulassung tatsächlicher KI-/Modellartefakte; AdmissionFailed bleibt getrennt. Restore bleibt pausiert mit neuer Runtime-/Sitzstream-Epoche. |
+| Host.Create | Start/RNG/Engine gültig; Modell-/Fähigkeitszulassung gemäß konkreten Agentenbindungen erfüllt. | HostStartResult.Invalid(issues) für Daten-/Versionsfehler, AdmissionFailed(failures) für die gesonderte KI-Zulassung. Kein stiller Modell-/Engineersatz. Authentisierungs-/Hostkontrollfehler behalten Refused; technische Störung keine fachliche NE. |
+| Modellversion/Eingang/Format | Genaues id/version/digest-Artefakt verfügbar, inputSchema und format unterstützt, Ressourcen geprüft. | ProfileAdmission.Rejected(CapabilityFailure) bzw. HostStart/Restore.AdmissionFailed: ModelUnavailable, InputSchemaMismatch, ModelFormatUnsupported oder ResourcesUnverified je isolierter Ursache. Kein ValidationCode/RequestRefusal für eine bloße Modellzulassungslücke erfinden. |
+
+Die Versionsmatrix ändert keine äußere Query-/Submit-/Receipt-/Pause-/Deadline-Reihenfolge.
+VersionSet, RuleRef/Profilrevision, Modellversion, StateVersion und Runtime-/Stream-Epochen sind unterschiedliche
+Bezüge. Ein Spielzug erhöht die Regelzustandsnummer, nicht die ContractVersion; Restore vergibt Epochen,
+verhandelt aber keine neue Content-/Rulesversion. Semantische oder private Schemaänderungen benötigen eine
+ausgewiesene Versions-/Kompatibilitätsentscheidung statt eines automatischen Casts.
+
+Deserialize prüft seine tatsächlichen Image-/Startparameter; die äußere RngStart-/Record-/Save-Kohärenz
+prüfen Host/Replay an den dort vorhandenen Eingängen. Kein neuer RngStart-Parameter für Deserialize.
+Alle angenommenen Produkte müssen diese Pflichten erfüllen. **Aktueller Nachweisstand bleibt:**
+kein produktiver Rules-/Content-/Replay-/Hostadapter für die Kandidatentupel nachgewiesen. Die Matrix ist
+keine ausführbare Zulassungsliste und verlangt keinen solchen Adapter als Voraussetzung, um seine
+öffentlichen Verträge persönlich freizugeben. Tatsächliche Nutzung startet erst im gesonderten Implementierungsauftrag.
 
 ### Fachliche Fehlerpriorität (C1-CODE)
 
@@ -1583,6 +1704,24 @@ Reparaturzustände durch zulässige Vorgeschichten herleiten. Keine neue Startsc
 | CT-111 | Passender serieller Schnitt für dieselben konkreten Validate*/Apply-Eingänge; frischer korrekter Submit. Dazu jeweils StaleRuntime/StaleQuery, Pause, alter exakter Rejected-Retry und abgelaufene Deadline gemäß CT-71/85/86 | Fachlicher Primärcode/Rejection gleich; Rules.Validate*→Illegal, Session.Validate*→Success mit Illegal-Payload, Apply→Rejected, frischer Submit→gespeicherter Rejected-Receipt mit genau einem Seq-Verbrauch. Query ohne Seq/Receipt. Äußere Stufen gehen vor: Query Stamp→Version→Pause; Submit Receipt/Conflict und Pause/Stale wie C1-RUNTIME, Deadline kann erst Zustand ändern. Historischer Retry bleibt ursprünglicher Receipt ohne Neuauswahl. |
 | CT-112 | Autorisierte Areas eigener lebender Einheit und LegalActions mit/ohne Einheitenfilter; keine passende Grundaktion; Karten-/Definition-/Dictionaryaufzählung ändern, Abbruch/Repeat der reinen Vorprüfung | Areas behält FR-03 einschließlich NoMove-Leermenge, keine Rechte durch Vorschau. LegalActions bei Finished/anderem aktiven Sitz→MatchEnded/InactiveSeat, ungültiger Filter→ActorUnavailable; einzelne illegale Kandidaten nicht als Gesamtfehler, leere legale Angebotsmenge Erfolg. Gleicher Eingang→gleiche Auswahl/Details, keine Nebenwirkungen durch Wiederholung/Abbruch; keine andere RNG-/Material-/Rechte-/Version durch Prüfung. Kein behaupteter realer Abbruchlatenznachweis. |
 
+**C1-VERSION-Fixturekonvention:** CT-113…120 sind technische Vorgaben für die spätere Testimplementierung.
+Jeweils genau die genannte Versions-/Kohärenzverletzung bei ansonsten gültigen Daten und erlaubtem Kontext;
+ein expliziter technischer Prüfkatalog mit unterstützten Testkennungen ersetzt keinen produktiven Enginebeleg.
+Echte Engine-/Modellartefakte werden in positiven Zulassungsfällen nicht durch bloße Kennungsstrings vorgetäuscht.
+Mutierte Versions-/Headerwerte mit den sonst nötigen Kopien/Digests konsistent aufbauen; zusätzliche echte
+Validierungsfehler begründen keine hier erfundene globale Diagnosepriorität.
+
+| ID | Fall | Erwartete technische Abnahme |
+|---|---|---|
+| CT-113 | Autorisierter Join mit passender vs anderer wohlgeformter contractVersion; danach gebundener Submit/Query und unbekannter Tag | Unpassender Join→RequestRefused.UnsupportedContractVersion ohne Writerrecht/Seq; erfolgreicher Join echoiert exakt. Folgerequests benutzen Bindung, kein erfundenes contractVersion-Feld im Envelope. Unbekannter Tag bleibt UnsupportedVariant, Framefehler InvalidFrame. |
+| CT-114 | Je Mutation ein eigenes Fixture gemäß C1-VERSION-Fixturekonvention oberhalb: ContentRequest.expectedSchema sowie StartSnapshot.versions.contract/content/replay einzeln unbekannt; separater gültiger Datengegenfall mit deklarierter, aber lokal nicht ausführbarer Engine | ContentResult.Invalid/StartResult.StartRejected/ReplayResult.Rejected mit UnsupportedSchemaVersion am jeweiligen Feld, keine Codeerfindung UnsupportedContractVersion unter ValidationCode. Bekannte datenvalide Form darf Loaded ergeben, aber kein Hoststart ohne tatsächliche Engine. ContentResult.Unavailable nur bei nicht lesbarer Quelle. |
+| CT-115 | versions.rules unbekannt; bekannte RuleRef.id mit unpassender version; unbekannte Regel-ID; unzulässige Profilrevision | UnsupportedRulesVersion, UnsupportedRulesVersion, UnknownDefinition bzw. UnsupportedProfile mit konkretem Pfad. Keine Teilpartie oder ProfileActionUnsupported für diese ganze Start-/Profilbindung. Neue zulässige Missionsdaten unter gleicher Regel-/Datenform ändern nur Startdigest; kein automatischer Schema-/Regelbump. |
+| CT-116 | versions.engine unbekannt, deklarierte bekannte Engine ohne ausführbares Artefakt, tatsächlicher Adapter mit anderer unterstützter Identität; eigener expliziter Fake-Enginegegenfall | Fehlende exakte Engineunterstützung→UnsupportedEngineVersion in StartResult.StartRejected/ReplayResult.Rejected/HostStartResult.Invalid/HostRestoreResult.Invalid; keine andere Engine oder vorgetäuschte Produktversion verwenden. Fake nur im ausgewiesenen Testkontext unter eigener Enginekennung mit eigenem Privatschema; keine identischen Bytes zwischen Engines zugesagt. |
+| CT-117 | RngStart.algorithm/initialization/dieMapping einzeln unbekannt; streamId=2^63; RngState.algorithm/Inkrement widersprüchlich; ValidateStart ohne RngStart | Verfahrensfehler UnsupportedRulesVersion, Bereichs-/Fortsetzungswiderspruch InvalidValue. ValidateStart prüft keinen fehlenden RNG-Parameter; CreateMatch/Replay/Host die tatsächlich vorhandenen Daten. Keine Rohziehung/Teilinitialisierung bei Ablehnung und kein Abschneiden hoher Streambits. |
+| CT-118 | Je Mutation ein eigenes Fixture gemäß C1-VERSION-Fixturekonvention oberhalb: Record/Start-Versionkopien, äußerer Image-/innerer Headerstand einzeln widersprüchlich; unbekanntes goblin.rules-state-Format, Hash falsch, bekanntes privates Schema verletzt | Bekannte widersprüchliche Werte InvalidValue; Format UnsupportedSchemaVersion; Hash DigestMismatch; verletztes bekanntes Privatschema InvalidValue. Für isolierte Versionswidersprüche explizit bekannte technische Testkennungen verwenden. Deserialize.Created erst nach ganzer Prüfung mit initialEvents leer; Restore.Invalid statt Failed/Refused, keine Teilveröffentlichung. |
+| CT-119 | Version-/Unterstützungsfehler vor Replaylauf vs gültiger reproduzierter Lauf mit falschem Checkpoint; Modellartefakt/InputSchema/Format/Ressourcen einzeln unpassend | ReplayResult.Rejected bei ersterem, Mismatch nur für tatsächlich berechneten Hashunterschied; bestehende initialEvents-vor-Checkpoint0-Priorität erhalten. Modellzulassung getrennt: ModelUnavailable/InputSchemaMismatch/ModelFormatUnsupported/ResourcesUnverified in ProfileAdmission.Rejected oder HostStart/Restore.AdmissionFailed, keine neue Validation-/Protokollvariante. Fehlendes KI-Modell sperrt den Hostrestore mit dieser KI, nicht die Verifikation des ansonsten gültigen gespeicherten Befehlsrecords. |
+| CT-120 | Kandidatenkennung in anderer Großschreibung oder mit vermeintlich äquivalentem Minor-/Patchsuffix; erlaubter Regelschritt und Restore bei unverändertem VersionSet | Keine Alias-/Semververhandlung: unpassende Kennung definiert ablehnen. Regelschritt ändert StateVersion, Restore Runtime-/Sitzstream-Epoche, nicht ContractVersion/Regel-/Contentversion. Gleiche ContractVersion allein genügt weder für fremde private Statebytes noch für fehlende Engine-/Modellzulassung. |
+
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
@@ -1664,6 +1803,81 @@ Drei redaktionelle P3 sind nachgeführt: CT-64-Zählung 94, DOC-SYNC-Mergestatus
 Das Redaktionsdelta ist keine neue Rang-/Schema-/Fachwahl. Die spätere benannte Baseline-Abnahme steht aus;
 keine aktuelle Implementierungsreihenfolge oder neue persönlich bestätigte Fachregel behaupten.
 Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt werden dadurch nicht geschlossen.
+
+### Abnahmevorlage und verbleibende Gates (C1-BASE)
+
+**Vorlage zur Prüfung, keine erteilte Abnahme.** Das Abnahmeblatt wird als datierter GitHub-Kommentar in
+[Issue #56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am konkreten veröffentlichten Head
+ausgefüllt. Ein Git-Commit kann seinen eigenen endgültigen SHA nicht in derselben Datei enthalten;
+deshalb steht die exakte SHA-Bindung im verlinkten externen Blatt und wird nicht durch „latest/main“ ersetzt.
+
+| Feld des Abnahmeblatts | Vorbelegter Umfang / noch nötiger Eintrag |
+|---|---|
+| Objekt | docs/contracts.md und docs/contract-baseline.md samt explizit verlinkten Soll-/Entscheidungsquellen; IF-01…08/IF-11, keine allgemeine KI-/Trainingsplattform. |
+| Nachvollziehbare Ausgangsbasis | Aktuell integrierte Quelle main762c69ef218dfeadcafc5293801a90f2a6b5899a enthält PR51/53/55 einschließlich SPEC-/Registerstand. Vertragsquelle54f5804 und DOC-SYNC-Commit6ed0126 bleiben historische Belege; der neue PR57-Kandidatenhead wird im externen Blatt exakt gebunden. |
+| Konkreter Reviewkandidat | Vollständige 40-stellige Commit-SHA und PR-Link des neuen Kandidaten im Issue56-Blatt nach Push; nur diese SHA gilt, keine automatische Fortschreibung nach weiteren Pushes. |
+| Endgültiger Abnahmestand | Vollständige geprüfte SHA mit zusammengeführten benannten Vertrags-/SPEC-Deltas; bei abweichendem Integrationscommit erneut Gleichheit bzw. notwendiges Delta belegen. Vorher kein „alles integriert“ behaupten. |
+| Vertragskennung | goblin.contracts.v1 als Kandidat; die übrigen vorgeschlagenen Kennungen/Annahmebedingungen ausschließlich nach C1-VERSION. Keine heute ausführbare Produktengine behauptet. |
+| Regel-/Profilumfang | Alle 26 Typen und gewählten DP-/REST-/FR-/S-Beschlüsse aus §9; offene Profilfamilie goblin.open-complete.v1/r1. Zulässige Missions-/Uhreinstellungen bleiben im vollständigen Snapshot, Preise erste Spieltestwerte. |
+| Erhaltene Teilreviews | REV-A/Geometrie, REV-B, REV-C/Start/U13, C1-CODE mit ihren unten verlinkten konkreten Heads und Grenzen; keine neue Vollprüfung historischer Ist-Belege behaupten. |
+| Noch nötiges unabhängiges Review | C1-VERSION/C1-BASE auf e8793af ohne P1/P2 geprüft; 14 Informationswurzeln zusätzlich auf Erreichbarkeit geprüft. G-02 bleibt für den logischen Operations-/Kontextabschluss offen, konkreter lesender Auftrag #58. Gelesene Pfade und echte Reste ausdrücklich benennen. |
+| Ausgeführte Prüfungen | Tatsächliche statische Prüfungen/CI am neuen Head im Issue/PR; CT-/FT-Spezifikation und fünf Architekturtests sind keine ausgeführten Produkt-Vertragstests. |
+| Vorbehalte | Private Engine-Schemata/Implementierung, Serializer-/Spiel-/Replay-/Host-/WASM-/Modell-/Ressourcen-/Wechseltests und Balance nicht nachgewiesen; keine versteckte Funktions-/Betriebszusage. |
+| Persönliche Freigabe | Noch nicht erteilt. Auftraggeber, Datum, exakt benannte SHA, ContractVersion und Umfang der Vertragsbaseline sowie bestätigte Vorbehalte müssen ausdrücklich festgehalten werden. |
+| Anschließende Arbeit | Nur separat freigegebene Implementierungspakete; kein pauschaler Code-/Mergeauftrag durch Abnahme dieser Dokumentation. |
+
+**Vor einer öffentlichen Baselinefreigabe tatsächlich zu schließen:**
+
+| Gate | Erforderlicher Abschluss |
+|---|---|
+| G-01 Versions-/Fehlerbindung | Kandidatenkennungen und genaue D/E/N-Grenzen unabhängig geprüft; keine ungeklärte öffentliche Ergebnis-/Versionsform als fertige API ausgeben. |
+| G-02 Öffentlicher Endzusammenhang | Abgeschlossenes unabhängiges Review des kombinierten Typ-/Feld-/Operationsgraphen und der Informationswurzeln. Syntaktische Referenzauflösung/Zählungen ergänzen, ersetzen es nicht. Lokale Ergebnisalternativen wie AreaResult oder Rejection dürfen bei C#-Bindung keine ungeprüften neuen Payloads erzeugen. |
+| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt belegter Integration. PR51/53/55 sind auf main762c69e enthalten; der Arbeitsbranch vereinigt diese Quelle mit dem noch offenen PR57-Nachtrag. Exakte Kandidaten-SHA extern binden und bei späterem Integrationscommit Gleichheit/Delta belegen, PR57 nicht vorzeitig als auf main enthalten ausgeben. |
+| G-04 Persönlicher Baselinebeschluss | Ausgefülltes obiges Blatt am konkreten Stand, Auftraggeberentscheidung mit Umfang/Vorbehalten. Weder Review, Merge, CI noch Kandidatenkennung erteilt diesen Beschluss allein. |
+
+**Belegter Reviewstand:** [Claude1 auf e8793af](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624741847)
+bestätigt Versionsbindungen/Resultformen und Abnahmegrenzen ohne P1/P2; zwei redaktionelle P3 sind nachgeführt.
+[Claude2](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624776432) ergänzt die
+statische Erreichbarkeit von 14 Informationswurzeln und Links/Anker. G-01 ist im benannten Dokumentenumfang
+geprüft, kein Produktnachweis. **G-02 ist nur teilweise belegt**; der noch nötige logische Abschluss der
+Operationsketten ist als [enger lesender Auftrag #58](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58)
+konkretisiert. Keine weitere bloße Typanzahl als Abschluss oder bereits erteilte Baselinefreigabe behandeln.
+
+**Nach Vertragsfreigabe, vor tatsächlicher Engine-/Produktzulassung:** Die jeweilige akzeptierte Engine liefert
+ihr geschlossenes privates data-Schema einschließlich sämtlicher regelwirksamer Zustände/Arrayordnungen,
+RNG-/Rechte-/Once-/Wellen-/Readinessdaten und Prüfung vor Deserialize.Created. Das bleibt Pflicht, kein optionaler
+Rest. Es muss dafür keine zweite interne Zustandsrepräsentation im gemeinsamen Vertrag eingeführt werden.
+Ein TEST-1-Fake bekommt einen eigenen klar begrenzten Testkontext; seine privaten Bytes beweisen keine
+Produktkonformität. Echte CT/FT, Serializer/Replay/Restore, Browser/WASM/Ressourcen, Abbruch und Maschinenwechsel
+gehören in die dafür freigegebenen nachfolgenden Pakete. Keine zirkuläre Forderung nach einer schon fertigen
+Produktimplementierung vor Freigabe ihrer öffentlichen Vertragsbeschreibung.
+
+**Gezielter abschließender Reviewumfang:** Session-Eingänge JoinRequest/CommandEnvelope/QueryEnvelope/Cursor,
+Ausgänge JoinResult/SubmitResult/QueryResult/StreamItem und ihre PlayerView-/PlayerEvent-/Snapshot-/Updatepfade;
+Agenten-/Simulationsgrenzen DecisionContext, AgentPlan, ThinkSlice/ThinkStatus und SimulationRequest.
+MatchState, RngStart/RngState, HostStateImage, RuntimeSave, MatchRecord und rohe GameEvent-Daten sind keine erlaubten Session- oder
+Agentenpayloads. Erlaubter eigener SearchSeed ist keine echte Partiezufallsfolge; viewHash kein StateHash.
+Deklarierte lokale opake Simulator-/Thinkhandles sind getrennt von serialisierten Payloads zu prüfen.
+Vorhandene Teilreviews gelten weiter; nur neue Versionsbindung, endgültige Querverbindungen und echte
+Abweichungen nachprüfen, keine komplette PCG-/Geometrie-/historische SPEC-Neurunde.
+
+#### Vorbereitete erste Implementierungspakete
+
+Diese Pakete sind **Entwürfe für spätere konkrete Issues, nicht beauftragt**. Im Repo gibt es bisher das
+Contracts-Projektgerüst, aber keine fachlichen C#-Typen. TEST-1/RULES-1 dürfen daher nicht gegen zwei eigene
+Typkopien oder einen nur behaupteten Fake beginnen.
+
+| Paket / Bearbeiter | Konkrete spätere Schreibgrenze | Voraussetzung und enges Ergebnis |
+|---|---|---|
+| TYPES-0, Codex; Claude reviewt | src/Goblin.Contracts/**, tests/Goblin.Contracts.Tests/** einschließlich eigener Lockdatei, Goblin.slnx; vorhandene zentrale Paketstände beibehalten, zusätzliche Paket-/Rootänderung nur gesondert | Persönlich freigegebene Baseline. Typisierte Daten/geschlossene Varianten/Operationssignaturen und die gemeinsame notwendige Serialisierungsbindung aus genau diesem Katalog. CT-17/18/19/38/64: große Zahlen, unbekannte Varianten, Unveränderlichkeit, geschlossene Referenzen/Ordnungen. Keine Ruleslogik. Nötige öffentliche C#-Hilfs-/Resulttypen vor Übernahme in die gemeinsame Bindung reviewen; keine neue Wireform nebenbei. |
+| TEST-1, Claude; Codex reviewt | src/Goblin.Testing/**, tests/Goblin.Testing.Tests/** | Dieselbe freigegebene SHA/ContractVersion und integriertes TYPES-0. ScriptedRules/ScriptedAgent/FakeClock/InMemorySession soweit konkret beauftragt, keine zweite Regellogik. Zuerst CT-02/07…10/14/19/33/59 als wenige geskriptete Vertragsgrenzen; keine komplette Runtime-/Server-/KI-Implementierung oder Spielkonformität daraus ableiten. |
+| RULES-1, Codex; Claude reviewt | src/Goblin.Rules/**, tests/Goblin.Rules.Tests/** | Dieselbe Baseline/TYPES-0. Erste abgegrenzte interne Rules-Komponenten und echte Tests, zunächst C1-RNG/CT-31/34/66; weitere gewählte Wirkungsfälle in ausdrücklich benannten Tranchen. Keine registrierte voll unterstützte Produktengine, solange der zugelassene Umfang/Privatschema-/Konformitätsnachweis fehlt. Keine ProfileActionUnsupported-Antwort nur wegen noch nicht implementierter gewählter Features. |
+
+TEST-1 und RULES-1 können **nach** TYPES-0 in disjunkten Dateien parallel arbeiten. Gemeinsame Contracts sowie
+Solution-/Paket-/Integrationsdateien integriert Codex nur im ausdrücklich benannten Auftrag; kein paralleles
+Schreiben in Rootdateien. Ein späterer Testadapter für echte Rules wird konkret zugewiesen, nicht von beiden
+Paketen gleichzeitig angelegt. Umfang/Schreibpfade/Folgen und konkrete Nutzerfreigabe sind pro Implementierungsissue
+vor Beginn festzuhalten; dieses Dokument erteilt sie nicht.
 
 ### Arbeitsteilung und Freigabegrenze
 
