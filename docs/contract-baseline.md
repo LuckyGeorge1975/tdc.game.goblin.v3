@@ -15,9 +15,10 @@ C1-REV-B im geprüften Dokumentenbereich; keine technische Gesamtabnahme. C1-DRA
 Startgrenzen S-01/S-02 und den unabhängig zu prüfenden Start-/Ereignis-/Checkpointkandidaten C1-START.
 Die bestätigten FR-01…03 bleiben integriert; kein produktiver Freeze oder Implementierungsauftrag.
 Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §9 übernommen.
-Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48
-übernommen; decisions.md und SPEC liegen außerhalb dieses Schreibbereichs, ihre Synchronisation ist in #47
-beantragt. Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
+Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
+S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
+Synchronisation in DOC-SYNC #52/PR53 ist aufd3130f9 von Codex geprüft, Integration ausstehend (siehe §8).
+Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 
 Quellenstand: [SPEC-A #5](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
 [SPEC-B #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9) mit Korrektur #16,
@@ -594,7 +595,9 @@ persönlich bestätigte neue Indexwahl des Auftraggebers. Die gebundene Rulesver
    die eingefrorene Explosion nicht. Ein bereits ausgelöster Notausstieg erzeugt keine neue direkte Opfergruppe.
 
 CT-99 unterscheidet diese Folge ausdrücklich von (r,q): Mittelpunkt zuerst, Nachbarindex0 vor Index4, am Feld
-von Index4 zwei eigenständige Notaussteiger in UnitId-Ordnung. Eine konkrete C1-RNG-Startkonfiguration steht im CT;
+von Index4 zwei eigenständige Notaussteiger in UnitId-Ordnung. CT-100 ergänzt einen U12 mit zwei Mitfahrern
+als eine gemeinsame Gruppe zwischen zwei Einzelgruppen; die folgende Einzelgruppe behält ihren nächsten W6.
+Konkrete C1-RNG-Startkonfigurationen stehen in den CT;
 kein zusätzlicher echter RNG-Zugriff für Client/Agent. Allgemeine Kartensortierung, Nachbar-/Dictionary-
 Aufzählung oder zufällige Sammlungsreihenfolge darf die Wurfzuordnung nicht ändern.
 
@@ -1430,6 +1433,8 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 
 | CT-99 | U13 auf eigenem Stadtzentrum; Nachbar0 U05 auf Stadt, Nachbar4 zulässige Notausstiegsmehrbelegung U04 S1/S2 mit IDs inf-a/inf-b auf Stadt; alle vier Gruppen benötigen W6, übrige Nachbarn leer | Mit C1-RNG-Seed1453/Stream54 (nach Initialisierung keine vorherige Spielziehung) logische W6-Folge1,2,3,4: Zentrum→1, Index0→2, Index4/inf-a→3, Index4/inf-b→4. Keine (r,q)-Umsortierung (würde Index4 vor0 setzen), keine zusätzlichen Würfe für Leerfelder, kein neuer direkter Treffer auf Folge-Notaussteiger. Einheiten-/Kartenlisten variieren, Zuordnung bleibt. |
 
+| CT-100 | U13 auf eigenem Stadtzentrum; Nachbar0 und Nachbar4 je U05 auf Stadt, Nachbar2 U12 auf Stadt mit zwei geladenen U04 S1/S2 (Kapazität1+2=3); übrige Nachbarn leer. Alle vier Gruppen benötigen W6; Ladungs-IDs stehen ordinal vor den Träger-/Einzelgruppen-IDs. | C1-RNG-Seed1453/Stream54 ohne vorherige Spielziehung: Zentrum→1, Index0→2, Index2/U12 samt beiden Mitfahrern gemeinsam→3, Index4→4. Genau vier logische W6/Rohziehungen (hier keine Rejection); direkte U12- und beide Ladungsauswertungen verwenden denselben dritten W6, trotz unterschiedlicher effektiver D (Stadt: U12 D4, U04 S1 D2/S2 D4). Ladung weder zusätzlich sortieren noch würfeln; Folgeziehungen dürfen sich nicht verschieben. Vollständige direkte Auswertung vor etwaigen Transportfolgen, keine Folgeziehung/zweite Explosion. Karten-/Einheiten-/Ladungslisten variieren, Zuordnung bleibt; keine illegalen Start-Mehrbelegungen. |
+
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
 Dies sind **erwartete Prüffälle**, keine ausgeführten Regeltests. Gewählte Fälle aus §9 sind Sollvorlagen;
@@ -1557,8 +1562,14 @@ oder Vollprüfung historischer Ist-Belege. [Die danach eingetroffene unabhängig
 vergleicht ebenfalls die gewählten/bestätigten Soll-Zeilen von mov/ter/unt/wpn/los: der Soll-Abgleich ist damit
 im benannten Umfang vollständig, keine Vollprüfung historischer Ist-Belege. Sein replayrelevanter P2 zur
 U13-Nachbarfolge wird in C1-U13/CT-99 technisch konkretisiert, GEV ohne Hauptbewegung in FT-02 ausdrücklich
-gespiegelt. SPEC-/Register-Synchronisation (auch R-WPN-006-Formulierung) beantragt, unabhängige Delta-Prüfung
-dieser Nachträge und konkrete technische Restpunkte bleiben offen.
+gespiegelt. [Claude auf21d2a1f](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7620921154)
+bestätigt den Nachtrag ohne P1/P2 und schließt die bisherigen Befunde; CT-99-Würfelvektor unabhängig nachgerechnet.
+Sein neuer nicht blockierender P3 zur gemeinsamen Träger-/Ladungsgruppe ist als CT-100 ergänzt; nur dieses
+kleine Delta bleibt nachzuprüfen, keine erneute Gesamtrunde zu bereits geprüften Algorithmen.
+[DOC-SYNC #52](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/52) ist vom Auftraggeber freigegeben;
+Claudes Vier-Dateien-Stand in PR53 aufd3130f9 ist [von Codex ohne P1/P2 geprüft](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/53#issuecomment-7621215623),
+Integration ausstehend. Historische Ist-Belege unverändert, Fachbeschlüsse und technische Kandidaten getrennt.
+Technische Restpunkte bleiben offen.
 Keine gemeinsame Dateibearbeitung; Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
