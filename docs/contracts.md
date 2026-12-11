@@ -208,6 +208,8 @@ keine fachlichen Rejected-Ergebnisse.
     Stand. Erst bei beiden passenden Bindungen folgt bei Aktionsqueries `MatchPaused` vor fachlichen Codes
     wie MatchEnded/InactiveSeat/WrongPhase. Areas bleibt rein geometrisch. Diese lesende Priorität unterscheidet
     sich bewusst von Submit (Pause vor Stale mit möglichem Seq-Verbrauch); keine Query verbraucht eine Seq.
+    Die Primärcode-Reihenfolge mehrerer fachlicher Gründe innerhalb der Rules-Prüfung bleibt als technischer
+    Punkt in C1-OPEN-08 ausdrücklich vor dem Freeze festzulegen, kein ungewählter Einzelcode in Mehrfehler-Fixtures.
     Die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
   - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
     die der Sitz sehen darf; Ablehnungsdetails werden wie `Rejection` auf Informationslecks geprüft.
@@ -942,7 +944,9 @@ WriterBinding gehört nicht zum kanonischen Idempotenzrequest. ReceiptLogEntry e
 Ergebnis; Digest allein reicht nicht. Beitrags-/Pfadreihenfolge gehört zum Requestvergleich.
 SeatReceiptLog.receipts hat auch über verschiedene Ursprungsepochen hinweg höchstens einen Eintrag je ClientSeq
 innerhalb der gespeicherten Historie. Restore führt nur diese Historie fort, kein Zusammenführen mit einem
-verlorenen späteren Zweig oder anderen Restores; eine solche Seq-Dopplung ist InvalidValue.
+verlorenen späteren Zweig oder anderen Restores. Solche Seq-Dopplung ergibt bei Restore ausdrücklich
+HostRestoreResult.Invalid mit ValidationIssue.code=InvalidValue und Feldpfad zum zweiten kollidierenden
+request.clientSeq, keine Refused-/Failed-Variante und keinen Teilhost (C1-RUNTIME).
 Originalreceipt nach aktueller Writerprüfung, vor Pause/Stale; nur erstmaliges Accepted/Rejected/Stale verbraucht eine Seq.
 Conflict/OutOfOrder/RequestRefused/MatchUnavailable nicht. Technischer Abbruch keine neue Rejection-Variante.
 Projector erhält MatchId vom Host; Rules erzeugt keine UUID. ProjectedStep ohne Cursor, Runtime bindet ihn atomar.
@@ -995,9 +999,13 @@ Replay der gespeicherten Befehle braucht das KI-Modell dagegen nicht als verstec
 Save erfasst nur abgeschlossene Regelschritte und am kooperativen Think-Schnitt Suchdauer/Rest; allein Capture
 verwirft weder laufenden ThinkHandle/Suchfortschritt noch BestSoFar. Danach denselben Handle fortsetzen, ohne
 Spieluhrpause oder neue Allowance. Eine am Schnitt fällige Deadline zuerst samt normalen Folgen abarbeiten;
-dadurch tatsächlich überholte Suche darf regulär enden. Keine Suche serialisieren. Restore startet pausiert
-und plant nach Hostfreigabe aus demselben gespeicherten Rest neu; einfache Pause kann dagegen ein unverändertes
-BestSoFar nach vollständiger Prüfung als neue, auf die aktuelle Revision gebundene Plankopie erhalten (C1-HOST).
+dadurch tatsächlich überholte Suche darf regulär enden. Timeoutcommit und geordnete Update-Veröffentlichung
+liegen vor dem Save-Schnitt; physische Clientzustellung darf später erfolgen. Failed/Cancelled des Captures
+nach diesem Systemcommit rollt weder Zustand noch Updates zurück (C1-HOST). Keine Suche serialisieren.
+Restore startet pausiert und plant nach Hostfreigabe aus demselben gespeicherten Rest neu; einfache Pause kann dagegen ein unverändertes
+BestSoFar nach vollständiger Prüfung als neue, auf die aktuelle Revision gebundene Plankopie erhalten.
+Kopier-/Prüfzeit dafür zählt als tatsächlich gemessene aktive Rechenzeit gegen denselben KI-Phasenrest,
+keine neue Allowance, kein Pauschalabzug; normale Aktivierungsuhr bleibt wirksam (C1-HOST).
 Inkonsistente Versionen/Bezüge/Reststände vor Veröffentlichung ablehnen, keine halb benutzbare Partie.
 Restore pausiert, neue monotone Bezugszeit erst bei Hostfreigabe. Alte Writer/Streams können nicht weitercommitten;
 neue Epoch/Snapshot möglich, alte Receipts bleiben exakt abrufbar. Sichere Persistenz-/Authentifizierungs-I/O folgt separat.

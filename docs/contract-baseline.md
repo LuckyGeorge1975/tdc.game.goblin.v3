@@ -601,7 +601,10 @@ innerhalb dieser gespeicherten Historie; Sorted(request.clientSeq) ist zugleich 
 Ursprungsepochen dürfen wechseln, NextClientSeq wird beim Epochenwechsel nicht neu initialisiert. Doppelte Seq
 auch bei verschiedenen request.runtimeEpoch sind InvalidValue. Restore übernimmt nur den gespeicherten Zweig,
 kein Zusammenführen mit einem späteren verlorenen Verlauf oder parallelen Restores. Eine Restorefolge erfindet
-keine Receipts für verlorene spätere Commits.
+keine Receipts für verlorene spätere Commits. Ein Save mit solchen Seq-Dopplungen scheitert vor Veröffentlichung mit
+**HostRestoreResult.Invalid(issues)**; mindestens ein ValidationIssue.code=InvalidValue, nicht Refused/Failed.
+Der Issuepfad zeigt über receiptLogs/[Sitzlogindex]/receipts/[Index des zweiten gleichen Schlüssels]/request/clientSeq
+auf die in Eingangsreihenfolge zweite doppelte Seq (Field-/Index-PathParts). Kein Teilhost und kein Umnummerieren.
 
 **Vorgeschlagene feste Submit-Prüfstufen am seriellen Annahmepunkt:**
 
@@ -683,7 +686,8 @@ StreamItem.ResyncRequired-Variante entfällt.
 Stampbindung: bei Abweichung StaleRuntime, danach StateVersion/StaleQuery. Erst bei passenden Bindungen folgt
 Areas bzw. aktuelle Legalität. Aktionsqueries bei Pause liefern RequestRefused.MatchPaused **vor** fachlichen
 Codes wie MatchEnded/InactiveSeat/WrongPhase. Areas bleibt auch bei Pause/Finished geometrisch zulässig;
-innerhalb mehrerer fachlicher Gründe bleibt die Codepriorität offen. Diese lesende Reihenfolge ist bewusst
+innerhalb mehrerer fachlicher Gründe bleibt die Codepriorität als technischer Rest in C1-OPEN-08 offen.
+Dieser Rest ändert nicht die bereits feste äußere Prüfstufen-/Seq-Priorität. Diese lesende Reihenfolge ist bewusst
 anders als Submit: dort Pause vor versionsabhängiger Stale-Annahme mit Seq-Verbrauch. Query verbraucht in
 allen Fällen keine Seq. Success trägt beide Bezugsstände. ReadOnly darf autorisierte eigene Areas und auch aktuelle Aktionsabfragen
 lesen; Handeln erhält es dadurch nicht. Aktive Seite/Phase/Pause bleiben zusätzliche Aktionsvoraussetzungen.
@@ -741,6 +745,17 @@ Am seriellen Speicherschnitt gilt bei Running/PerActivation und unpausiertem Hos
 TimeExpired mit aktuellem TurnToken und allen normalen Folgen committen, **dann** das neue konsistente Abbild
 erfassen, auch wenn der Timerdispatch noch aussteht. Ein dadurch fachlich überholter Suchhandle darf regulär
 enden. Bei NoClock/pausiertem Host kein solcher Timeout, bei Finished kein neuer Aktivierungstoken.
+**Capture ist damit nicht ausnahmslos lesend:** Der fällige Timeout ist ein normaler eigenständiger Systemcommit,
+kein bloßer Bestandteil eines noch abbrechbaren Speichertransaktionsversuchs. Zustand, Record und sitzgefilterte
+Updates werden an demselben seriellen Commitpunkt veröffentlicht bzw. in die geordneten Abonnementpuffer
+aufgenommen; erst danach entsteht das unveränderliche Save-Abbild an seinem konsistenten Schnitt. Captured
+folgt nach diesem Schnitt. Physische Zustellung/Bestätigung beim Client darf asynchron später erfolgen und ist
+keine Voraussetzung der Save-Rückgabe; Pufferüberlauf behält das terminale Resync-Verhalten.
+Scheitert oder endet Capture nach diesem Commit mit Failed/Cancelled, bleiben Timeout, neue Zustandsversion
+und veröffentlichte Updates gültig; kein Rollback, kein erfundenes Captured und keine Wiederholung desselben
+Timeouts. Auch ein späterer Speicher-I/O-Fehler rollt den Commit nicht zurück; ein bereits erfasstes Abbild
+bleibt gültig. Ein späterer Regelschritt gehört nicht rückwirkend zum gewählten Abbild. Ungültige bzw.
+unautorisierte Hostkontexte lösen durch Capture keinen solchen Systemcommit aus.
 Capture stoppt die Spieluhr nicht. Copy-/I/O-Zeit ist keine zusätzliche Aktivierungszeit; auf dem Livehost läuft
 die Uhr weiter. Suchzeit nur nach tatsächlicher aktiver Planung verbrauchen, keine Allowance auffüllen.
 Nur ausdrückliche Pause hält Uhr/Suche an; bis zu ihrem Wirksamwerden zählt Zeit. Kein halber Angriff oder
@@ -763,9 +778,11 @@ derselben Runtimeepoche, StateVersion, Sichthash, Sitz-/Phasen-/Aktivierungs- un
 verwenden. Erst nach dieser Herkunfts-/Kontextprüfung darf die Runtime eine **neue unveränderliche Plankopie**
 mit aktuellem sourceRuntime erstellen. Jeden Befehl unmittelbar vor seinem Submit wie üblich gegen den dann
 aktuellen Zustand prüfen; keine Vorabzusage der Gültigkeit einer ganzen Folge. Originalplan und bereits
-gebildete Requests/Receipts bleiben unverändert;
-alle Prüf-/Planungsarbeit nutzt denselben Phasenrest. Suchhandle-Fortsetzung über Pause ist keine portable
-Serialisierungszusage. Bei abweichendem Stand verwerfen und mit vorhandenem Rest neu planen. Restore mit neuer
+gebildete Requests/Receipts bleiben unverändert.
+Kopieren des Plans und Validieren verbraucht nur die tatsächlich gemessene aktive Rechenzeit aus demselben
+KI-Phasenrest: keine neue Allowance, kein Pauschalabzug und keine zusätzliche freie Planungszeit. Die normale
+Aktivierungsuhr läuft unpausiert ebenfalls weiter. Erschöpfter Rest wird nicht durch die Kopie aufgefüllt.
+Suchhandle-Fortsetzung über Pause ist keine portable Serialisierungszusage. Bei abweichendem Stand verwerfen und mit vorhandenem Rest neu planen. Restore mit neuer
 Runtimeepoche verwirft alte Kandidaten immer, auch bei gleicher numerischer Version und gleichem Sichthash.
 
 Create/Restore erzeugen eine neue RuntimeEpochId mit revision0, Pause/Freigabe je tatsächlichem Wechsel revision+1.
@@ -1279,10 +1296,10 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-83 | Create und Restore Version7/NextSeq8 mit altem Sitzcursor Position20; danach erstes neues Update | Frische RuntimeEpochId und je Sitz frische EpochId, Streamposition0. Alter Subscribe-Cursor ergibt Snapshot+Synchronized im neuen Stream, kein HistoryChanged; neues Update Position1 nicht als Duplikat verwerfen. Normaler Resume/Pause/Freigabe behält Stream-Epoche. |
 | CT-84 | Denselben älteren Save zweimal restaurieren, dazwischen neuer Commit im ersten Restorezweig | Beide Restores haben untereinander und zum Save verschiedene Runtime-/Sitzstream-Epochen. Jeder beginnt beim gespeicherten Version-/Seq-/Budgetstand; kein Mischen der Zweiglogs. Verlorener Request aus Save-Nachlauf oder erstem Restorezweig HistoryChanged, gespeicherter Originalreceipt exakt. |
 | CT-85 | Aktionsquery und frischer Submit mit falschem Stamp/Version bei Pause und zusätzlich Finished/InactiveSeat/WrongPhase; passend gebundene Areas | Query zuerst StaleRuntime, dann StaleQuery, dann MatchPaused vor fachlichen Codes; stets ohne Seq. Submit behält Stufen1…9 (u. a. Pause vor Stale). Passende Areas bei Pause/Finished möglich, keine Aktionsrechte. |
-| CT-86 | Capture unmittelbar vor, genau an und nach Deadline bei ausstehendem Timerdispatch; NoClock/pausiert/Finished als Gegenfälle | Vor Frist konsistenter aktueller Schnitt; ab Frist erst TimeExpired mit aktuellem Token und allen Folgen, dann Save des neuen Zustands/aktuellen Tokens oder Finished ohne Token. Keine zweite Wirkung durch verspäteten Timer, kein Timeout bei NoClock/pausiert/Finished. |
-| CT-87 | Wiederholtes Capture ohne Regelwechsel, einfache Pause/Freigabe mit BestSoFar, danach Restore/Version-/Sicht-/Aktivierungs-/Profiländerung | Capture allein behält denselben Live-Suchhandle und Fortschritt; Pause hält Suche an. Unveränderter Kandidat nach einfacher Pause nur validiert als neue Plankopie mit aktuellem Stamp; Original unverändert. Geänderter Kontext bzw. Restore immer verwerfen, keine neue Allowance. |
+| CT-86 | Capture unmittelbar vor/an/nach Deadline bei ausstehendem Timerdispatch; langsamer Abonnent, Capture-Failed/Cancelled nach Timeoutcommit; NoClock/pausiert/Finished | Vor Frist konsistenter Schnitt; ab Frist erst normaler TimeExpired-Commit einschließlich geordneter Update-Veröffentlichung, dann Save-Schnitt/Captured. Physische Zustellung darf später sein. Scheitert Capture nach Commit, bleiben Version/Record/Updates gültig, kein Captured/Rollback/zweiter Timeout. NoClock/pausiert/Finished ausgenommen. |
+| CT-87 | Wiederholtes Capture ohne Regelwechsel, einfache Pause/Freigabe mit BestSoFar; Kopier-/Validierungszeit4ms bei Phasenrest350ms; danach Kontextänderung/Restore | Capture allein behält Live-Suchhandle/Fortschritt; Pause hält Suche an. Kandidat nur kontextgeprüft als neue Plankopie mit aktuellem Stamp; Original unverändert. Tatsächlich gemessene4ms ergeben Rest346ms, keine neue Allowance/Pauschale; Aktivierungsuhr läuft unpausiert weiter. Geänderter Kontext bzw. Restore immer verwerfen. |
 | CT-88 | Live-Status/Clock mit kleinerer oder gleicher Revision, fremder Runtimeepoche, alter StateVersion/TurnToken/Abonnementgeneration; Status vor ViewUpdate | In gleicher Runtimeepoche niedrigere Revision verwerfen, bei gleicher Verbindungsreihenfolge und Token-/Versionsbindung. Zukunftsstatus bis ViewUpdate zurückhalten, alten Stand verwerfen. Kein Epochenwechsel durch Live-Item; nur autoritativer Synchronisationsschnitt. |
-| CT-89 | SeatReceiptLog mit Ursprungsepoche E0/Seq7 und E1/Seq8 versus zwei Einträgen Seq7 in verschiedenen Epochen; Restore des älteren Zweigs | Verschiedene Ursprungsepochen erlaubt, ClientSeq innerhalb gespeicherter Sitzhistorie eindeutig und sortiert. Doppelte Seq auch epochenübergreifend InvalidValue; NextSeq fortsetzen, keine Zusammenführung verlorener oder paralleler Zweige. |
+| CT-89 | SeatReceiptLog mit E0/Seq7 und E1/Seq8 versus zweimal Seq7 aus verschiedenen Epochen; Restore des älteren Zweigs | Verschiedene Ursprungsepochen erlaubt, Seq der gespeicherten Sitzhistorie eindeutig/sortiert. Dopplung: HostRestoreResult.Invalid(issues), ValidationIssue.code=InvalidValue, Field-/Indexpfad zur zweiten doppelten request.clientSeq, kein Teilhost/Refused/Failed. NextSeq fortsetzen, keine Zweigvermischung. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1357,6 +1374,14 @@ Hostaufwand. Vorhandene Infanterie-/Systemmodelle, Umwelt-Ganzverlust, Rammregel
    Aktionen trennen; Hostpause-Refusal und Receipt-Retry prüfen, keine Zusatz-KI-Suche. Verdecktes/Training nicht über Tags aktivieren.
 7. CT-/FT-Erwartungen gegen freigegebenes Soll, keine Implementierungs- oder Leistungszusage aus einer Dokumentenprüfung.
 
+**Offener technischer Punkt: fachliche Codepriorität.** Die äußere Reihenfolge von Query und Submit ist fest
+(C1-RUNTIME). Treffen innerhalb der anschließenden Rules-Vorprüfung mehrere fachliche Ablehnungsgründe zu,
+fehlt noch die konkrete Primärcode-Reihenfolge. Vor Baseline-Freeze anhand gemeinsamer Rules-/Query-Fixtures
+festlegen und belegen; keine heutige Implementierungsreihenfolge als Soll übernehmen. Bis dahin dürfen
+Mehrfehler-Prüffälle Wirkungslosigkeit und die festgelegte Seq-/Receiptbehandlung prüfen, aber keinen einzelnen
+noch ungewählten Primärcode voraussetzen. Ein eindeutiger Fehlergrund bleibt exakt prüfbar. Dies ist eine
+offene technische Vertragsfestlegung, keine erneute Freigabefrage für bereits beschlossene Fachregeln.
+
 ### Arbeitsteilung und Freigabegrenze
 
 Codex konsolidiert den beauftragten Vertragsentwurf; dieser Nachtrag ändert nur contracts.md und contract-baseline.md.
@@ -1375,8 +1400,13 @@ R1/S1/S2/S3 und verbundene P3 sind in C1-RUNTIME/HOST samt neuen Feldern/Operati
 bestätigt diese Befunde als inhaltlich geschlossen. Sein neuer P2-1 und die P3 sind hier durch ausdrückliche
 Stream-Epochenvergabe, Query-/Liveordnung, Hostbindung, Finished- und Capture-/BestSoFar-Grenzen samt CT-83…89
 nachgeführt. Die bewusst fehlende verteilte Host-Lease bleibt außerhalb; keine neue verteilte Autorität zugesagt.
-Dieses Delta erfordert erneut unabhängige Prüfung, keine Gesamtabnahme von C1-OPEN-08. PR #45 ist integriert.
-Fachliche Wirkungsketten-/Start-/Wellen-/Erholungs-/Ziel-/Limitgrenzen und Rules-private Schemas/Nachweise bleiben offen.
+[Claudes Delta-Prüfung auf aa1b146](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/46#issuecomment-7616772310)
+bestätigt P2-1 und P3-1…9 als geschlossen, ohne neue P1/P2. Vier nicht blockierende P3 sind hier durch den
+offenen Codeprioritätspunkt, Capture-Commit-/Abbruchgrenze, gemessene Plankopierzeit und den expliziten
+HostRestoreResult.Invalid-Pfad nachgeführt; dieses kleine Delta bleibt gesondert prüfbar. PR #45 ist integriert.
+[Nächstes lesendes Claude-Paket C1-REV-C / #47](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47)
+prüft fachliche Wirkungsketten-/Start-/Wellen-/Erholungs-/Ziel-/Limitgrenzen auf gepinnter Basis, ohne gemeinsame
+Dateibearbeitung. Rules-private Schemas/Nachweise und C1-OPEN-08 insgesamt bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 
 FR-01…03 sind entschieden. Danach C1-OPEN-08 nacharbeiten, SPEC abgleichen und geprüften Commit/Umfang/ContractVersion
