@@ -65,6 +65,9 @@ Der Stand unter `planning/` und frühere Fassungen dieses Registers bleiben erre
 | B-46 | FR-01: U19/U23/U24 ohne HP, D deaktiviert, weiteres D/X zerstört, normale Combat-Erholung; Disabled blockiert weiter Sicht, beobachtet nicht. Keine Fahrzeugreparatur/Truppen-/Wrackrolle, gewählte Ruinenfolge | [Auftraggeberbestätigung 10.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588030430). Fahrzeug-/Gebäudekategorie bleibt getrennt; keine Implementierungs-/Baselinefreigabe. |
 | B-47 | FR-02: Eigenbeschuss-U13 gegen eigenes Fahrzeug/Gebäude sofort Disabled, nächste eigene Aktivierung auslassen, Beginn der folgenden automatisch erholen; bestehende vorzeitige Fahrzeugreparatur erlaubt, keine Rechte-/Readiness-Rückgabe, Gebäude unreparierbar | [Auftraggeberbestätigung 10.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588136920). Kein zusätzlicher Erholungswurf; Infanterie-/Systemmodelle unverändert. |
 | B-48 | FR-03 Option B: reine Vorschau eigener sichtbarer lebender Einheiten auch während Gegnerzug/Pause/nach Partieende; getrennt von aktuellen Aktionen, ohne Vormerkung/Ressourcen-/RNG-/Uhrwirkung oder zusätzliche KI-Planungszeit; Abfragen begrenzen/cachen/versionieren | [Bestätigung und ausdrücklicher Nachführungsauftrag 10.12.2026](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588460026). Technische Feld-/Query-/UI-Ableitung bleibt Reviewentwurf, keine zusätzlichen Informations-/Pausenrechte oder Implementierungsfreigabe. |
+| B-49 | S-01: Beginn-Ereignisse laufen vor dem einzigen Wellenfenster eines eigenen Beginns. Beim Öffnen freigegebene fällige Wellen dürfen noch im selben eigenen Zug eintreten; erst im Fenster freigegebene Wellen frühestens im nächsten eigenen Zug. Teilnehmer beim Öffnen fest, kein zusätzlicher Scan/Versuch, Warten auf Freigabe verbraucht keinen Versuch | [Auftraggeberantwort 11.12.2026 in #48, S-01 Empfehlung A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390). Fachliche Wahl; die technische Stufenfolge C1-START ist ein Kandidat (siehe 1d), keine persönlich gewählte Wireform. |
+| B-50 | S-02: Mindeststart vor dem ersten Beginn. Core/CoreAndDefenders brauchen eine tatsächlich vorhandene Angreifer-Anfangstruppe (leerer Angreifer wird abgelehnt); der Verteidiger braucht den gültigen Kern, aber keine zusätzliche Truppe. Elimination bleibt beidseitig. Getragene Truppe zählt, Reserve und Gebäude allein nicht | [Auftraggeberantwort 11.12.2026 in #48, S-02 Empfehlung A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/48#issuecomment-7617834390). CAD ohne Verteidigertruppe erfüllt diese Teilbedingung bereits, der Kernauftrag bleibt. Fehlerpfad/Codes sind technischer Kandidat (1d). |
+| B-51 | S-03: Zeitbedingungen in All/Any sind Grenzereignisse. AtActivation ist nur im passenden vollständigen Begin-/End-Kontext des konkreten Sitzes und der exakten eigenen Aktivierungsnummer wahr, danach wieder falsch; keine gespeicherte „war einmal wahr“-Bedingung. Innerhalb derselben Kette dürfen später eintretende andere Bedingungen All noch erfüllen; Any kann außerhalb über seinen anderen Zweig auslösen, sofern das Once-Ereignis nicht erledigt ist | [Auftraggeberantwort 11.12.2026 in #50, S-03 Empfehlung A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/50#issuecomment-7619598212). Kein „ab Zug“-Tag, keine zusätzliche Wireform; Query/Save/Load/Restore erzeugen keinen Zeitpunkt. |
 
 ### 1a. Überlieferte Aussagen und heutiger Bestätigungsstatus
 
@@ -121,6 +124,23 @@ Keine offene Fachfrage daraus durch technische Defaults ersetzen oder erneut pau
 Technische Tags/Felder/Hostpause-/Querygrenzen benötigen weiterhin unabhängiges C1-OPEN-08-Review.
 Preise sind erste Spieltestwerte; KI-Budgets weiche Startwerte. Weder Balance noch Browserlaufzeit sind nachgewiesen.
 SPEC-Sollnachführung in Claudes Bereich und unabhängiges C1-OPEN-08 getrennt von diesem Codex-Selbstabgleich.
+
+### 1d. Nachführung vom 11.12.2026 (DOC-SYNC #52)
+
+**Fachlich bestätigt (Auftraggeber, 11.12.2026):** B-49 (S-01), B-50 (S-02), B-51 (S-03), jeweils mit Primärbeleg
+in #48 bzw. #50. Sie ergänzen DP-08 und ersetzen keine frühere Wahl. SPEC-Nachführung in `trn.md`, `obj.md`, `wpn.md` (#52).
+
+**Technische Kandidaten, keine persönlich bestätigte Wireform:**
+- **C1-START** (Version 0, `initialEvents`, Checkpoint0, Beginnstufen 1…6, Mindeststart-Prüfung, `Boundary` ohne `AfterStep`):
+  in [PR #49](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49) integriert (main `87ff040`); [unabhängiges Delta-Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7619836849) ohne P1/P2. Das ist
+  ein Dokumentationskandidat im Vertragsentwurf, kein Freeze, keine ContractVersion, keine Implementierung.
+- **C1-U13** (Ziehungsfolge der Flächenrakete: Zentrum, dann C1-GEOM-Nachbarindizes 0…5, je Feld UnitId; Readiness-Vergleichswert 0;
+  GEV auch ohne Hauptbewegung im Vertragstext): Draft-[PR #51](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51), Stand beim Nachführen Head `21d2a1f`, noch **nicht integriert**;
+  [unabhängiges Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7620921154) ohne P1/P2. Behandlung wie oben: technischer Kandidat, keine Fachwahl.
+- Der [unabhängige SPEC-Soll-Abgleich](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619984154) (gewählte/bestätigte Soll-Zeilen, keine Vollprüfung historischer Ist-Belege) ist geschlossen im benannten Umfang.
+
+**Weiter offen (nicht schließen):** C1-OPEN-08 insgesamt, die Primärcode-Reihenfolge mehrerer innerer fachlicher Ablehnungsgründe,
+Rules-private Schemas, Laufzeit-/Konformitäts-/Leistungsnachweise und ein benannter Baseline-Freeze.
 
 ## 2. Architektur- und Arbeitsvorschläge
 
@@ -184,7 +204,7 @@ inzwischen ausdrücklich gewählt; C1-OPEN-08 bleibt technisches Review. Keine e
 |---|---|---|
 | O-12 | Erstumfang Einheiten/Waffen/Gelände/Sonderregeln | DP-01…12/MOV/TER/OBJ-REST gewählt (§9), Profil A keine Pflicht. FR-01…03 durch B-46…48 gewählt, technische Ableitung/Profilmanifest reviewen; keine neue pauschale Alt-Ist-Abnahme. |
 | O-13 | Schaden/Erholung/effektive Werte | DP-02/03/06/07/11 und MOV-REST gewählt; FR-01 Gebäude-D und FR-02 Eigenbeschuss-Erholung durch B-46/B-47 gewählt, keine HP-Rückkehr; technische Zustands-/Recoveryform reviewen. |
-| O-14 | Kernzahl/Rollen/Gleichzeitigkeit/Start/Zielprüfpunkt | DP-08/OBJ-REST: genau ein markierter Kern bei Kernzielen, drei geschlossene Zielarten, vollständiger Schritt/Missionskette vor Ziel/Limit. Technische Start-/Grenzordnung C1-OPEN-08. |
+| O-14 | Kernzahl/Rollen/Gleichzeitigkeit/Start/Zielprüfpunkt | DP-08/OBJ-REST: genau ein markierter Kern bei Kernzielen, drei geschlossene Zielarten, vollständiger Schritt/Missionskette vor Ziel/Limit. Start/Aktivierungsbeginn durch B-49…51 (S-01…03) fachlich beantwortet; technische Form C1-START ist Kandidat (1d), C1-OPEN-08 bleibt für das Gesamtreview offen. |
 | O-15 | A0 insbesondere gegen D0 | DP-04: jeder A0-Beitrag unzulässig, auch gegen D0, ohne Verbrauch/RNG. Positives A/D0-X unverändert bestätigt. |
 | O-16 | LoS/Blocker/Belegung/Pfad | DP-05/12/MOV-REST bestätigt, Gebäude-/Ruinenergänzung beachten. Koordinaten-/exakte Supercover-Implementierung C1-OPEN-08/O-8. |
 
