@@ -212,8 +212,9 @@ keine fachlichen Rejected-Ergebnisse.
     Stand. Erst bei beiden passenden Bindungen folgt bei Aktionsqueries `MatchPaused` vor fachlichen Codes
     wie MatchEnded/InactiveSeat/WrongPhase. Areas bleibt rein geometrisch. Diese lesende Priorität unterscheidet
     sich bewusst von Submit (Pause vor Stale mit möglichem Seq-Verbrauch); keine Query verbraucht eine Seq.
-    Die Primärcode-Reihenfolge mehrerer fachlicher Gründe innerhalb der Rules-Prüfung bleibt als technischer
-    Punkt in C1-OPEN-08 ausdrücklich vor dem Freeze festzulegen, kein ungewählter Einzelcode in Mehrfehler-Fixtures.
+    Der technische Kandidat C1-CODE im Baseline-Dokument legt Primärcode/Rangfolge und Referenzabhängigkeiten
+    innerhalb der Rules-Vorprüfung zur unabhängigen Prüfung vor. Er ersetzt keine dieser äußeren Stufen;
+    Mehrfehler-Fixtures CT-101…112 binden nur diesen neuen Kandidaten, keinen bereits freigegebenen Freeze.
     Die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
   - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
     die der Sitz sehen darf; Ablehnungsdetails werden wie `Rejection` auf Informationslecks geprüft.
@@ -246,7 +247,7 @@ keine fachlichen Rejected-Ergebnisse.
 Erste Verbindung verlangt exakt passende ContractVersion; spätere Kompatibilität nur mit ausdrücklicher Matrix.
 Unbekannte Wirevarianten/-Felder werden vor Ausführung abgelehnt. Abbruch nach Commit ist keine Rücknahme;
 bei verlorener/unklarer Antwort klärt ein unveränderter Retry denselben Receipt. Das ist spezifizierte Kandidatensemantik,
-keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-100 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
+keine Zusage eines bereits fertigen Hosts/Servers. Abstrakte Prüffälle CT-01 bis CT-112 im Baseline-Kandidaten bilden die Umsetzungsvorlage.
 
 C1-HOST und C1-RUNTIME konkretisieren die vorgeschlagene Semantik dieser C1-DRAFT-11-Skizzen;
 keine zweite alternative Submit-/Restore-/Steuerfolge. Die beschriebenen Live-Commits sind keine WAL-Zusage.
@@ -325,6 +326,19 @@ ContractVersion und Replay-/Content-Schemaversionen haben getrennte Zuständigke
 vor Baseline festlegen. Fachliche Ablehnung ist kein technischer Crash, ein technischer Fehler keine stillschweigende
 Zugentscheidung. Öffentliche Fehler dürfen keine verborgenen Gegnerdaten enthalten.
 
+[C1-CODE](contract-baseline.md#fachliche-fehlerpriorität-c1-code) konkretisiert auf Auftrag #54 die bislang
+unbestimmte Mehrfachgrund-Policy als technischen Kandidaten: kleinster anwendbarer Rang über alle Beteiligten,
+sichere Referenzabhängigkeiten und festgelegter Bezug bei gleichem Code. Kein Ableiten aus Enum-/Altcode-/
+Dictionaryreihenfolge, keine vollständige Fehlerliste oder Probeausführung. MatchEnded hat fachlich Vorrang;
+ExpiredTurnToken ist ausschließlich für ApplySystem anwendbar. Areas behält seine eigenen FR-03-Grenzen.
+Die Vorprüfung für konkrete Validate*-Abfragen und Apply wählt dieselbe Rejection am gleichen Rules-Eingang.
+Session.Validate* transportiert das vorhandene Illegal-Ergebnis in der Success-Legality-Payload;
+Areas-/LegalActions-Gesamtfehler verwenden QueryResult.Rejected. Äußere Runtime-Ergebnisse bleiben davor.
+Der bereits vorhandene Query.LegalActions.unitId-Filter wird als Option<UnitId> an Rules.LegalActions
+weitergegeben; der Host erhält dadurch keine eigene Regelprüfung und der Wirekatalog kein neues Feld.
+FIR-D1 macht die bisherige Implementierungsreihenfolge nicht zum Vertrag; C1-CODE ist eine neue prüfbare
+öffentliche Auswahlkonkretisierung, noch keine persönlich bestätigte Rangfolge/ContractVersion/Implementierung.
+
 ## 10. Offene Baseline-Fragen
 
 | Thema | Konkreter Rest vor Freeze |
@@ -341,7 +355,7 @@ Keine pauschale Wiedereröffnung bereits beantworteter DP-Punkte und keine Konsu
 ## 11. Geplante Vertragstests
 
 FakeRules, ScriptedAgent, InMemorySession und FakeClock modellieren Verträge; keine zweite Regelimplementierung.
-Der Kandidat spezifiziert CT-01…100 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
+Der Kandidat spezifiziert CT-01…112 und FT-01…27. Erwartungswerte folgen dem jeweils freigegebenen Soll;
 FR-01…03 sind gewähltes Soll; technische Fälle und Formen sind vor Implementierung zu reviewen. Dies sind **keine bestandenen Tests**. Die vorhandenen fünf
 BOOT-0-Architekturtests prüfen ausgewertete Projektreferenzen, keine Spielfähigkeit oder Vertragskonformität.
 
@@ -683,7 +697,7 @@ nicht in Erweiterungsdaten gesammelt. Keine zweite Fire-Variante neben Attack. G
 
 ### Sammlungsordnung und Eindeutigkeit (C1-ORDER)
 
-Jedes der **92 Seq-Felder** des Katalogs ist hier erfasst, auch hinter Fact.Known.
+Jedes der **94 Seq-Felder** des Katalogs ist hier erfasst, auch hinter Fact.Known.
 Ordered erhält die Eingabefolge unverändert; eine andere Permutation bleibt ein anderer kanonischer Wert,
 selbst wenn eine einzelne reine Bedingung zufällig dasselbe Ergebnis hat. Sorted(key) normalisiert nur die
 äußere Liste nach dem ausdrücklich benannten Schlüssel; innere Arrays folgen ihren eigenen Tabellenzeilen.
@@ -1092,7 +1106,7 @@ Rules.Summarize(MatchState) -> MatchSummary
 Rules.Apply(MatchState, SeatId, Command) -> ApplyResult
 Rules.ApplySystem(MatchState, SystemCommand) -> ApplyResult
 Rules.QueryAreas(MatchState, SeatId, AreaRequest) -> AreaResult | Rejection
-Rules.LegalActions(MatchState, SeatId) -> LegalActionsResult | Rejection
+Rules.LegalActions(MatchState, SeatId, Option<UnitId>) -> LegalActionsResult | Rejection
 Rules.ValidateAttack(MatchState, SeatId, Seq<Contribution>, TargetRef) -> AttackLegality
 Rules.ValidateMove(MatchState, SeatId, UnitId, Seq<Hex>) -> MovementLegality
 Rules.ValidateRam(MatchState, SeatId, UnitId, UnitId, Seq<Hex>) -> MovementLegality
