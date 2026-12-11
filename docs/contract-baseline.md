@@ -18,8 +18,8 @@ Die bestätigten Dialogentscheidungen vom09./10.12. sind mit Einzelbelegen in §
 Schreibumfang dieses Nachtrags genau contracts.md und contract-baseline.md. S-01/S-02 sind mit Beleg in Issue #48,
 S-03 in Issue #50 übernommen. decisions.md und SPEC liegen außerhalb dieses Schreibbereichs; ihre separate
 Synchronisation in DOC-SYNC #52/PR53 ist auf d3130f9 von Codex geprüft und als main6ed0126 integriert;
-#52 ist geschlossen (siehe §8). Historische Nachtragsbasen bleiben unten nachvollziehbar; aktueller
-integrierter Quellenstand ist main762c69e mit diesem noch nicht auf main gemergten PR57-Nachtrag.
+#52 ist geschlossen (siehe §8). PR #57 baut auf main762c69e auf und ist seit [30227d1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/30227d13488e4b20dee4fa89e6bb2ac92aa26a45)
+als Dokumentationskandidat auf main integriert.
 Keine Architektur-, Arbeitsmodell-, CI-, Setup- oder Produktänderung.
 C1-CODE / [Issue #54](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/54) baut als separater
 Dokumentationsnachtrag historisch auf PR51-Head33bc17ec3075cb65affdb8b8e2769870a95fbf29 auf.
@@ -1814,13 +1814,13 @@ deshalb steht die exakte SHA-Bindung im verlinkten externen Blatt und wird nicht
 | Feld des Abnahmeblatts | Vorbelegter Umfang / noch nötiger Eintrag |
 |---|---|
 | Objekt | docs/contracts.md und docs/contract-baseline.md samt explizit verlinkten Soll-/Entscheidungsquellen; IF-01…08/IF-11, keine allgemeine KI-/Trainingsplattform. |
-| Nachvollziehbare Ausgangsbasis | Aktuell integrierte Quelle main762c69ef218dfeadcafc5293801a90f2a6b5899a enthält PR51/53/55 einschließlich SPEC-/Registerstand. Vertragsquelle54f5804 und DOC-SYNC-Commit6ed0126 bleiben historische Belege; der neue PR57-Kandidatenhead wird im externen Blatt exakt gebunden. |
+| Nachvollziehbare Ausgangsbasis | Die Basis von PR #57, main762c69ef218dfeadcafc5293801a90f2a6b5899a, enthält PR51/53/55 einschließlich SPEC-/Registerstand. Vertragsquelle54f5804 und DOC-SYNC-Commit6ed0126 bleiben historische Belege. |
 | Konkreter Reviewkandidat | Vollständige 40-stellige Commit-SHA und PR-Link des neuen Kandidaten im Issue56-Blatt nach Push; nur diese SHA gilt, keine automatische Fortschreibung nach weiteren Pushes. |
 | Endgültiger Abnahmestand | Vollständige geprüfte SHA mit zusammengeführten benannten Vertrags-/SPEC-Deltas; bei abweichendem Integrationscommit erneut Gleichheit bzw. notwendiges Delta belegen. Vorher kein „alles integriert“ behaupten. |
 | Vertragskennung | goblin.contracts.v1 als Kandidat; die übrigen vorgeschlagenen Kennungen/Annahmebedingungen ausschließlich nach C1-VERSION. Keine heute ausführbare Produktengine behauptet. |
 | Regel-/Profilumfang | Alle 26 Typen und gewählten DP-/REST-/FR-/S-Beschlüsse aus §9; offene Profilfamilie goblin.open-complete.v1/r1. Zulässige Missions-/Uhreinstellungen bleiben im vollständigen Snapshot, Preise erste Spieltestwerte. |
 | Erhaltene Teilreviews | REV-A/Geometrie, REV-B, REV-C/Start/U13, C1-CODE mit ihren unten verlinkten konkreten Heads und Grenzen; keine neue Vollprüfung historischer Ist-Belege behaupten. |
-| Noch nötiges unabhängiges Review | C1-VERSION/C1-BASE auf e8793af ohne P1/P2 geprüft; 14 Informationswurzeln zusätzlich auf Erreichbarkeit geprüft. G-02 bleibt für den logischen Operations-/Kontextabschluss offen, konkreter lesender Auftrag #58. Gelesene Pfade und echte Reste ausdrücklich benennen. |
+| Unabhängiges Review | C1-VERSION/C1-BASE auf e8793af ohne P1/P2 geprüft; 14 Informationswurzeln zusätzlich auf Erreichbarkeit geprüft. [C1-REV-D](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071) schließt G-02 auf 180ca85 im benannten Dokumentenumfang ab. |
 | Ausgeführte Prüfungen | Tatsächliche statische Prüfungen/CI am neuen Head im Issue/PR; CT-/FT-Spezifikation und fünf Architekturtests sind keine ausgeführten Produkt-Vertragstests. |
 | Vorbehalte | Private Engine-Schemata/Implementierung, Serializer-/Spiel-/Replay-/Host-/WASM-/Modell-/Ressourcen-/Wechseltests und Balance nicht nachgewiesen; keine versteckte Funktions-/Betriebszusage. |
 | Persönliche Freigabe | Noch nicht erteilt. Auftraggeber, Datum, exakt benannte SHA, ContractVersion und Umfang der Vertragsbaseline sowie bestätigte Vorbehalte müssen ausdrücklich festgehalten werden. |
@@ -1832,16 +1832,16 @@ deshalb steht die exakte SHA-Bindung im verlinkten externen Blatt und wird nicht
 |---|---|
 | G-01 Versions-/Fehlerbindung | Kandidatenkennungen und genaue D/E/N-Grenzen unabhängig geprüft; keine ungeklärte öffentliche Ergebnis-/Versionsform als fertige API ausgeben. |
 | G-02 Öffentlicher Endzusammenhang | Abgeschlossenes unabhängiges Review des kombinierten Typ-/Feld-/Operationsgraphen und der Informationswurzeln. Syntaktische Referenzauflösung/Zählungen ergänzen, ersetzen es nicht. Lokale Ergebnisalternativen wie AreaResult oder Rejection dürfen bei C#-Bindung keine ungeprüften neuen Payloads erzeugen. |
-| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt belegter Integration. PR51/53/55 sind auf main762c69e enthalten; der Arbeitsbranch vereinigt diese Quelle mit dem noch offenen PR57-Nachtrag. Exakte Kandidaten-SHA extern binden und bei späterem Integrationscommit Gleichheit/Delta belegen, PR57 nicht vorzeitig als auf main enthalten ausgeben. |
+| G-03 Integrierter Abnahmestand | Benannte Vertrags-/SPEC-/Registerdeltas in derselben geprüften Grundlage oder exakt belegter Integration. Auf der Basis main762c69e mit PR51/53/55 ist PR #57 als [30227d1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/commit/30227d13488e4b20dee4fa89e6bb2ac92aa26a45) integriert. Die beiden Vertragsdateien sind gegenüber Reviewhead 180ca85 unverändert. Die endgültige Abnahme-SHA extern binden und das Delta zu diesem Stand belegen. |
 | G-04 Persönlicher Baselinebeschluss | Ausgefülltes obiges Blatt am konkreten Stand, Auftraggeberentscheidung mit Umfang/Vorbehalten. Weder Review, Merge, CI noch Kandidatenkennung erteilt diesen Beschluss allein. |
 
 **Belegter Reviewstand:** [Claude1 auf e8793af](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624741847)
 bestätigt Versionsbindungen/Resultformen und Abnahmegrenzen ohne P1/P2; zwei redaktionelle P3 sind nachgeführt.
 [Claude2](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624776432) ergänzt die
 statische Erreichbarkeit von 14 Informationswurzeln und Links/Anker. G-01 ist im benannten Dokumentenumfang
-geprüft, kein Produktnachweis. **G-02 ist nur teilweise belegt**; der noch nötige logische Abschluss der
-Operationsketten ist als [enger lesender Auftrag #58](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58)
-konkretisiert. Keine weitere bloße Typanzahl als Abschluss oder bereits erteilte Baselinefreigabe behandeln.
+geprüft. **G-02 ist im benannten Dokumentenumfang abgeschlossen.** [C1-REV-D auf 180ca85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071)
+belegt zwölf Operationsketten ohne P1/P2. Fünf nicht blockierende P3 (A–E) bleiben dokumentiert.
+Der persönliche Baselinebeschluss G-04 und die späteren Implementierungs- und Konformitätsnachweise stehen aus.
 
 **Nach Vertragsfreigabe, vor tatsächlicher Engine-/Produktzulassung:** Die jeweilige akzeptierte Engine liefert
 ihr geschlossenes privates data-Schema einschließlich sämtlicher regelwirksamer Zustände/Arrayordnungen,
