@@ -1,6 +1,6 @@
 # Vertragsbaseline – Konsolidierter Kandidat C1-DRAFT-10
 
-Stand: 2026-12-10. **Fachliche Beschlüsse konsolidiert, technische Formen zur unabhängigen Prüfung.**
+Stand: 2026-12-11. **Fachliche Beschlüsse konsolidiert, technische Formen zur unabhängigen Prüfung.**
 Kein produktiver Freeze, keine ContractVersion, keine Code-/Mergefreigabe.
 Auftrag [CONTRACT-1 #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17);
 Feld-/Variantenkatalog [contracts.md §12](contracts.md#12-vollständiger-feld--und-variantenkatalog-c1-draft-10).
@@ -457,8 +457,8 @@ Ein fehlender Erfolgswert ist kein Fehlercode; ein Protokollfehler ist kein fach
 | CreateMatch / Startvalidierung | Created(MatchState) oder StartRejected(ValidationIssue[]); keine nutzbare Teilpartie bei Fehlern |
 | Join | Joined mit erlaubter Sicht-/Writerinformation, RequestRefused oder MatchUnavailable |
 | Submit | Accepted(Receipt), Rejected(Receipt), Stale(Receipt), Conflict, OutOfOrder, RequestRefused oder MatchUnavailable |
-| Query | QueryResult, StaleQuery, Rejected mit öffentlicher Rejection, RequestRefused oder MatchUnavailable |
-| Subscribe-Start | Subscribed(Subscription) oder RequestRefused/MatchUnavailable; danach geordneter Strom mit ausdrücklichem ResyncRequired/Ende |
+| Query | QueryResult.Success, StaleRuntime, StaleQuery, Rejected mit öffentlicher Rejection, RequestRefused oder MatchUnavailable |
+| Subscribe-Start | Subscribed(Subscription) oder RequestRefused/MatchUnavailable; danach geordneter Strom; Resync bei Überlauf nur durch terminales End(reason=ResyncRequired) |
 
 Accepted/Rejected/Stale sind die gespeicherten **Receipt-Varianten**; nur sie verbrauchen gemäß der beschriebenen
 Sequenzpolicy eine erstmalige ClientSeq. Conflict und OutOfOrder sind Submit-Antworten, keine neuen gespeicherten
@@ -581,16 +581,27 @@ Ein anderer Haltbarkeitsmodus wäre eine eigene Entscheidung, kein stilles Versp
 **RuntimeStamp und Historienschnitt:** RuntimeStamp=(epoch,revision). Die nichtleere RuntimeEpochId wird vom
 autorisierten Host erzeugt, unabhängig vom Partiegenerator. Create und jedes Restore erhalten eine neue Epoche;
 Pause/Freigabe erhöht revision innerhalb derselben Epoche.
+Jedes erfolgreiche Create/Restore vergibt zusätzlich für **jeden Sitz eine frische Cursor.EpochId**, unabhängig
+von RuntimeEpochId und von anderen Sitzströmen. EpochId darf weder aus dem Save/Accepted.cursor noch aus einem
+früheren Lauf übernommen werden, auch nicht beim wiederholten Restore desselben Saves. Streamposition beginnt
+bei0; StateVersion/NextSeq stammen beim Restore dagegen aus dem gespeicherten Schnitt. Die beiden Epochen-
+typen bleiben getrennt: RuntimeEpochId bindet Hosthistorie/Requests, EpochId einen sitzgebundenen Stream.
+Gewöhnlicher Resume und Pause/Freigabe derselben Instanz behalten die Stream-Epoche. Kein Zählerrückschritt
+innerhalb derselben Runtimeepoche durch einen bloßen Streamwechsel; kein Überlauf-Wraparound.
 Epochen werden nur auf Gleichheit verglichen; ausschließlich der autoritative Join-/Resume-Schnitt des aktuell
-gebundenen Hosts darf die bekannte Epoche ersetzen, keine lexikographische GUID- oder globale Revisionsordnung. Neue Epoche beginnt bei0. Überlauf ist technischer
+gebundenen Hosts darf die bekannte Epoche ersetzen, keine lexikographische GUID- oder globale Revisionsordnung. Neue Runtimeepoche beginnt mit revision0. Überlauf ist technischer
 Fehler, kein Wraparound. Stamp liegt außerhalb Rules-StateHash, ViewHash und Regelreplay; StateVersion bleibt
 ausschließlich die Regelschrittversion. Auch NoClock hat einen RuntimeStatus mit stamp/stateVersion/paused.
 
 CommandEnvelope und ReceiptRef tragen runtimeEpoch; der Idempotenzschlüssel ist
 (MatchId,RuntimeEpochId,SeatId,ClientSeq). RuntimeSave.runtime hält den Stand am Speicherschnitt.
 Receipts enthalten ihre **ursprüngliche** Epoche und ihren unveränderten Request; sie werden beim Restore nicht
-umgeschrieben. Ein gespeicherter Hostlog enthält je Sitz/Seq nur den Receipt der gespeicherten Historie;
-eine Restorefolge erfindet keine Receipts für verlorene spätere Commits.
+umgeschrieben. SeatReceiptLog.receipts enthält **höchstens einen Eintrag je ClientSeq über alle Ursprungsepochen hinweg**
+innerhalb dieser gespeicherten Historie; Sorted(request.clientSeq) ist zugleich ein Eindeutigkeitsschlüssel.
+Ursprungsepochen dürfen wechseln, NextClientSeq wird beim Epochenwechsel nicht neu initialisiert. Doppelte Seq
+auch bei verschiedenen request.runtimeEpoch sind InvalidValue. Restore übernimmt nur den gespeicherten Zweig,
+kein Zusammenführen mit einem späteren verlorenen Verlauf oder parallelen Restores. Eine Restorefolge erfindet
+keine Receipts für verlorene spätere Commits.
 
 **Vorgeschlagene feste Submit-Prüfstufen am seriellen Annahmepunkt:**
 
@@ -644,7 +655,9 @@ Der unterstützte Writer hält höchstens einen unklaren Request offen; absichtl
 keine zusätzliche vollständige History-API.
 
 **Subscribe-Barriere:** Anmeldung und SchnittC sind atomar mit StateVersion/RuntimeStatus/optionaler Uhr.
-Ohne brauchbaren Cursor: Snapshot anC. Bei gültigem Cursor: dauerhafte Updates danach bis einschließlichC.
+Ohne brauchbaren Cursor: Snapshot anC. Insbesondere führt ein Cursor einer alten Stream-Epoche nach Restore
+zu Snapshot plus Barriere der **neuen** Stream-Epoche, nicht zu HistoryChanged (nur unbekannter alter Submit).
+Bei gültigem Cursor derselben sitzgebundenen Stream-Epoche: dauerhafte Updates danach bis einschließlichC.
 Danach kommt in **jedem** neuen Stream genau ein StreamItem.Synchronized(cursor=C,runtime,clock), anschließend
 die Livefolge nachC. Dieser Barriereneintrag erzeugt keinen Cursorfortschritt oder Replayeintrag.
 RuntimeStatus und ClockSample stammen vom selben SchnittC, ClockSample.runtime=RuntimeStatus.stamp;
@@ -652,14 +665,27 @@ NoClock und Finished haben clock=None. Vor der Barriere gelten Aktionscaches/Liv
 auch wenn der letzte bekannte StateVersion gleich geblieben ist. Streambruch vor der Barriere verlangt erneute
 Synchronisation. Die Barriere kommt auch bei null nachzuholenden Updates; Snapshot alleine ersetzt sie nicht.
 Nachgelagerte live Runtime-/Clock-Items bleiben flüchtig, gehören aber zur geordneten Verbindung.
-Client verwirft Items alter Abonnementgenerationen; Status für eine noch nicht empfangene StateVersion erst
-nach deren ViewUpdate anwenden, keine Sicht aus Statusdaten rekonstruieren.
+Client verwirft Items alter Abonnementgenerationen. Snapshot, Synchronized und dauerhafte Updates eines
+Abonnements gehören zur selben Stream-Epoche; ein notwendiger Wechsel beendet es mit End(ResyncRequired),
+danach neues Subscribe mit Snapshot/Barriere. Deduplizierung nur nach (Stream-Epoche,Position) des eigenen Sitzes;
+bei autoritativem Epochenwechsel keine alte Position gegen den neuen Strom vergleichen.
+Innerhalb derselben Runtimeepoche sind live RuntimeStamp.revision monoton nicht fallend; Items mit niedrigerer
+Revision als dem bereits übernommenen Stand verwerfen. Bei gleicher Revision gilt die Verbindungsreihenfolge.
+ClockSample.token muss zusätzlich zur aktuellen Aktivierung passen; alte Token auch bei gleicher Revision
+verwerfen. RuntimeStatus für eine noch nicht empfangene StateVersion erst nach deren ViewUpdate anwenden;
+Status älterer StateVersion verwerfen, keine Sicht aus Statusdaten rekonstruieren. Ein Live-Item einer anderen
+Runtimeepoche ersetzt den Stand nie selbst; Wechsel nur durch autoritativen Join-/Snapshot-/Barrieren-Schnitt
+des gebundenen Hosts, ohne UUID-Ordnung.
 Bei Pufferüberlauf genau ein terminales End(reason=ResyncRequired), danach nichts; die zusätzliche
 StreamItem.ResyncRequired-Variante entfällt.
 
 **Queryschnitt:** QueryEnvelope trägt StateVersion und RuntimeStamp. Zuerst Frame/Sitz/Match, dann aktuelle
-Stampbindung: bei Abweichung StaleRuntime, danach StateVersion/StaleQuery, dann Areas bzw. aktuelle Legalität.
-Success trägt beide Bezugsstände. ReadOnly darf autorisierte eigene Areas und auch aktuelle Aktionsabfragen
+Stampbindung: bei Abweichung StaleRuntime, danach StateVersion/StaleQuery. Erst bei passenden Bindungen folgt
+Areas bzw. aktuelle Legalität. Aktionsqueries bei Pause liefern RequestRefused.MatchPaused **vor** fachlichen
+Codes wie MatchEnded/InactiveSeat/WrongPhase. Areas bleibt auch bei Pause/Finished geometrisch zulässig;
+innerhalb mehrerer fachlicher Gründe bleibt die Codepriorität offen. Diese lesende Reihenfolge ist bewusst
+anders als Submit: dort Pause vor versionsabhängiger Stale-Annahme mit Seq-Verbrauch. Query verbraucht in
+allen Fällen keine Seq. Success trägt beide Bezugsstände. ReadOnly darf autorisierte eigene Areas und auch aktuelle Aktionsabfragen
 lesen; Handeln erhält es dadurch nicht. Aktive Seite/Phase/Pause bleiben zusätzliche Aktionsvoraussetzungen.
 Pause/Freigabe macht alte Aktionsantworten über revision erkennbar, auch ohne neue StateVersion.
 Client verwirft überholte Antworten und wartet nach Wiederverbindung auf die Barriere; vor vollständigem Erhalt
@@ -672,13 +698,19 @@ kein stiller Human-Takeover. Autorisierte ReadOnly-Sicht bleibt möglich. Die Ru
 Controller-/Writerkontext für diesen Sitz und übergibt Planbefehle **durch dieselben Submit-Stufen**,
 mit aktueller Epoche, NextClientSeq, ExpectedStateVersion und Receipts in denselben Logs.
 RecordedCause.Client bezeichnet hier einen Sitzbefehl, unabhängig von Mensch/KI und Inprozess/Netzwerk;
-kein neuer zweiter Regelpfad. AgentPlan.sourceRuntime muss zum aktuellen DecisionContext.runtime passen,
-ebenso Version/Sichthash; vor Pause/Restore berechnete Pläne verwerfen, keinen zusätzlichen Phasenrest erzeugen.
+kein neuer zweiter Regelpfad. Zur Übergabe muss AgentPlan.sourceRuntime zum aktuellen DecisionContext.runtime
+passen, ebenso Version/Sichthash. Eine einfache Pause erlaubt nur die unten genannte geprüfte neue Plankopie;
+Restore oder abweichender Regel-/Sicht-/Aktivierungsstand verwirft alte Pläne. Kein zusätzlicher Phasenrest.
 
 ### Lokale Host-Steuerung und Save-Grenze (C1-HOST)
 
 **Kein Spieler-Netzvertrag:** HostHandle/HostControlHandle sind lokale opake Handles aus der vertrauenswürdigen
-Host-Komposition. Control ist an Besitzer/Host und zulässige Operationen gebunden; Clients können es nicht
+Host-Komposition. Der vertrauenswürdige Kompositions-/Transportadapter erzeugt die IGameSession-Bindung an die
+konkrete HostHandle-Instanz und den autorisierten Match-/Sitzkontext; für Join wird auch der erlaubte Modus,
+für Submit die aktuelle Writerbindung geprüft. Subscribe/Query benutzen denselben berechtigten Sitzkontext.
+Herstellung und Credentialdarstellung dieses lokalen Kontexts bleiben Implementierungsgrenzen, kein fehlendes
+serialisierbares Sessionfeld; bloße MatchId/SeatId/HostHandle-Daten verleihen keine Rechte.
+Control ist an Besitzer/Host und zulässige Operationen gebunden; Clients können es nicht
 durch Serialisieren einer SeatId erzeugen. Explizites Pause-Recht nur für Standalone; Multiplayer erhält
 kein spielerseitiges Pausenrecht. Host-Wiederaufnahme/Freigabe bleibt autorisierte Hostverwaltung.
 
@@ -700,11 +732,19 @@ Ein parallel laufender autoritativer Host wird dadurch nicht automatisch ersetzt
 muss alte Instanz/Transporte aus dem Verkehr nehmen. Dieses API implementiert keine verteilte Host-Lease.
 Eine nicht autorisierte Clientdatei ersetzt keine Multiplayer-Partie.
 
-Capture kann eine laufende kooperative Suche am sicheren Schnitt stoppen, verbrauchte Suchdauer erfassen
-und danach im **weiterlaufenden Host** mit demselben Rest neu planen lassen. Es stoppt nicht die Spieluhr und
-serialisiert keinen ThinkHandle. Copy-/I/O-Zeit nach dem gewählten Schnitt ist keine geschenkte neue Restzeit;
-auf dem Livehost läuft die Uhr weiter. Nur ausdrückliche Pause hält Uhr/Suche an; bis zu ihrem Wirksamwerden
-zählt Zeit. Kein halber Angriff oder halbes Apply als Speicherpunkt, kein hartes Unterbrechbarkeitsversprechen.
+Capture wartet einen abgeschlossenen Regelschritt und kooperativen ThinkSlice-Schnitt ab und erfasst dort
+verbrauchte Suchdauer und Restbudget. **Allein Capture ruft weder Cancel auf noch verwirft es ThinkHandle,
+Suchfortschritt oder BestSoFar**; anschließend denselben Handle mit unverändertem Fortschritt und verbliebenem
+Rest fortsetzen. Häufiges Speichern darf so keinen Suchneustart erzwingen; keine neue Autosave-Funktion zugesagt.
+Suchzustand wird trotzdem nicht serialisiert: ein separater Restore plant aus dem gespeicherten Rest neu.
+Am seriellen Speicherschnitt gilt bei Running/PerActivation und unpausiertem Host: ist now≥deadline, zuerst
+TimeExpired mit aktuellem TurnToken und allen normalen Folgen committen, **dann** das neue konsistente Abbild
+erfassen, auch wenn der Timerdispatch noch aussteht. Ein dadurch fachlich überholter Suchhandle darf regulär
+enden. Bei NoClock/pausiertem Host kein solcher Timeout, bei Finished kein neuer Aktivierungstoken.
+Capture stoppt die Spieluhr nicht. Copy-/I/O-Zeit ist keine zusätzliche Aktivierungszeit; auf dem Livehost läuft
+die Uhr weiter. Suchzeit nur nach tatsächlicher aktiver Planung verbrauchen, keine Allowance auffüllen.
+Nur ausdrückliche Pause hält Uhr/Suche an; bis zu ihrem Wirksamwerden zählt Zeit. Kein halber Angriff oder
+halbes Apply als Speicherpunkt, keine harte Latenz-/identische Suchqualitätszusage für zusätzliche Speicher-I/O.
 Abbruch nach einem Captured-Resultat macht weder das Abbild ungültig noch Live-Commits rückgängig; Speicher-I/O
 folgt außerhalb dieses Vertrags. Capture-Wiederholung darf einen anderen vollständig konsistenten Schnitt liefern.
 
@@ -712,8 +752,21 @@ RuntimeClockSave.activation=Some(currentTurnToken) nur bei laufender Partie, bei
 NoClock.remaining=None und keine ClockSamples; Pause ist **über RuntimeStatus** sichtbar.
 Finished hat ebenfalls remaining=None/clock=None, auch wenn die gespeicherte policy PerActivation heißt.
 RuntimeClockSave.paused beschreibt den Stand **zum Speichern**; Restore startet unabhängig davon pausiert.
-Host.Release bei bereits Finished ist Refused.MatchFinished, Capture/Areas/Subscribe bleiben zulässig.
-Wiederholtes Pause/Release im unveränderten Zielzustand ist Unchanged, keine neue Revision/Restzuteilung.
+Nach Berechtigungsprüfung sind Host.Pause und Host.Release bei bereits Finished beide Refused.MatchFinished,
+**vor** Unchanged prüfen;
+Capture/Areas/Subscribe bleiben zulässig. Nur bei Running ist wiederholtes Pause/Release im unveränderten
+Zielzustand Unchanged, ohne neue Revision/Restzuteilung.
+
+**BestSoFar nach einfacher Pause:** Während Pause weder suchen noch Planbefehle einreichen. Ein bereits
+berechneter Kandidat bleibt als unveränderliche Daten erhalten. Nach Freigabe darf die Runtime ihn nur bei
+derselben Runtimeepoche, StateVersion, Sichthash, Sitz-/Phasen-/Aktivierungs- und Profil-/Modellbindung wieder
+verwenden. Erst nach dieser Herkunfts-/Kontextprüfung darf die Runtime eine **neue unveränderliche Plankopie**
+mit aktuellem sourceRuntime erstellen. Jeden Befehl unmittelbar vor seinem Submit wie üblich gegen den dann
+aktuellen Zustand prüfen; keine Vorabzusage der Gültigkeit einer ganzen Folge. Originalplan und bereits
+gebildete Requests/Receipts bleiben unverändert;
+alle Prüf-/Planungsarbeit nutzt denselben Phasenrest. Suchhandle-Fortsetzung über Pause ist keine portable
+Serialisierungszusage. Bei abweichendem Stand verwerfen und mit vorhandenem Rest neu planen. Restore mit neuer
+Runtimeepoche verwirft alte Kandidaten immer, auch bei gleicher numerischer Version und gleichem Sichthash.
 
 Create/Restore erzeugen eine neue RuntimeEpochId mit revision0, Pause/Freigabe je tatsächlichem Wechsel revision+1.
 Rules-Zustand/Record bleiben dadurch unverändert; Timeout ist weiterhin ein eigener deterministischer
@@ -753,8 +806,9 @@ ableitbar, da auch Stale/Rejected Sequenzen verbrauchen. Ein gewöhnlicher Resyn
 die Writerbindung zu ersetzen. Der Verlust lokaler Seq-/Pending-Daten erfordert den oben beschriebenen neuen Writer-Join.
 
 Ein Client mit gespeicherter unklarer Anfrage wiederholt **denselben** kanonischen Request/dieselbe Seq auf der neuen
-Bindung, bevor er frische Absichten sendet: Receipt vorhanden -> ursprüngliches Ergebnis, nicht committed -> normale
-Prüfung ohne doppelte Wirkung. Hat er die Anfrage verloren, rekonstruiert er keine vermutete Absicht unter einer neuen
+Bindung, bevor er frische Absichten sendet: Receipt vorhanden -> ursprüngliches Ergebnis, in aktueller Runtimeepoche
+nicht committed -> normale Prüfung ohne doppelte Wirkung. Unbekannter Request einer alten Epoche -> HistoryChanged
+nach C1-RUNTIME, keine neue Ausführung. Hat er die Anfrage verloren, rekonstruiert er keine vermutete Absicht unter einer neuen
 Seq, sondern synchronisiert die Sicht und beginnt erst mit einer ausdrücklich neuen Absicht bei `NextClientSeq`.
 Ein Writer hält höchstens einen unklaren Originalrequest offen (identische Retries ausgenommen). NextClientSeq ist ein
 Kontrollstand, kein reservierter Spielzug. Unautorisierte/lesende Bindungen erhalten dadurch keine Schreibberechtigung.
@@ -1213,14 +1267,22 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-72 | Save Version7/NextSeq8, danach Accepted Seq8/Version8, Hostausfall/Restore des älteren Saves | Neue Epoche/Writer/Stream; Snapshot Version7/NextSeq8 autoritativ, gespeicherte Reste erhalten. Alter verlorener Request unverändert HistoryChanged ohne Wirkung, kein automatisches Umkopieren in neue Epoche. Neue ausdrücklich gebildete Absicht mit aktueller Epoche annehmbar; alte gespeicherte Receipts bleiben exakt. |
 | CT-73 | Gültiger Cursor, Verbindung während Pause/Freigabe verloren, null oder mehrere nachzuholende Updates | Replay bis C und immer Synchronized mit RuntimeStatus/optionalem Clock am selben Schnitt; davor Aktionscache unsynchronisiert. Danach Livefolge ohne Lücke. NoClock/Finished clock=None; Abbruch vor Barriere erfordert erneuten Resume. |
 | CT-74 | Aktionsquery vor Pause, Antwort verspätet nach Pause/Freigabe bei identischer StateVersion; alte Laufzeitepoche | RuntimeStamp-Bindung: StaleRuntime bei Eingangsmismatch; Success mit Schnittstamp, überholte Antwort verwerfen. Kein Recht durch Areas, keine Zusatz-KI-/Uhr-/RNG-Wirkung; Submit prüft stets aktuell. |
-| CT-75 | Host-Pauseanforderung während abgeschlossenen/noch laufenden Regelschritts oder ThinkSlice; Frist beim Wirksamwerden erreicht | Nur sicherer abgeschlossener Schnitt, Zeit bis dahin zählt. Erreichte Deadline vor Pause abarbeiten, keine halbe Attacke. Wiederholung im gleichen Zielzustand Unchanged ohne neue Revision/Budget. |
+| CT-75 | Host-Pauseanforderung während abgeschlossenen/noch laufenden Regelschritts oder ThinkSlice; Frist beim Wirksamwerden erreicht | Nur sicherer abgeschlossener Schnitt, Zeit bis dahin zählt. Erreichte Deadline vor Pause abarbeiten, keine halbe Attacke. Bei Running Wiederholung im gleichen Zielzustand Unchanged ohne neue Revision/Budget. |
 | CT-76 | Jede Create-/Restore-/Capture-/Pause-/Release-Resultvariante, fehlende Berechtigung, ungültiger Save/Engine/Hash, fehlendes Modell, Abbruch | Lokale geschlossene Ergebnisse; keine Teilpartie/Client-Netzsteuerung. Restore erst nach vollständiger Validierung/Admission, kein Ersatzmodell. Capture liefert RuntimeSave am Schnitt; Failed/Cancelled keine erfundene Spielablehnung. |
-| CT-77 | Running/Finished und NoClock/PerActivation speichern/restaurieren | activation nur Running Some, Finished None; remaining bei NoClock/Finished None. gespeichertes paused beschreibt alten Schnitt, Restore immer pausiert; Finished-Release MatchFinished, Lesen/Capture erlaubt. |
-| CT-78 | Capture bei laufender KI, verbleibende Aktivierungszeit37s und Phasenzeit350ms; Livehost läuft weiter | Sicheren Schnitt erfassen, Suche mit gleichem Rest neu planen, keine implizite Uhrpause. Restore startet separat pausiert mit gespeicherten Resten; keine serialisierte Suche oder neue Allowance. |
+| CT-77 | Running/Finished und NoClock/PerActivation speichern/restaurieren; Pause/Release bei Finished und bereits erreichtem Pausenziel | activation nur Running Some, Finished None; remaining bei NoClock/Finished None. gespeichertes paused beschreibt alten Schnitt, Restore immer pausiert; Finished-Pause und -Release stets Refused.MatchFinished vor Unchanged, Lesen/Capture erlaubt. |
+| CT-78 | Capture bei laufender KI, verbleibende Aktivierungszeit37s und Phasenzeit350ms; Livehost läuft weiter | Sicheren Schnitt und tatsächlich verbrauchte Suchdauer erfassen; derselbe Live-ThinkHandle/Suchfortschritt/BestSoFar bleibt allein durch Capture erhalten, keine implizite Uhrpause. Restore startet separat pausiert und plant mit gespeicherten Resten neu; keine serialisierte Suche oder neue Allowance. |
 | CT-79 | Agent.Begin ungültiger Kontext/Modellverlust, Step/Cancel, fehlerhafter Simulationszustand bei Legal | AgentBeginResult.Stopped statt Scheinhandle; SimulationLegalResult.Rejected möglich. workUsed pro Step höchstens Slicelimit, Dauer durch Runtime gemessen; kein persistentes Phasen-Workkonto oder Resetgeschenk. Gestoppter Handle bleibt gestoppt. |
-| CT-80 | KI-Planbefehl genau an Deadline und nach Pause/Restore, gültiger gleicher Fall für Menschenbefehl | Dieselben seriellen Submit-/Seq-/Receipt-/Epochengrenzen. Alte sourceRuntime/Version/Sicht verwerfen, kein freier Replanrest; RecordedCause.Client bedeutet Sitzbefehl auch für KI. |
+| CT-80 | KI-Planbefehl genau an Deadline und nach Pause/Restore, gültiger gleicher Fall für Menschenbefehl | Dieselben seriellen Submit-/Seq-/Receipt-/Epochengrenzen. Alte sourceRuntime nicht direkt übergeben; einfache Pause nur geprüfte neue Plankopie gemäß C1-HOST/CT-87, Restore stets verwerfen. Kein freier Replanrest; RecordedCause.Client bedeutet Sitzbefehl auch für KI. |
 | CT-81 | ReadOnly fragt eigene Geometrie/aktuelle Legalität ab und versucht Submit; öffentlicher Writer-Join für KI-Sitz | Autorisierte Lesepfade mit aktuellem Kontext möglich, keine Schreibrechte; Submit/öffentlicher KI-Writer Unauthorized. Interner Runtimecontroller separat autorisiert, keine Human-Übernahme als Nebeneffekt. |
 | CT-82 | Pufferüberlauf und alte Abonnementgeneration; Receipt mit historischer Cursor-Epoche nach Restore, verlorener Originalrequest | Genau terminales End(ResyncRequired), danach nichts. Alte Streamgeneration verwerfen; Receipt-Cursor kein Resumeanker neuer Epoche. Keine Zusage einer vollständigen öffentlichen History-API ohne Originalrequest. |
+
+| CT-83 | Create und Restore Version7/NextSeq8 mit altem Sitzcursor Position20; danach erstes neues Update | Frische RuntimeEpochId und je Sitz frische EpochId, Streamposition0. Alter Subscribe-Cursor ergibt Snapshot+Synchronized im neuen Stream, kein HistoryChanged; neues Update Position1 nicht als Duplikat verwerfen. Normaler Resume/Pause/Freigabe behält Stream-Epoche. |
+| CT-84 | Denselben älteren Save zweimal restaurieren, dazwischen neuer Commit im ersten Restorezweig | Beide Restores haben untereinander und zum Save verschiedene Runtime-/Sitzstream-Epochen. Jeder beginnt beim gespeicherten Version-/Seq-/Budgetstand; kein Mischen der Zweiglogs. Verlorener Request aus Save-Nachlauf oder erstem Restorezweig HistoryChanged, gespeicherter Originalreceipt exakt. |
+| CT-85 | Aktionsquery und frischer Submit mit falschem Stamp/Version bei Pause und zusätzlich Finished/InactiveSeat/WrongPhase; passend gebundene Areas | Query zuerst StaleRuntime, dann StaleQuery, dann MatchPaused vor fachlichen Codes; stets ohne Seq. Submit behält Stufen1…9 (u. a. Pause vor Stale). Passende Areas bei Pause/Finished möglich, keine Aktionsrechte. |
+| CT-86 | Capture unmittelbar vor, genau an und nach Deadline bei ausstehendem Timerdispatch; NoClock/pausiert/Finished als Gegenfälle | Vor Frist konsistenter aktueller Schnitt; ab Frist erst TimeExpired mit aktuellem Token und allen Folgen, dann Save des neuen Zustands/aktuellen Tokens oder Finished ohne Token. Keine zweite Wirkung durch verspäteten Timer, kein Timeout bei NoClock/pausiert/Finished. |
+| CT-87 | Wiederholtes Capture ohne Regelwechsel, einfache Pause/Freigabe mit BestSoFar, danach Restore/Version-/Sicht-/Aktivierungs-/Profiländerung | Capture allein behält denselben Live-Suchhandle und Fortschritt; Pause hält Suche an. Unveränderter Kandidat nach einfacher Pause nur validiert als neue Plankopie mit aktuellem Stamp; Original unverändert. Geänderter Kontext bzw. Restore immer verwerfen, keine neue Allowance. |
+| CT-88 | Live-Status/Clock mit kleinerer oder gleicher Revision, fremder Runtimeepoche, alter StateVersion/TurnToken/Abonnementgeneration; Status vor ViewUpdate | In gleicher Runtimeepoche niedrigere Revision verwerfen, bei gleicher Verbindungsreihenfolge und Token-/Versionsbindung. Zukunftsstatus bis ViewUpdate zurückhalten, alten Stand verwerfen. Kein Epochenwechsel durch Live-Item; nur autoritativer Synchronisationsschnitt. |
+| CT-89 | SeatReceiptLog mit Ursprungsepoche E0/Seq7 und E1/Seq8 versus zwei Einträgen Seq7 in verschiedenen Epochen; Restore des älteren Zweigs | Verschiedene Ursprungsepochen erlaubt, ClientSeq innerhalb gespeicherter Sitzhistorie eindeutig und sortiert. Doppelte Seq auch epochenübergreifend InvalidValue; NextSeq fortsetzen, keine Zusammenführung verlorener oder paralleler Zweige. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1309,8 +1371,11 @@ bestätigt die P2-Korrekturen. Die drei P3 sind hier präzisiert; CT-69 enthielt
 [Nächstes Teilreview C1-REV-B / #44](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44) ist für Claude
 lesend auf Basisec2502f durchgeführt: [Befunde](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/44#issuecomment-7593022411).
 R1/S1/S2/S3 und verbundene P3 sind in C1-RUNTIME/HOST samt neuen Feldern/Operationsformen konkretisiert.
-Die Ableitung erfordert unabhängige Delta-Prüfung; PR #45 ist integriert und ohne Blocker geprüft.
-Das ursprüngliche REV-B-Review ist durchgeführt, der neue technische Kandidat noch nicht unabhängig abgenommen.
+[Claude auf d6561f7 / PR #46](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/46#issuecomment-7615993287)
+bestätigt diese Befunde als inhaltlich geschlossen. Sein neuer P2-1 und die P3 sind hier durch ausdrückliche
+Stream-Epochenvergabe, Query-/Liveordnung, Hostbindung, Finished- und Capture-/BestSoFar-Grenzen samt CT-83…89
+nachgeführt. Die bewusst fehlende verteilte Host-Lease bleibt außerhalb; keine neue verteilte Autorität zugesagt.
+Dieses Delta erfordert erneut unabhängige Prüfung, keine Gesamtabnahme von C1-OPEN-08. PR #45 ist integriert.
 Fachliche Wirkungsketten-/Start-/Wellen-/Erholungs-/Ziel-/Limitgrenzen und Rules-private Schemas/Nachweise bleiben offen.
 Keine parallelen Änderungen im fremden Schreibbereich, keine neue Feature-/Implementierungsfreigabe.
 

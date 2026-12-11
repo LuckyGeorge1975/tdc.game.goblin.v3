@@ -1,6 +1,6 @@
 # Verträge (CONTRACT-1 · Entwurf v10)
 
-Stand: 2026-12-10. **C1-DRAFT-10 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
+Stand: 2026-12-11. **C1-DRAFT-10 konsolidiert die bestätigten Fachentscheidungen; kein produktiver Freeze,
 keine neue ContractVersion und keine fachliche API-Implementierung.**
 Auftrag: [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17), Basis main
 @ `5a0d6846b23716ac78fb1f8f7fe9f43b181843be`. PR #43 und #45 sind integriert. C1-DRAFT-10 konkretisiert Runtime-/Hostoperationen,
@@ -171,8 +171,13 @@ QueryResult = StateVersion + RuntimeStamp + ViewHash + sitzgefilterte Variante (
 
 **Konkretisierter Kandidat:** Wiederaufnahme-Cursor und fachliche Zustandsversion haben verschiedene
 Aufgaben. Der entworfene Cursor ordnet alle dauerhaften Sessionupdates (auch Sitzstatus), während StateVersion nur
-Regelschritte versioniert. Cursor = sitzgebundene StreamEpoch plus Position; Zähler auf Wire als verlustfreie
-uint64-Dezimalstrings. Flüchtige Uhranzeigen dürfen die
+Regelschritte versioniert. Cursor = sitzgebundene StreamEpoch plus Position. Erfolgreiches Create und jedes Restore
+vergeben neben der neuen RuntimeEpochId auch für jeden Sitz eine frische EpochId; keine Wiederverwendung aus dem
+Save oder einem früheren Lauf, auch bei mehrfachem Restore desselben Saves. Die Typen bleiben getrennt: eine
+Runtimeepoche bindet die Hosthistorie, eine Stream-Epoche einen Sitzstrom. Alte Subscribe-Cursor führen zu
+Snapshot plus Synchronized der neuen Stream-Epoche, nicht zu HistoryChanged (nur Submit). Gewöhnlicher Resume
+und Pause/Freigabe innerhalb derselben laufenden Instanz wechseln keine Stream-Epoche.
+Zähler auf Wire als verlustfreie uint64-Dezimalstrings. Flüchtige Uhranzeigen dürfen die
 Befehlsversion nicht bei jeder Anzeigeänderung veralten lassen und ersetzen keinen dauerhaften Spielzustand.
 Sequenz-/Receipt-/Abbruchdetails: [Baseline-Kandidat, Abschnitt 5](contract-baseline.md#session-wiederaufnahme-und-idempotenz).
 [Geschlossene Ergebnisse und Fehlerkatalog](contract-baseline.md#geschlossene-ergebnisse-und-fehlerkatalog-zur-prüfung)
@@ -200,7 +205,10 @@ keine fachlichen Rejected-Ergebnisse.
   öffentliche Gründe, keine zukünftigen Würfe. Die konkrete geschlossene Ergebnisform ist Teil der Baseline.
   - Sie ist an `StateVersion` und `RuntimeStamp` gebunden. Bei Stampabweichung `StaleRuntime`; weicht die Version
     vom Hoststand ab, antwortet der Host `StaleQuery` mit aktuellem
-    Stand; die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
+    Stand. Erst bei beiden passenden Bindungen folgt bei Aktionsqueries `MatchPaused` vor fachlichen Codes
+    wie MatchEnded/InactiveSeat/WrongPhase. Areas bleibt rein geometrisch. Diese lesende Priorität unterscheidet
+    sich bewusst von Submit (Pause vor Stale mit möglichem Seq-Verbrauch); keine Query verbraucht eine Seq.
+    Die Antwort wird nie für eine andere Version ausgegeben. Das Ergebnis trägt `StateVersion` und Sichthash.
   - Sitzbindung wie bei Befehlen (kein Vertrauen in die mitgeschickte SeatId allein). Ergebnisse enthalten nur Informationen,
     die der Sitz sehen darf; Ablehnungsdetails werden wie `Rejection` auf Informationslecks geprüft.
   - Reine `Areas`-Vorschau eigener sichtbarer lebender Einheiten ist gemäß FR-03 auch im Gegnerzug, bei Pause und nach
@@ -932,6 +940,9 @@ C1-RUNTIME bestimmt die Stufen und den Restore-Historienschnitt. ReceiptRef.runt
 Originalrequest; RuntimeStatus.stamp entspricht dem aktuellen Host, alte Receipts werden nicht umgeschrieben.
 WriterBinding gehört nicht zum kanonischen Idempotenzrequest. ReceiptLogEntry enthält exakten Originalrequest und
 Ergebnis; Digest allein reicht nicht. Beitrags-/Pfadreihenfolge gehört zum Requestvergleich.
+SeatReceiptLog.receipts hat auch über verschiedene Ursprungsepochen hinweg höchstens einen Eintrag je ClientSeq
+innerhalb der gespeicherten Historie. Restore führt nur diese Historie fort, kein Zusammenführen mit einem
+verlorenen späteren Zweig oder anderen Restores; eine solche Seq-Dopplung ist InvalidValue.
 Originalreceipt nach aktueller Writerprüfung, vor Pause/Stale; nur erstmaliges Accepted/Rejected/Stale verbraucht eine Seq.
 Conflict/OutOfOrder/RequestRefused/MatchUnavailable nicht. Technischer Abbruch keine neue Rejection-Variante.
 Projector erhält MatchId vom Host; Rules erzeugt keine UUID. ProjectedStep ohne Cursor, Runtime bindet ihn atomar.
@@ -953,8 +964,10 @@ Ein-/Ausstiegs- und Carrierhistorie, Readiness, ursachenbezogene Erholung, Welle
 Once-Fired, aktuelle Zellen/Straßen/Reste und Herkunft/Entfernung. Kein Wiedereintritt versunkener Reste.
 RngState beschreibt diese interne RNG-Form, keine zweite unabhängige Kopie im HostStateImage.
 RuntimeSave umfasst konsistent Start/State/Record/Receipts/Uhr/KI-Reste und RuntimeStamp an demselben seriellen Schnitt.
-RuntimeSave.runtime ist historisch; Restore erzeugt neuen Stamp mit neuer Epoche/revision0. Ohne neuen Epoche-
-Snapshot darf kein Client die gespeicherte niedrigere Version/NextSeq als gewöhnlichen Retry-Fortschritt übernehmen.
+RuntimeSave.runtime und Accepted.cursor gespeicherter Receipts sind historisch; Restore erzeugt neuen Stamp mit
+neuer Runtimeepoche/revision0 und frische sitzgebundene Stream-Epochen mit Position0. Nur der autoritative neue
+Snapshot-/Synchronized-Schnitt darf niedrigere gespeicherte StateVersion/NextSeq übernehmen. Ein Cursor aus dem
+alten Stream darf neue Updates weder als Duplikate verwerfen noch als Resumeanker gelten (C1-RUNTIME).
 RuntimeSave.matchId=record.matchId, start=record.start einschließlich Digest/aller normalisierten Felder,
 rngStart=record.rngStart in allen fünf Feldern. Versions- und aktueller Record-/Checkpointstand müssen ebenfalls
 passen. Checkpoint0 ist verpflichtend und bindet RngStart, das außerhalb des Startdigests liegt.
@@ -979,9 +992,12 @@ Andere Rechner müssen dieselben gebundenen Profile und bei Trainiert die passen
 zulassen. Save lädt keine beliebige Ersatz-KI; fehlendes/abweichendes Modell bleibt Preflightfehler.
 Replay der gespeicherten Befehle braucht das KI-Modell dagegen nicht als versteckten Regelinput.
 
-Save erfasst nur abgeschlossene Regelschritte und kann am sicheren Think-Schnitt Suche stoppen/Rest erfassen;
-im laufenden Host danach mit gleichem Rest neu planen, ohne Spieluhrpause. Keine Suche serialisieren.
-Restore startet pausiert und plant nach Hostfreigabe aus demselben Rest neu (C1-HOST).
+Save erfasst nur abgeschlossene Regelschritte und am kooperativen Think-Schnitt Suchdauer/Rest; allein Capture
+verwirft weder laufenden ThinkHandle/Suchfortschritt noch BestSoFar. Danach denselben Handle fortsetzen, ohne
+Spieluhrpause oder neue Allowance. Eine am Schnitt fällige Deadline zuerst samt normalen Folgen abarbeiten;
+dadurch tatsächlich überholte Suche darf regulär enden. Keine Suche serialisieren. Restore startet pausiert
+und plant nach Hostfreigabe aus demselben gespeicherten Rest neu; einfache Pause kann dagegen ein unverändertes
+BestSoFar nach vollständiger Prüfung als neue, auf die aktuelle Revision gebundene Plankopie erhalten (C1-HOST).
 Inkonsistente Versionen/Bezüge/Reststände vor Veröffentlichung ablehnen, keine halb benutzbare Partie.
 Restore pausiert, neue monotone Bezugszeit erst bei Hostfreigabe. Alte Writer/Streams können nicht weitercommitten;
 neue Epoch/Snapshot möglich, alte Receipts bleiben exakt abrufbar. Sichere Persistenz-/Authentifizierungs-I/O folgt separat.
@@ -997,6 +1013,9 @@ passenden Record-Regelschritt mit derselben Seite/Befehl/Resultversion. Historis
 RuntimeStatus nur freigegebene Statusdaten mit aktuellem Stamp/StateVersion, Agentenstatus für eigenen Sitz,
 keine Suchseeds/Privatdiagnosen; bei Finished keine laufenden Agenten-/Phasenbudgetstände.
 NoClock-Pause ist über RuntimeStatus sichtbar, nicht über ein ClockSample. Flüchtige Statussamples ersetzen keinen Save.
+In derselben Runtimeepoche laufen Live-Revisionen monoton; niedrigere Revisionen oder veraltete TurnTokens
+verwerfen. Gleiche Revisionen folgen der geordneten Verbindung. Eine fremde Epoche ersetzt den Stand nur über
+den autoritativen Snapshot-/Synchronisationsschnitt, nie durch ein verspätetes Live-Item (C1-RUNTIME).
 
 Checkpoint0 bindet Initialisierung, weitere jeden akzeptierten Schritt/Endzustand. Quellenänderung nach Aufnahme
 verändert Replay nicht; passende Engine/Rules bleibt notwendig, keine alte JavaScript-Kompatibilität zugesagt.
@@ -1006,6 +1025,10 @@ Unbekannte Tags/Felder/Versionen, fehlende Definitionen oder Digestabweichung de
 
 Lokale Host-/Agenten-/Simulationshandles sind kein serialisierter Session-Netzvertrag. C1-HOST normiert
 Autorisierung, Bindung, sichere Schnitte, Fehler und Abbruch; C1-RUNTIME die Submit-/Restore-/Resume-Reihenfolge.
+Der vertrauenswürdige Kompositions-/Transportadapter bindet IGameSession an die konkrete HostHandle-Instanz
+und den berechtigten Match-/Sitz-/Lese-/Writerkontext. Herstellung und Credentialdarstellung sind lokale
+Implementierungsgrenzen, kein zusätzlicher serialisierter Berechtigungsnachweis. Host.Pause und Release bei
+Finished liefern beide Refused.MatchFinished, vor der Prüfung auf Unchanged.
 
 ```text
 Rules.CreateMatch(StartSnapshot, RngStart) -> StartResult
