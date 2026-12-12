@@ -28,6 +28,7 @@ public sealed class InMemorySession : IGameSession
     private int _writerCount;
     private IMonotonicClock? _clock;
     private (DurationMs At, TurnToken Token)? _deadline;
+    private ulong? _frozenRemaining; // activation time left while an explicit pause holds the clock
 
     public InMemorySession(MatchId match, SeatId seat, RuntimeEpochId runtimeEpoch, EpochId streamEpoch, ScriptedRules rules,
         ulong stateVersion = 0, ulong nextClientSeq = 1)
@@ -95,7 +96,38 @@ public sealed class InMemorySession : IGameSession
     public void UseClock(IMonotonicClock clock) => _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
     /// <summary>Scripted activation deadline for one turn token (at an absolute fake-clock time).</summary>
-    public void SetDeadline(DurationMs at, TurnToken token) => _deadline = (at, token);
+    public void SetDeadline(DurationMs at, TurnToken token)
+    {
+        _deadline = (at, token);
+        _frozenRemaining = Paused && _clock is not null ? Remaining(at) : null;
+    }
+
+    private ulong Remaining(DurationMs at) => _clock!.Now.Value >= at.Value ? 0 : at.Value - _clock.Now.Value;
+
+    /// <summary>
+    /// Volatile clock sample at the current cut (no cursor/version effect), or None without clock/deadline and when finished.
+    /// Paused: the activation clock is held, remaining stays the time left at the pause and running is false.
+    /// </summary>
+    public Option<ClockSample> ClockSampleNow()
+    {
+        if (_clock is null || _deadline is not { } d || Finished) return Option<ClockSample>.None;
+        var remaining = Paused ? _frozenRemaining ?? Remaining(d.At) : Remaining(d.At);
+        return Option<ClockSample>.Some(new ClockSample(d.Token, new DurationMs(remaining), !Paused, Stamp));
+    }
+
+    /// <summary>Publishes the current clock sample as a volatile live item to every subscription; false without a sample.</summary>
+    public bool PublishClock()
+    {
+        if (ClockSampleNow() is not Option<ClockSample>.SomeCase some) return false;
+        foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.ClockCase(some.Value));
+        return true;
+    }
+
+    /// <summary>
+    /// Bound on unread items per subscription (including the cut items); exceeding it ends the subscription with exactly one
+    /// terminal End(ResyncRequired). Applies to subscriptions created afterwards; null means unbounded.
+    /// </summary>
+    public int? SubscriberCapacity { get; set; }
 
     /// <summary>Tokens whose TimeExpired step was committed, in commit order.</summary>
     public IReadOnlyList<TurnToken> TimeoutCommits => _timeouts;
@@ -105,6 +137,8 @@ public sealed class InMemorySession : IGameSession
     {
         if (Paused == paused) return;
         if (paused) ExpireIfDue(); // deadline before pause: a due timeout commits at the unpaused cut first
+        if (paused) _frozenRemaining = _clock is not null && _deadline is { } held ? Remaining(held.At) : null;
+        else if (_frozenRemaining is { } left && _deadline is { } d) { _deadline = (new DurationMs(_clock!.Now.Value + left), d.Token); _frozenRemaining = null; }
         Paused = paused; RuntimeRevision++;
         foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.RuntimeCase(Status)); // volatile live item
     }
@@ -165,7 +199,7 @@ public sealed class InMemorySession : IGameSession
             _writer = new WriterBindingId(new Guid($"00000000-0000-4000-8000-{3000 + ++_writerCount:D12}"));
             resume = MakeResume();
         }
-        var snapshot = new Snapshot(Cursor, _rules.ViewAfter(StateVersion), _rules.ViewHash, Option<ClockSample>.None, resume,
+        var snapshot = new Snapshot(Cursor, _rules.ViewAfter(StateVersion), _rules.ViewHash, ClockSampleNow(), resume,
             new Seq<SessionStatus>([new SessionStatus(_seat, SeatConnection.Connected, _writer is null ? WriterStatus.ReadOnly : WriterStatus.ActiveWriter)]), Status);
         return Done<JoinResult>(new JoinResult.JoinedCase(snapshot, new VersionId(ContractBaseline.ContractVersion)));
     }
@@ -251,7 +285,7 @@ public sealed class InMemorySession : IGameSession
         cancellationToken.ThrowIfCancellationRequested();
         if (Unavailable) return Done<SubscribeResult>(new SubscribeResult.MatchUnavailableCase());
         var cut = Cursor;
-        var handle = new Handle(this);
+        var handle = new Handle(this, SubscriberCapacity);
         if (afterCursor is Option<Cursor>.SomeCase some && some.Value.Epoch == _streamEpoch && some.Value.Position <= cut.Position)
         {
             foreach (var u in _updates.Where(u => u.Cursor.Position > some.Value.Position && u.Cursor.Position <= cut.Position))
@@ -260,10 +294,10 @@ public sealed class InMemorySession : IGameSession
         else
         {
             handle.Push(new StreamItem.SnapshotCase(new Snapshot(cut, _rules.ViewAfter(StateVersion), _rules.ViewHash,
-                Option<ClockSample>.None, binding is not null && binding == _writer ? MakeResume() : Option<WriterResumeInfo>.None,
+                ClockSampleNow(), binding is not null && binding == _writer ? MakeResume() : Option<WriterResumeInfo>.None,
                 Seq<SessionStatus>.Empty, Status)));
         }
-        handle.Push(new StreamItem.SynchronizedCase(cut, Status, Option<ClockSample>.None));
+        handle.Push(new StreamItem.SynchronizedCase(cut, Status, ClockSampleNow()));
         _live.Add(handle);
         return Done<SubscribeResult>(new SubscribeResult.SubscribedCase(handle));
     }
@@ -290,13 +324,27 @@ public sealed class InMemorySession : IGameSession
         public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) => host.SubscribeCore(afterCursor, Writer, cancellationToken);
     }
 
-    private sealed class Handle(InMemorySession owner) : SubscriptionHandle
+    private sealed class Handle(InMemorySession owner, int? capacity) : SubscriptionHandle
     {
         private readonly Channel<StreamItem> _channel = Channel.CreateUnbounded<StreamItem>(new() { SingleReader = true });
         private int _reading;
         private bool _closed;
 
-        public void Push(StreamItem item) { if (!_closed) _channel.Writer.TryWrite(item); }
+        private int _pending;
+
+        public void Push(StreamItem item)
+        {
+            if (_closed) return;
+            if (capacity is { } limit && Volatile.Read(ref _pending) >= limit)
+            {
+                // Never a silent drop: one terminal End(ResyncRequired), nothing after it; the host forgets this subscription.
+                owner._live.Remove(this);
+                Complete(new StreamItem.EndCase(StreamEndReason.ResyncRequired));
+                return;
+            }
+            Interlocked.Increment(ref _pending);
+            _channel.Writer.TryWrite(item);
+        }
         public void Complete(StreamItem.EndCase end)
         {
             if (_closed) return;
@@ -316,6 +364,7 @@ public sealed class InMemorySession : IGameSession
                 while (await _channel.Reader.WaitToReadAsync(cancellationToken))
                     while (_channel.Reader.TryRead(out var item))
                     {
+                        Interlocked.Decrement(ref _pending);
                         yield return item;
                         if (item is StreamItem.EndCase) yield break;
                     }

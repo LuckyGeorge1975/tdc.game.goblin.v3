@@ -183,7 +183,12 @@ public class WriterAndDeadlineTests
         host.SetPaused(false);
         Assert.False(host.ApplyTimeExpired(Token(2))); // a token that is not the current deadline's has no effect
         Assert.Empty(host.TimeoutCommits);
-        Assert.True(host.ExpireIfDue()); // the current token still fires after release
+        // the pause held the activation clock: 50 of 100..150 were left, the time spent paused does not count
+        Assert.False(host.ExpireIfDue());
+        d.Clock.Set(new DurationMs(549));
+        Assert.False(host.ExpireIfDue());
+        d.Clock.Set(new DurationMs(550));
+        Assert.True(host.ExpireIfDue()); // the current token fires once the remaining time has run
         Assert.Single(host.TimeoutCommits);
     }
 
