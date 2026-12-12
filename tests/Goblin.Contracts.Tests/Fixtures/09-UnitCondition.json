@@ -1,0 +1,14 @@
+{
+  "kind": "Disabling",
+  "status": "Disabled",
+  "recovery": {
+    "kind": "Some",
+    "value": {
+      "kind": "Combat",
+      "readyFrom": {
+        "seatId": "a",
+        "number": "5"
+      }
+    }
+  }
+}
