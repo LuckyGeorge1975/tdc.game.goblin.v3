@@ -204,6 +204,31 @@ public class AgentAndHostControlTests
         Assert.Equal(0UL, f.Session.RuntimeRevision); // no additional pause/revision change
     }
 
+    [Fact] // CT-77/stage 7: an already finished match gets no timeout step, neither from Pause nor from Release nor directly
+    public async Task AlreadyFinishedMatchWithADueDeadlineGetsNoTimeoutCommit()
+    {
+        foreach (var pause in new[] { true, false })
+        {
+            var f = new SessionFixture();
+            var host = new InMemoryLocalHost();
+            var handle = host.Register(f.Session);
+            var clock = new FakeClock(new DurationMs(100));
+            f.Session.UseClock(clock);
+            f.Session.SetDeadline(new DurationMs(150), new TurnToken(Seat, 1));
+            f.Session.Finished = true; // finished before the request
+            clock.Set(new DurationMs(150));
+            var control = host.Grant(handle, HostControlOps.All);
+            var result = pause ? await Pause(host, handle, control) : await Release(host, handle, control);
+            Assert.Equal(HostControlRefusalCode.MatchFinished, Assert.IsType<HostControlResult.RefusedCase>(result).Code);
+            Assert.Equal(7UL, f.Session.StateVersion);
+            Assert.Empty(f.Session.TimeoutCommits);
+            Assert.Equal(0UL, f.Session.RuntimeRevision);
+            Assert.False(f.Session.ExpireIfDue());
+            Assert.False(f.Session.ApplyTimeExpired(new TurnToken(Seat, 1)));
+            Assert.Equal(7UL, f.Session.Capture().StateVersion); // capture does not time out a finished match either
+        }
+    }
+
     [Fact] // the due-deadline cut leaves the normal cases intact
     public async Task DueTimeoutThatDoesNotEndTheMatchStillCommitsBeforeThePause()
     {

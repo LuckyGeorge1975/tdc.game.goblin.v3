@@ -167,14 +167,14 @@ public sealed class InMemorySession : IGameSession
 
     private bool ExpireAt(ulong? now)
     {
-        if (now is not { } t || Paused || _deadline is not { } d || t < d.At.Value) return false;
+        if (now is not { } t || Finished || Paused || _deadline is not { } d || t < d.At.Value) return false; // stage 7 only for a running match
         return ApplyTimeExpired(d.Token);
     }
 
     /// <summary>Host-bound system cause: a token that is not the current deadline token has no effect.</summary>
     public bool ApplyTimeExpired(TurnToken token)
     {
-        if (_clock is null || _deadline is not { } d || d.Token != token || Paused) return false;
+        if (_clock is null || Finished || _deadline is not { } d || d.Token != token || Paused) return false;
         _deadline = null;
         _timeouts.Add(token);
         CommitStep();
