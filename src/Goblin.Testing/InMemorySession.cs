@@ -5,9 +5,11 @@ using Goblin.Contracts;
 namespace Goblin.Testing;
 
 /// <summary>
-/// Single-seat, single-epoch in-memory <see cref="IGameSession"/> for scripted contract-boundary tests
-/// (C1-RUNTIME submit stages 2-6 and 8-9, query cut, subscribe barrier). Not supported on purpose: join,
-/// writer/authorization binding beyond match/seat, deadline commits (stage 7), restore and epoch change.
+/// Single-seat, single-epoch in-memory <see cref="IGameSession"/> host for scripted contract-boundary tests: all submit stages
+/// 2-9 of C1-RUNTIME (writer binding, receipts, epoch, seq, pause, scripted deadline, stale, scripted rules), query cut, subscribe
+/// barrier, join/writer replacement, capture/restore. Used directly it is the trusted internal runtime path; <see cref="Bind"/>
+/// yields transport-side bindings with write rights checked. Not supported on purpose: authentication, request limits, buffer
+/// overflow, clock samples, agent budgets, hash/version validation of saves and any real rules or runtime.
 /// </summary>
 public sealed class InMemorySession : IGameSession
 {
@@ -19,8 +21,13 @@ public sealed class InMemorySession : IGameSession
     private readonly Dictionary<ulong, (CommandEnvelope Request, SubmitReceipt Receipt)> _receipts = [];
     private readonly List<ViewUpdate> _updates = [];
     private readonly List<Handle> _live = [];
+    private readonly List<TurnToken> _timeouts = [];
     private ulong _nextClientSeq;
     private ulong _position;
+    private WriterBindingId? _writer;
+    private int _writerCount;
+    private IMonotonicClock? _clock;
+    private (DurationMs At, TurnToken Token)? _deadline;
 
     public InMemorySession(MatchId match, SeatId seat, RuntimeEpochId runtimeEpoch, EpochId streamEpoch, ScriptedRules rules,
         ulong stateVersion = 0, ulong nextClientSeq = 1)
@@ -31,9 +38,15 @@ public sealed class InMemorySession : IGameSession
 
     /// <summary>
     /// Local test cut of this fake (not a RuntimeSave and not a wire type): state version, next client seq and every stored
-    /// receipt with its unchanged original request, ordered by client seq. Capturing changes nothing and consumes nothing.
+    /// receipt with its unchanged original request, ordered by client seq. Capturing consumes no client seq; if a deadline is already due, the normal TimeExpired commit precedes the cut (the cut follows that earlier commit).
     /// </summary>
-    public SessionSave Capture() => new(_match, _seat, _runtimeEpoch, _streamEpoch, StateVersion, _nextClientSeq,
+    public SessionSave Capture()
+    {
+        ExpireIfDue(); // at or after the deadline the normal TimeExpired commit precedes the cut; NoClock/paused are exempt
+        return CaptureCut();
+    }
+
+    private SessionSave CaptureCut() => new(_match, _seat, _runtimeEpoch, _streamEpoch, StateVersion, _nextClientSeq,
         new Seq<ReceiptLogEntry>(_receipts.OrderBy(e => e.Key).Select(e => new ReceiptLogEntry(e.Value.Request, e.Value.Receipt))));
 
     /// <summary>
@@ -72,24 +85,104 @@ public sealed class InMemorySession : IGameSession
     public Cursor Cursor => new(_streamEpoch, _position);
     public bool Unavailable { get; set; }
 
+    /// <summary>Seats bound to an agent: a public writer join is Unauthorized (C1-RUNTIME, CT-81).</summary>
+    public bool SeatIsAgentBound { get; set; }
+
+    /// <summary>Without a clock the session behaves as NoClock: no deadline ever fires.</summary>
+    public void UseClock(IMonotonicClock clock) => _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <summary>Scripted activation deadline for one turn token (at an absolute fake-clock time).</summary>
+    public void SetDeadline(DurationMs at, TurnToken token) => _deadline = (at, token);
+
+    /// <summary>Tokens whose TimeExpired step was committed, in commit order.</summary>
+    public IReadOnlyList<TurnToken> TimeoutCommits => _timeouts;
+
     /// <summary>Simple host pause/release: bumps the runtime revision only, never the state version.</summary>
     public void SetPaused(bool paused)
     {
         if (Paused == paused) return;
+        if (paused) ExpireIfDue(); // deadline before pause: a due timeout commits at the unpaused cut first
         Paused = paused; RuntimeRevision++;
         foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.RuntimeCase(Status)); // volatile live item
     }
 
     public RuntimeStatus Status => new(Stamp, StateVersion, Paused, Seq<AgentRuntimeStatus>.Empty);
 
-    public ValueTask<JoinResult> JoinAsync(JoinRequest request, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException("InMemorySession does not implement Join in this tranche.");
+    /// <summary>
+    /// Host timer: when a clock is set, the session is not paused and the deadline is reached, commits the scripted
+    /// TimeExpired step once (version +1, cursor +1, ordered update). Returns whether a step was committed.
+    /// </summary>
+    public bool ExpireIfDue()
+    {
+        if (_clock is null || Paused || _deadline is not { } d || _clock.Now.Value < d.At.Value) return false;
+        return ApplyTimeExpired(d.Token);
+    }
 
-    public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default)
+    /// <summary>Host-bound system cause: a token that is not the current deadline token has no effect.</summary>
+    public bool ApplyTimeExpired(TurnToken token)
+    {
+        if (_clock is null || _deadline is not { } d || d.Token != token || Paused) return false;
+        _deadline = null;
+        _timeouts.Add(token);
+        CommitStep();
+        return true;
+    }
+
+    private ViewUpdate CommitStep()
+    {
+        var from = StateVersion;
+        StateVersion++; _position++;
+        var update = new ViewUpdate(Cursor, from, StateVersion, _rules.ViewAfter(StateVersion), _rules.ViewHash, Seq<PlayerEvent>.Empty);
+        _updates.Add(update);
+        foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.UpdateCase(update));
+        return update;
+    }
+
+    /// <summary>Internal trusted runtime path (no binding check), e.g. the controller of an agent-bound seat.</summary>
+    public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default) =>
+        SubmitCore(envelope, null, cancellationToken);
+
+    /// <summary>A transport-side session bound to this host: read-only (<c>null</c>) or one writer binding.</summary>
+    public IGameSession Bind(WriterBindingId? writer) => new Binding(this, writer);
+
+    public ValueTask<JoinResult> JoinAsync(JoinRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (request.ContractVersion != new VersionId(ContractBaseline.ContractVersion))
+            return Done<JoinResult>(new JoinResult.RequestRefusedCase(RequestRefusalCode.UnsupportedContractVersion));
+        if (Unavailable || request.MatchId != _match) return Done<JoinResult>(new JoinResult.MatchUnavailableCase());
+        if (request.SeatId != _seat) return Done<JoinResult>(new JoinResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
+        var writer = request.Mode is JoinMode.WriterCase;
+        if (writer && SeatIsAgentBound) return Done<JoinResult>(new JoinResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
+        Option<WriterResumeInfo> resume = Option<WriterResumeInfo>.None;
+        if (writer)
+        {
+            // A new writer binding replaces the previous one at this serial point; a read-only join never does.
+            _writer = new WriterBindingId(new Guid($"00000000-0000-4000-8000-{3000 + ++_writerCount:D12}"));
+            resume = MakeResume();
+        }
+        var snapshot = new Snapshot(Cursor, _rules.ViewAfter(StateVersion), _rules.ViewHash, Option<ClockSample>.None, resume,
+            new Seq<SessionStatus>([new SessionStatus(_seat, SeatConnection.Connected, _writer is null ? WriterStatus.ReadOnly : WriterStatus.ActiveWriter)]), Status);
+        return Done<JoinResult>(new JoinResult.JoinedCase(snapshot, new VersionId(ContractBaseline.ContractVersion)));
+    }
+
+    private Option<WriterResumeInfo> MakeResume()
+    {
+        var last = _receipts.Count == 0 ? Option<SubmitReceipt>.None : Option<SubmitReceipt>.Some(_receipts[_receipts.Keys.Max()].Receipt);
+        return Option<WriterResumeInfo>.Some(new WriterResumeInfo(_writer!.Value, _nextClientSeq, last, _runtimeEpoch));
+    }
+
+    private ValueTask<SubmitResult> SubmitCore(CommandEnvelope envelope, Binding? binding, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(envelope);
         cancellationToken.ThrowIfCancellationRequested();
-        // Stage 2: bound match and seat. Unavailable match carries no seq data.
+        // Stage 2: write mode and writer binding first (a replaced writer is refused even for old retries), then match/seat.
+        if (binding is not null)
+        {
+            if (binding.Writer is null) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
+            if (binding.Writer != _writer) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.WriterReplaced));
+        }
         if (Unavailable || envelope.MatchId != _match) return Done<SubmitResult>(new SubmitResult.MatchUnavailableCase());
         if (envelope.SeatId != _seat) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
         // Stage 3: existing receipt for the full idempotency key, before pause/stale/activity checks.
@@ -103,6 +196,8 @@ public sealed class InMemorySession : IGameSession
         if (envelope.ClientSeq != _nextClientSeq) return Done<SubmitResult>(new SubmitResult.OutOfOrderCase(_nextClientSeq));
         // Stage 6: pause wins over everything below, consumes no seq.
         if (Paused) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.MatchPaused));
+        // Stage 7: a reached deadline commits TimeExpired first; the request is then judged against the new state.
+        ExpireIfDue();
         var reference = new ReceiptRef(envelope.MatchId, envelope.RuntimeEpoch, envelope.SeatId, envelope.ClientSeq);
         SubmitReceipt receipt;
         // Stage 8: stale expected version is stored and consumes the seq, without rules effect.
@@ -116,11 +211,7 @@ public sealed class InMemorySession : IGameSession
             var rejection = _rules.Next(envelope);
             if (rejection is null)
             {
-                var from = StateVersion;
-                StateVersion++; _position++;
-                var update = new ViewUpdate(Cursor, from, StateVersion, _rules.ViewAfter(StateVersion), _rules.ViewHash, Seq<PlayerEvent>.Empty);
-                _updates.Add(update);
-                foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.UpdateCase(update));
+                CommitStep();
                 receipt = new SubmitReceipt.AcceptedCase(reference, StateVersion, Cursor);
             }
             else receipt = new SubmitReceipt.RejectedCase(reference, StateVersion, rejection);
@@ -149,7 +240,10 @@ public sealed class InMemorySession : IGameSession
     /// cursor of another stream epoch or one beyond the cut yields a snapshot at the cut (from the scripted
     /// view and the session status) plus the barrier. The handle then stays live until it is ended or disposed.
     /// </summary>
-    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default)
+    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) =>
+        SubscribeCore(afterCursor, null, cancellationToken);
+
+    private ValueTask<SubscribeResult> SubscribeCore(Option<Cursor> afterCursor, WriterBindingId? binding, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (Unavailable) return Done<SubscribeResult>(new SubscribeResult.MatchUnavailableCase());
@@ -163,7 +257,8 @@ public sealed class InMemorySession : IGameSession
         else
         {
             handle.Push(new StreamItem.SnapshotCase(new Snapshot(cut, _rules.ViewAfter(StateVersion), _rules.ViewHash,
-                Option<ClockSample>.None, Option<WriterResumeInfo>.None, Seq<SessionStatus>.Empty, Status)));
+                Option<ClockSample>.None, binding is not null && binding == _writer ? MakeResume() : Option<WriterResumeInfo>.None,
+                Seq<SessionStatus>.Empty, Status)));
         }
         handle.Push(new StreamItem.SynchronizedCase(cut, Status, Option<ClockSample>.None));
         _live.Add(handle);
@@ -181,6 +276,16 @@ public sealed class InMemorySession : IGameSession
     public int LiveSubscriptions => _live.Count;
 
     private static ValueTask<T> Done<T>(T value) => new(value);
+
+    private sealed class Binding(InMemorySession host, WriterBindingId? writer) : IGameSession
+    {
+        public WriterBindingId? Writer { get; } = writer;
+        public ValueTask<JoinResult> JoinAsync(JoinRequest request, CancellationToken cancellationToken = default) => host.JoinAsync(request, cancellationToken);
+        public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default) =>
+            host.SubmitCore(envelope ?? throw new ArgumentNullException(nameof(envelope)), this, cancellationToken);
+        public ValueTask<QueryResult> QueryAsync(QueryEnvelope envelope, CancellationToken cancellationToken = default) => host.QueryAsync(envelope, cancellationToken);
+        public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) => host.SubscribeCore(afterCursor, Writer, cancellationToken);
+    }
 
     private sealed class Handle(InMemorySession owner) : SubscriptionHandle
     {
