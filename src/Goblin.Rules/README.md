@@ -52,7 +52,8 @@ aus derselben freigegebenen Baseline. Alle Bausteine sind intern; kein neuer Wir
   Zielreferenzen, Reichweite und tatsächliche Feuer-/Beobachtungsrechte bleiben beim späteren Regelkontext.
 - `PathFinder.Suggest`: Dijkstra mit Schlüssel (Gesamtkosten, vollständige Nachbarindexfolge). `PathCell`
   enthält bereits vom aufrufenden Kontext abgeleitete positive Eintrittskosten, Blockierung und Stoppwirkung;
-  es ist keine zweite Gelände-/Einheitenmatrix. Gleiche Kosten werden lexikographisch entschieden, veraltete
+  Auch die Startzelle muss positive Eintrittskosten tragen, obwohl ihr Eintritt nicht berechnet wird.
+  Es ist keine zweite Gelände-/Einheitenmatrix. Gleiche Kosten werden lexikographisch entschieden, veraltete
   Queueeinträge ignoriert. Eintritt ins Stoppfeld darf Ziel sein, es wird danach nicht expandiert. Eigene
   Startbelegung bzw. Startstopp hindern das Verlassen nicht; andere blockierte Felder bleiben gesperrt.
   Summen/Budget sind verbreitert; vor Addition wird gegen das Restbudget geprüft. Zero-Cost-/Doppelzellen
