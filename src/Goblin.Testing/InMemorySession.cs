@@ -1,0 +1,139 @@
+using System.Runtime.CompilerServices;
+using Goblin.Contracts;
+
+namespace Goblin.Testing;
+
+/// <summary>
+/// Single-seat, single-epoch in-memory <see cref="IGameSession"/> for scripted contract-boundary tests
+/// (C1-RUNTIME submit stages 2-6 and 8-9, query cut, subscribe barrier). Not supported on purpose: join,
+/// writer/authorization binding beyond match/seat, deadline commits (stage 7), restore and epoch change.
+/// </summary>
+public sealed class InMemorySession : IGameSession
+{
+    private readonly MatchId _match;
+    private readonly SeatId _seat;
+    private readonly RuntimeEpochId _runtimeEpoch;
+    private readonly EpochId _streamEpoch;
+    private readonly ScriptedRules _rules;
+    private readonly Dictionary<ulong, (CommandEnvelope Request, SubmitReceipt Receipt)> _receipts = [];
+    private readonly List<ViewUpdate> _updates = [];
+    private ulong _nextClientSeq;
+    private ulong _position;
+
+    public InMemorySession(MatchId match, SeatId seat, RuntimeEpochId runtimeEpoch, EpochId streamEpoch, ScriptedRules rules,
+        ulong stateVersion = 0, ulong nextClientSeq = 1)
+    {
+        _match = match; _seat = seat; _runtimeEpoch = runtimeEpoch; _streamEpoch = streamEpoch;
+        _rules = rules; StateVersion = stateVersion; _nextClientSeq = nextClientSeq;
+    }
+
+    public ulong StateVersion { get; private set; }
+    public ulong NextClientSeq => _nextClientSeq;
+    public bool Paused { get; private set; }
+    public ulong RuntimeRevision { get; private set; }
+    public RuntimeStamp Stamp => new(_runtimeEpoch, RuntimeRevision);
+    public Cursor Cursor => new(_streamEpoch, _position);
+    public bool Unavailable { get; set; }
+
+    /// <summary>Simple host pause/release: bumps the runtime revision only, never the state version.</summary>
+    public void SetPaused(bool paused)
+    {
+        if (Paused == paused) return;
+        Paused = paused; RuntimeRevision++;
+    }
+
+    public RuntimeStatus Status => new(Stamp, StateVersion, Paused, Seq<AgentRuntimeStatus>.Empty);
+
+    public ValueTask<JoinResult> JoinAsync(JoinRequest request, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("InMemorySession does not implement Join in this tranche.");
+
+    public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(envelope);
+        cancellationToken.ThrowIfCancellationRequested();
+        // Stage 2: bound match and seat. Unavailable match carries no seq data.
+        if (Unavailable || envelope.MatchId != _match) return Done<SubmitResult>(new SubmitResult.MatchUnavailableCase());
+        if (envelope.SeatId != _seat) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
+        // Stage 3: existing receipt for the full idempotency key, before pause/stale/activity checks.
+        if (_receipts.TryGetValue(envelope.ClientSeq, out var known) && known.Request.RuntimeEpoch == envelope.RuntimeEpoch)
+            return Done<SubmitResult>(known.Request == envelope
+                ? new SubmitResult.ReceiptCase(known.Receipt)
+                : new SubmitResult.ConflictCase(envelope.ClientSeq));
+        // Stage 4: an unknown request from another epoch is never executed again.
+        if (envelope.RuntimeEpoch != _runtimeEpoch) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.HistoryChanged));
+        // Stage 5.
+        if (envelope.ClientSeq != _nextClientSeq) return Done<SubmitResult>(new SubmitResult.OutOfOrderCase(_nextClientSeq));
+        // Stage 6: pause wins over everything below, consumes no seq.
+        if (Paused) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.MatchPaused));
+        var reference = new ReceiptRef(envelope.MatchId, envelope.RuntimeEpoch, envelope.SeatId, envelope.ClientSeq);
+        SubmitReceipt receipt;
+        // Stage 8: stale expected version is stored and consumes the seq, without rules effect.
+        if (envelope.ExpectedStateVersion != StateVersion)
+        {
+            receipt = new SubmitReceipt.StaleCase(reference, envelope.ExpectedStateVersion, StateVersion);
+        }
+        else
+        {
+            // Stage 9: scripted rules step; accepted advances the version and the stream position atomically.
+            var rejection = _rules.Next(envelope);
+            if (rejection is null)
+            {
+                var from = StateVersion;
+                StateVersion++; _position++;
+                _updates.Add(new ViewUpdate(Cursor, from, StateVersion, _rules.ViewAfter(StateVersion), _rules.ViewHash, Seq<PlayerEvent>.Empty));
+                receipt = new SubmitReceipt.AcceptedCase(reference, StateVersion, Cursor);
+            }
+            else receipt = new SubmitReceipt.RejectedCase(reference, StateVersion, rejection);
+        }
+        _receipts[envelope.ClientSeq] = (envelope, receipt);
+        _nextClientSeq++;
+        return Done<SubmitResult>(new SubmitResult.ReceiptCase(receipt));
+    }
+
+    public ValueTask<QueryResult> QueryAsync(QueryEnvelope envelope, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(envelope);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Unavailable || envelope.MatchId != _match) return Done<QueryResult>(new QueryResult.MatchUnavailableCase());
+        if (envelope.SeatId != _seat) return Done<QueryResult>(new QueryResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
+        if (envelope.Runtime != Stamp) return Done<QueryResult>(new QueryResult.StaleRuntimeCase(envelope.Runtime, Stamp));
+        if (envelope.StateVersion != StateVersion) return Done<QueryResult>(new QueryResult.StaleQueryCase(envelope.StateVersion, StateVersion));
+        // Pause blocks action queries but not pure geometry; no seq, state, cursor or receipt effect either way.
+        if (Paused && envelope.Query is not Query.AreasCase) return Done<QueryResult>(new QueryResult.RequestRefusedCase(RequestRefusalCode.MatchPaused));
+        var answer = _rules.QueryAnswer ?? throw new InvalidOperationException("No scripted query answer.");
+        return Done<QueryResult>(new QueryResult.SuccessCase(StateVersion, _rules.ViewHash, answer(envelope.Query), Stamp));
+    }
+
+    /// <summary>
+    /// Replays durable updates after a same-epoch cursor, then the single Synchronized barrier; a cursor
+    /// of another stream epoch or no cursor yields <paramref name="snapshot"/> plus the barrier.
+    /// </summary>
+    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) =>
+        SubscribeAsync(afterCursor, null, cancellationToken);
+
+    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, Snapshot? snapshot, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Unavailable) return Done<SubscribeResult>(new SubscribeResult.MatchUnavailableCase());
+        var items = new List<StreamItem>();
+        var cut = Cursor;
+        if (afterCursor is Option<Cursor>.SomeCase some && some.Value.Epoch == _streamEpoch && some.Value.Position <= cut.Position)
+            items.AddRange(_updates.Where(u => u.Cursor.Position > some.Value.Position && u.Cursor.Position <= cut.Position)
+                .Select(u => (StreamItem)new StreamItem.UpdateCase(u)));
+        else
+            items.Add(new StreamItem.SnapshotCase(snapshot ?? throw new InvalidOperationException("Snapshot required without a usable cursor.")));
+        items.Add(new StreamItem.SynchronizedCase(cut, Status, Option<ClockSample>.None));
+        return Done<SubscribeResult>(new SubscribeResult.SubscribedCase(new Handle(items)));
+    }
+
+    private static ValueTask<T> Done<T>(T value) => new(value);
+
+    private sealed class Handle(IReadOnlyList<StreamItem> items) : SubscriptionHandle
+    {
+        public override async IAsyncEnumerable<StreamItem> ReadAllAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            foreach (var item in items) { cancellationToken.ThrowIfCancellationRequested(); yield return item; await Task.Yield(); }
+        }
+        public override ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}
