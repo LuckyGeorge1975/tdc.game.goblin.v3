@@ -135,12 +135,25 @@ in #48 bzw. #50. Sie ergänzen DP-08 und ersetzen keine frühere Wahl. SPEC-Nach
   in [PR #49](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49) integriert (main `87ff040`); [unabhängiges Delta-Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/49#issuecomment-7619836849) ohne P1/P2. Das ist
   ein Dokumentationskandidat im Vertragsentwurf, kein Freeze, keine ContractVersion, keine Implementierung.
 - **C1-U13** (Ziehungsfolge der Flächenrakete: Zentrum, dann C1-GEOM-Nachbarindizes 0…5, je Feld UnitId; Readiness-Vergleichswert 0;
-  GEV auch ohne Hauptbewegung im Vertragstext): Draft-[PR #51](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51), Stand beim Nachführen Head `21d2a1f`, noch **nicht integriert**;
+  GEV auch ohne Hauptbewegung im Vertragstext): [PR #51](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51), beim Nachführen (11.12.) Draft auf Head `21d2a1f`, inzwischen mit Head `33bc17e` als `e7d01e2` integriert (siehe §1e);
   [unabhängiges Review](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7620921154) ohne P1/P2. Behandlung wie oben: technischer Kandidat, keine Fachwahl.
 - Der [unabhängige SPEC-Soll-Abgleich](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/47#issuecomment-7619984154) (gewählte/bestätigte Soll-Zeilen, keine Vollprüfung historischer Ist-Belege) ist geschlossen im benannten Umfang.
 
 **Weiter offen (nicht schließen):** C1-OPEN-08 insgesamt, die Primärcode-Reihenfolge mehrerer innerer fachlicher Ablehnungsgründe,
 Rules-private Schemas, Laufzeit-/Konformitäts-/Leistungsnachweise und ein benannter Baseline-Freeze.
+
+### 1e. Nachführung vom 12.12.2026 (DOC-SYNC-2)
+
+Keine neuen B-/O-Kennungen; B-49…51 und alle früheren Einträge sind unverändert.
+Stand main `79eef1d` (nur Dokumentation, keine Implementierung):
+
+- Integriert: PR #51 (`e7d01e2`, C1-U13/CT-100), #53 (`6ed0126`, DOC-SYNC #52), #55 (`762c69e`, C1-CODE), #57 (`30227d1`, C1-VERSION/C1-BASE),
+  #59 (`1837df1`, G-02-Status) und #60 (`79eef1d`, G-02-P3-Nachtrag A…E). Alle technischen Formen bleiben **Kandidaten**; keine persönlich gewählte Wireform.
+- Unabhängige Reviews im jeweils benannten Umfang: [C1-U13/CT-100](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/51#issuecomment-7621431237), [C1-CODE](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/55#issuecomment-7622248623),
+  [C1-VERSION/G-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/57#issuecomment-7624741847), [G-02/C1-REV-D](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071), [P3-Nachtrag](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/60#issuecomment-7626629252).
+- Die „Weiter offen“-Liste aus §1d ist damit überholt für: Primärcode-Reihenfolge mehrerer Ablehnungsgründe (Kandidat C1-CODE) und Typ-/Operations-/Informationszusammenhang (G-02). Noch offen: der persönliche Baselinebeschluss
+  G-04 am konkreten Stand ([#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56)), ein redaktioneller P3 zum Ablehnungscode bei fremdem Simulationszustand (P3-F), Rules-private Schemas und alle Implementierungs-/Konformitätsnachweise.
+- Die SPEC-Dateien tragen dazu je einen Stand-Absatz und gezielte „Nachführung 12.12.2026“-Zusätze an den betroffenen `Offen (Soll)`-Zeilen. Ältere Offen-Zeilen können historisch sein und sind nach Beschluss bzw. Profilumfang auszuwerten. Beantwortet bzw. technisch ausgearbeitet sind insbesondere GEV-Phase (DP-08b/B-20; MOV-REST/FT02 regeln die Bewegungsberechtigung getrennt) und der Fehlercode-Satz (C1-CODE, Kandidat bis G-04); K9 entfällt für gewähltes Rammen, Überrennen und gemischte Gegnerbelegung sind zurückgestellt (außerhalb des Umfangs). Spezialinfanterie, VIS/Tarnung und die historisch fehlende Einzelbestätigung jeder CRT-Zelle sind Belegvorbehalte bzw. Erweiterungsumfang, keine Blocker der Baseline; ein konkreter Gegenfall ist gesondert zu benennen.
 
 ## 2. Architektur- und Arbeitsvorschläge
 

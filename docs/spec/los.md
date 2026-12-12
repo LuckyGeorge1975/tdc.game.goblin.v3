@@ -19,6 +19,8 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 
 ## 2. Kandidaten
 
+> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Ältere `Offen (Soll)`-Zeilen können historisch sein; ob eine Frage noch offen ist, ist nach dem verlinkten Beschluss bzw. dem gewählten Profilumfang auszuwerten (Beschlüsse: [decisions.md](../decisions.md); außerhalb des gewählten Umfangs liegende Erweiterungen sind zurückgestellt, nicht Teil der Baseline).
+
 ### R-LOS-001 · Grundsatz: nur Zwischenfelder blockieren
 - **Profil:** CORE, LEGACY, FULL.
 - **Beschreibung:** Eine Sichtlinie von Feld A nach Feld B ist frei, wenn kein **Zwischenfeld** (weder Start noch Ziel) ein sichtblockierendes Gelände hat. Eine Einheit im Start- oder Zielfeld darf also sehen bzw. gesehen werden, auch wenn dieses Feld blockierendes Gelände ist. Sichtlinie wird für beide Teams gleich berechnet.
@@ -49,7 +51,7 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Beleg:** T-MOD `supercover-line.test.mjs:11-34,35-49` (Grenzlinie `A↔B` liefert beide Nachbarn in beiden Richtungen; Mittellinie; symmetrisch und eindeutig für 5×5 Felder); T-CORE `core-supercover-profile.test.mjs:56-84` (jeder Randblocker sperrt in beide Richtungen in Query und `Fire`; beide Teams); T-VM `legacy-supercover-profile.test.mjs:71-96` (`lineOfSight` für ausgewählte Blocker-/Mittellinien-/Endpunktfälle; der vollständige 4×4-Vergleich prüft ausschließlich die Geometrie-Helfer `GoblinHexSupercover.intermediateHexes` und `supercoverIntermediateHexes`, nicht `lineOfSight`).
 - **Soll (gewählt, Auftraggeber, [DP-05a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555775348)):** **Ja**: strenges Supercover ist das gewählte Sichtmodell (exakt, symmetrisch, beide Nachbarn bei Grenzlinien).
 - **Abweichung Ist ↔ Soll:** keine belegt für das Modell selbst; im Ist gilt es nur in den in §1 genannten Profilen.
-- **Offen (Soll):** technische Ableitung (Ganzzahl-/Koordinatenform und Gleichstandsnamen) im Vertragsreview, keine weitere fachliche Wahl.
+- **Offen (Soll):** technische Ableitung (Ganzzahl-/Koordinatenform und Gleichstandsnamen) im Vertragsreview, keine weitere fachliche Wahl. **Nachführung 12.12.2026 (DOC-SYNC-2):** Kandidat C1-GEOM (strikter Supercover, B-31) und Gleichstandsnamen im Vertrag, im benannten Umfang unabhängig geprüft (REV-A, PR #43); G-04 offen.
 
 ### R-LOS-004 · Profilbindung und Schließen bei Unklarheit (fail-closed)
 - **Profil:** LEGACY, FULL; CORE.
@@ -84,7 +86,7 @@ Nicht erfasst: Pilotprofile jenseits dieser Zuordnung (Nachweis der vollständig
 - **Herkunft:** `hex.mjs:81-109` (Ausnahmen `:102-106`), `game-core.mjs:140-148`, `:240`.
 - **Beleg:** T-CORE `core-game.test.mjs:53-67`, `core-phase.test.mjs:133-145` (generischer Pfad). Eigene Quellprobe (einmalig gegen `ce3f599`; Helfernachweis, kein Dispatcher-/Startzustandstest): sichtbarer, benachbarter lebender Gegner in der aktiven Feuerphase liefert in v2/v4 ein Ziel, in v5/v6/v7 `[]` (von Codex im Review zu #9 gemeldet und von mir unabhängig mit `queryAreas` und den `rulesVersion`-Werten aus `profile-contract.mjs` reproduziert).
 - **Soll (gewählt, Auftraggeber, [DP-12a](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7581460986) / [FR-03](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7588460026)):** **Indirekte Sichtausnahme nur für Indirektfeuer:** Das Geschütz braucht keine eigene Sichtlinie, wenn ein ausdrücklich benannter zulässiger Beobachter freie Sicht zum Ziel hat; die allgemeine direkte LoS-Pflicht bleibt (Details: `wpn.md` R-WPN-007). Die **Flächenrakete U13** braucht die eigene freie Sichtlinie zum Einschlagfeld (`wpn.md` R-WPN-006). **Reine Vorschauen** (Reichweite, Kosten, Sichtlinie eigener sichtbarer lebender Einheiten) sind auch während des Gegnerzugs, in der Pause und nach Partieende zulässig, getrennt von aktuell legalen Aktionsangeboten (FR-03, Option B).
-- **Offen (Soll):** Reichweitenform mit mehreren Waffen/Beobachter (FIR, technisch); Vorschauabfragen: technische Form und Begrenzung (C1-OPEN-08).
+- **Offen (Soll):** Reichweitenform mit mehreren Waffen/Beobachter (FIR, technisch); Vorschauabfragen: technische Form und Begrenzung (C1-OPEN-08). **Nachführung 12.12.2026 (DOC-SYNC-2):** Vorschauabfragen: `Query.Areas`/`AreaResult` und `Query.ValidateAttack` als Kandidat; reine Vorschau eigener sichtbarer lebender Einheiten auch im Gegnerzug/bei Pause/nach Partieende: B-48 (FR-03).
 
 ## 3. Randfälle
 
