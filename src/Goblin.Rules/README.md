@@ -1,4 +1,6 @@
-# Goblin.Rules – erste RULES-1-Tranche
+# Goblin.Rules – interne Bausteine
+
+## Zufallsquelle (erste Tranche)
 
 Interner PCG32-/W6-Baustein gemäß [C1-RNG](../../docs/contract-baseline.md) und
 [Auftrag #65](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/65).
@@ -31,3 +33,40 @@ Ausführung im Repo-Root mit gepinntem SDK über die dokumentierten Restore-/Bui
 Kein vollständiger Regelkern, Kampf, Bewegung, Runtime oder vollständiger Replaynachweis. TEST-1 ist
 keine Abhängigkeit; der Baustein benötigt weder Uhr noch I/O noch globale Zufallsquelle. Browser/WASM
 wird durch die portablen Ganzzahloperationen berücksichtigt, hier aber noch nicht als Laufzeit getestet.
+
+
+## Hexgeometrie und Pfadvorschläge (zweite Tranche)
+
+[Auftrag #70](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/70) implementiert C1-GEOM/C1-PATH
+aus derselben freigegebenen Baseline. Alle Bausteine sind intern; kein neuer Wiretyp und keine Engineversion.
+
+- `HexCoordinates`: sechs fest indizierte Nachbarn, verbreiterte symmetrische Distanz, ausdrücklich odd-r
+  deklarierter Import/Export mit floor bei negativen Zeilen. `Try*` liefert bei I32-Bereichsüberschreitung false
+  statt Wraparound; ein nicht darstellbarer Nachbar wird nicht als Kartenfeld erfunden. Falsche Nachbarindizes
+  sind ein Programmierfehler. Distanz ist kein Bewegungspreis.
+- `Supercover`: exakter Schnitt des Mittelpunktsegments mit geschlossenen Hexpolygonen. Rationale Grenzen
+  werden mit Int128-Kreuzprodukten verglichen, einschließlich reiner Eckberührung. Ausgangskoordinaten,
+  Differenzen und Halbraumwerte aus I32-Eingaben passen in Int64; Produkte benötigen mehr als64 Bit.
+  `IntermediateHexes` prüft ausschließlich endlich vorgegebene Kartenfelder, entfernt Endpunkte und sortiert
+  eindeutig nach (r,q). `IsClear` prüft nur übergebene Blocker; ihre fachliche Auswahl sowie gültige Karte,
+  Zielreferenzen, Reichweite und tatsächliche Feuer-/Beobachtungsrechte bleiben beim späteren Regelkontext.
+- `PathFinder.Suggest`: Dijkstra mit Schlüssel (Gesamtkosten, vollständige Nachbarindexfolge). `PathCell`
+  enthält bereits vom aufrufenden Kontext abgeleitete positive Eintrittskosten, Blockierung und Stoppwirkung;
+  es ist keine zweite Gelände-/Einheitenmatrix. Gleiche Kosten werden lexikographisch entschieden, veraltete
+  Queueeinträge ignoriert. Eintritt ins Stoppfeld darf Ziel sein, es wird danach nicht expandiert. Eigene
+  Startbelegung bzw. Startstopp hindern das Verlassen nicht; andere blockierte Felder bleiben gesperrt.
+  Summen/Budget sind verbreitert; vor Addition wird gegen das Restbudget geprüft. Zero-Cost-/Doppelzellen
+  sind Programmierfehler. Fehlende/unerreichbare Ziele ergeben lokal null, kein neuer öffentlicher Fehlercode.
+  Ein Vorschlag enthält nur betretende Felder ohne Start; Start=Ziel liefert leeren Weg/Kosten0, noch keine
+  Zusage eines legalen Move-Befehls. Eine bestätigte manuelle Route wird hier weder geprüft noch umgeleitet.
+
+Der Aufrufer bindet die Eingaben an den richtigen Zustand/Akteur und das nominale bzw. aktuelle Budget und
+prüft Ressourcenlimits vor der Ausführung. Alle Karten-/Blockerfolgen müssen endlich und während des Aufrufs
+stabil sein. Keine universelle Karte aus weit auseinanderliegenden I32-Endpunkten erzeugen. Das ist noch kein
+WASM-Laufzeit-/Ressourcennachweis; eine optimierte Kandidatenerzeugung wäre später gegen dieselben Tests zu prüfen.
+Keine RNG-Ziehung, Zustandsänderung, Gefahrenauswertung oder Außenwirkung in diesen Hilfsfunktionen.
+
+CT60–63 werden mit allen freigegebenen Vektoren, Umkehrung/Translation/I32-Grenzen, unabhängiger BigInteger-
+Polygon-/Segmentreferenz (statt derselben Halbraumrechnung) und vollständiger einfacher Pfadsuche auf kleinen
+gewichteten Testgraphen geprüft. Aktuelle Bewegungsrechte, eigene/eigene-fremde Belegung, Gelände-/Straßenregeln,
+Gefahren und Phasenintegration müssen spätere echte Movement-/Areas-Operationen mit diesen Bausteinen verbinden.
