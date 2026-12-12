@@ -137,22 +137,94 @@ public class AgentAndHostControlTests
         Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Pause(host, handle, ScriptedControl.Denied())).Code);
     }
 
-    [Fact] // CT-76: foreign host handle and unavailable match
-    public async Task ForeignHandleAndUnavailableMatchAreRefusedAsMatchUnavailable()
+    [Fact] // CT-76: unavailable match
+    public async Task UnavailableMatchIsRefusedAsMatchUnavailable()
     {
         var (host, session, handle) = Host(out _);
-        var foreign = new InMemoryLocalHost().Register(new SessionFixture().Session);
-        Assert.Equal(HostControlRefusalCode.MatchUnavailable, Assert.IsType<HostControlResult.RefusedCase>(await Pause(host, foreign, ScriptedControl.Allowed())).Code);
         session.Unavailable = true;
-        Assert.Equal(HostControlRefusalCode.MatchUnavailable, Assert.IsType<HostControlResult.RefusedCase>(await Pause(host, handle, ScriptedControl.Allowed())).Code);
+        Assert.Equal(HostControlRefusalCode.MatchUnavailable, Assert.IsType<HostControlResult.RefusedCase>(await Pause(host, handle, host.Grant(handle, HostControlOps.All))).Code);
         Assert.False(session.Paused);
+    }
+
+    [Fact] // C1-HOST: control is bound to owner/host, handle and permitted operations
+    public async Task ControlIsBoundToItsHostHandleAndOperationsAndGrantsNothingElsewhere()
+    {
+        var (hostA, sessionA, handleA) = Host(out _);
+        var hostB = new InMemoryLocalHost();
+        var sessionB = new SessionFixture().Session;
+        var handleB = hostB.Register(sessionB);
+        var controlA = hostA.Grant(handleA, HostControlOps.All);
+        Assert.IsType<HostControlResult.ChangedCase>(await Pause(hostA, handleA, controlA));
+        // the same control at host B with B's own valid handle: Unauthorized, no status/revision effect
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Pause(hostB, handleB, controlA)).Code);
+        Assert.Equal((false, 0UL), (sessionB.Paused, sessionB.RuntimeRevision));
+        // a control for B's handle does not work at host A's handle, nor with a foreign host/handle
+        var controlB = hostB.Grant(handleB, HostControlOps.All);
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Release(hostA, handleA, controlB)).Code);
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Pause(hostA, handleB, controlA)).Code);
+        // the matching control and handle used through the wrong host object: the owner binding alone refuses it
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Release(hostB, handleA, controlA)).Code);
+        Assert.True(sessionA.Paused);
+        Assert.Equal(1UL, sessionA.RuntimeRevision);
+        Assert.Throws<ArgumentException>(() => hostA.Grant(handleB, HostControlOps.All)); // the trusted factory never mints a foreign binding
+    }
+
+    [Fact] // permitted operations: a pause-only control cannot release and vice versa
+    public async Task AControlOnlyAuthorizesItsGrantedOperations()
+    {
+        var (host, session, handle) = Host(out _);
+        var pauseOnly = host.Grant(handle, HostControlOps.Pause);
+        var releaseOnly = host.Grant(handle, HostControlOps.Release);
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Release(host, handle, pauseOnly)).Code);
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Pause(host, handle, releaseOnly)).Code);
+        Assert.Equal(0UL, session.RuntimeRevision);
+        Assert.IsType<HostControlResult.ChangedCase>(await Pause(host, handle, pauseOnly));
+        Assert.Equal(HostControlRefusalCode.Unauthorized, Assert.IsType<HostControlResult.RefusedCase>(await Release(host, handle, pauseOnly)).Code);
+        Assert.True(session.Paused);
+        Assert.IsType<HostControlResult.ChangedCase>(await Release(host, handle, releaseOnly));
+        Assert.False(session.Paused);
+    }
+
+    [Fact] // CT-75/77: a due deadline commits first; if it ends the match the request is MatchFinished, not Changed
+    public async Task DueTimeoutThatEndsTheMatchMakesThePauseRefusedAsFinished()
+    {
+        var f = new SessionFixture();
+        var host = new InMemoryLocalHost();
+        var handle = host.Register(f.Session);
+        var clock = new FakeClock(new DurationMs(100));
+        f.Session.UseClock(clock);
+        f.Session.SetDeadline(new DurationMs(150), new TurnToken(Seat, 1));
+        f.Rules.ViewAfterScript = version => { if (version == 8) f.Session.Finished = true; return View(version); }; // the timeout step ends the match
+        clock.Set(new DurationMs(150));
+        var result = await Pause(host, handle, host.Grant(handle, HostControlOps.All));
+        Assert.Equal(HostControlRefusalCode.MatchFinished, Assert.IsType<HostControlResult.RefusedCase>(result).Code);
+        Assert.Equal(8UL, f.Session.StateVersion); // the normal timeout commit stays
+        Assert.Single(f.Session.TimeoutCommits);
+        Assert.False(f.Session.Paused);
+        Assert.Equal(0UL, f.Session.RuntimeRevision); // no additional pause/revision change
+    }
+
+    [Fact] // the due-deadline cut leaves the normal cases intact
+    public async Task DueTimeoutThatDoesNotEndTheMatchStillCommitsBeforeThePause()
+    {
+        var f = new SessionFixture();
+        var host = new InMemoryLocalHost();
+        var handle = host.Register(f.Session);
+        var clock = new FakeClock(new DurationMs(100));
+        f.Session.UseClock(clock);
+        f.Session.SetDeadline(new DurationMs(150), new TurnToken(Seat, 1));
+        clock.Set(new DurationMs(150));
+        var changed = Assert.IsType<HostControlResult.ChangedCase>(await Pause(host, handle, host.Grant(handle, HostControlOps.All)));
+        Assert.Equal((8UL, true), (changed.Runtime.StateVersion, changed.Runtime.Paused));
+        Assert.Single(f.Session.TimeoutCommits);
+        Assert.IsType<HostControlResult.UnchangedCase>(await Pause(host, handle, host.Grant(handle, HostControlOps.All)));
     }
 
     [Fact] // CT-75: change bumps the revision once, the same target state again is Unchanged without a new revision
     public async Task PauseAndReleaseChangeOnceAndRepeatAsUnchangedWithoutNewRevision()
     {
         var (host, session, handle) = Host(out _);
-        var allowed = ScriptedControl.Allowed();
+        var allowed = host.Grant(handle, HostControlOps.All);
         var changed = Assert.IsType<HostControlResult.ChangedCase>(await Pause(host, handle, allowed));
         Assert.True(changed.Runtime.Paused);
         Assert.Equal(1UL, changed.Runtime.Stamp.Revision);
@@ -171,7 +243,7 @@ public class AgentAndHostControlTests
     public async Task FinishedMatchRefusesPauseAndReleaseBeforeUnchanged()
     {
         var (host, session, handle) = Host(out _);
-        var allowed = ScriptedControl.Allowed();
+        var allowed = host.Grant(handle, HostControlOps.All);
         session.Finished = true;
         foreach (var result in new[] { await Pause(host, handle, allowed), await Release(host, handle, allowed) }) // release: already "not paused"
             Assert.Equal(HostControlRefusalCode.MatchFinished, Assert.IsType<HostControlResult.RefusedCase>(result).Code);
@@ -186,7 +258,7 @@ public class AgentAndHostControlTests
         var (host, session, handle) = Host(out _);
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
-        Assert.IsType<HostControlResult.CancelledCase>(await host.PauseAsync(handle, ScriptedControl.Allowed(), cts.Token));
+        Assert.IsType<HostControlResult.CancelledCase>(await host.PauseAsync(handle, host.Grant(handle, HostControlOps.All), cts.Token));
         Assert.False(session.Paused);
         Assert.Equal(0UL, session.RuntimeRevision);
     }
@@ -195,6 +267,6 @@ public class AgentAndHostControlTests
     public async Task CreateRestoreAndCaptureAreNotSupportedByThisFake()
     {
         var (host, _, handle) = Host(out _);
-        await Assert.ThrowsAsync<NotSupportedException>(async () => await host.CaptureSaveAsync(handle, ScriptedControl.Allowed(), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<NotSupportedException>(async () => await host.CaptureSaveAsync(handle, host.Grant(handle, HostControlOps.All), TestContext.Current.CancellationToken));
     }
 }
