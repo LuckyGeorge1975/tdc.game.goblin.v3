@@ -2,10 +2,12 @@
   <Folder Name="/src/">
     <Project Path="src/Goblin.Contracts/Goblin.Contracts.csproj" />
     <Project Path="src/Goblin.Rules/Goblin.Rules.csproj" />
+    <Project Path="src/Goblin.Testing/Goblin.Testing.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Goblin.Architecture.Tests/Goblin.Architecture.Tests.csproj" />
     <Project Path="tests/Goblin.Contracts.Tests/Goblin.Contracts.Tests.csproj" />
     <Project Path="tests/Goblin.Rules.Tests/Goblin.Rules.Tests.csproj" />
+    <Project Path="tests/Goblin.Testing.Tests/Goblin.Testing.Tests.csproj" />
   </Folder>
 </Solution>
