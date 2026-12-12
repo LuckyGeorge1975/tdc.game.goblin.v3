@@ -1,0 +1,20 @@
+{
+  "kind": "Invalid",
+  "issues": [
+    {
+      "code": "InvalidValue",
+      "path": [
+        {
+          "kind": "Field",
+          "name": "stateVersion"
+        }
+      ],
+      "inputId": {
+        "kind": "None"
+      },
+      "rule": {
+        "kind": "None"
+      }
+    }
+  ]
+}

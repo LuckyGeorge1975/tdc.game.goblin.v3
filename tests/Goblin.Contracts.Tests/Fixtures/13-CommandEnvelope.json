@@ -1,0 +1,10 @@
+{
+  "matchId": "00000000-0000-4000-8000-000000000001",
+  "runtimeEpoch": "00000000-0000-4000-8000-000000001001",
+  "seatId": "a",
+  "clientSeq": "8",
+  "expectedStateVersion": "7",
+  "command": {
+    "kind": "EndPhase"
+  }
+}

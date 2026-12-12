@@ -1,0 +1,11 @@
+{
+  "seatId": "a",
+  "activation": {
+    "seatId": "a",
+    "number": "3"
+  },
+  "phase": "Fire",
+  "profileId": "medium",
+  "allowance": "2000",
+  "remaining": "350"
+}
