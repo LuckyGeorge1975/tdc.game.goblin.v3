@@ -1186,8 +1186,14 @@ Dieser ursprüngliche Sicht-/Plansitz wechselt nicht. Davon getrennt ist der hyp
 Legal(state) und Apply(state,command) verwenden bei Running den Aktivierungsbesitzer aus dem TurnState
 des übergebenen SimulationState, an der Wurzel also aus der Quellsicht. Sie beziehen sich auf diesen
 simulierten Sitz und dessen Phase/Rechte, nicht immer auf den ursprünglichen Plansitz und nicht auf den
-inzwischen echten Hostzug. Der Zustand muss zu demselben Simulator gehören; fremde Zustände werden
-abgelehnt, nicht als Fortsetzung einer anderen Wurzel interpretiert.
+inzwischen echten Hostzug. Der Zustand muss zu demselben Simulator gehören.
+**P3-F:** Ein fremder oder beschädigter lokaler SimulationState ist ein technischer Aufruffehler an der
+Handlegrenze (lokale Ausnahme), keine fachliche Rejection und kein neuer RuleFailureCode. Er wird nicht
+als Fortsetzung einer anderen Wurzel interpretiert. Der Agententreiber behandelt ihn als technischen
+Agentenfehler (Failed) mit dem bestehenden Diagnose-/EndPhase-Fallback; kein angenommener Spielzug oder
+Rollback. SimulationLegalResult.Rejected/SimulationResult.Rejected bleiben fachlichen Gründen auf einem
+gültigen Simulationszustand vorbehalten, etwa MatchEnded. SimulationState ist kein serialisierter
+Session-/Contenteingang; dessen Prüfung ist kein zusätzlicher Wirefehlerpfad.
 
 EndPhase verarbeitet dieselben hypothetischen Phasen-/Aktivierungs-/Beginn-/Ziel-/Limitübergänge wie der
 Regelvertrag. Wechselt Running dadurch zum anderen Sitz, kann der Suchzweig mit dessen legalen Commands
@@ -1702,7 +1708,7 @@ zwei Updates ist Testkonfiguration, kein Produktionsdefault. Live-Transport/Pers
 | CT-76 | Jede Create-/Restore-/Capture-/Pause-/Release-Resultvariante, fehlende Berechtigung, ungültiger Save/Engine/Hash, fehlendes Modell, Abbruch | Lokale geschlossene Ergebnisse; keine Teilpartie/Client-Netzsteuerung. Restore erst nach vollständiger Validierung/Admission, kein Ersatzmodell. Capture liefert RuntimeSave am Schnitt; Failed/Cancelled keine erfundene Spielablehnung. |
 | CT-77 | Running/Finished und NoClock/PerActivation speichern/restaurieren; Pause/Release bei Finished und bereits erreichtem Pausenziel | activation nur Running Some, Finished None; remaining bei NoClock/Finished None. gespeichertes paused beschreibt alten Schnitt, Restore immer pausiert; Finished-Pause und -Release stets Refused.MatchFinished vor Unchanged, Lesen/Capture erlaubt. |
 | CT-78 | Capture bei laufender KI, verbleibende Aktivierungszeit37s und Phasenzeit350ms; Livehost läuft weiter | Sicheren Schnitt und tatsächlich verbrauchte Suchdauer erfassen; derselbe Live-ThinkHandle/Suchfortschritt/BestSoFar bleibt allein durch Capture erhalten, keine implizite Uhrpause. Restore startet separat pausiert und plant mit gespeicherten Resten neu; keine serialisierte Suche oder neue Allowance. |
-| CT-79 | Agent.Begin ungültiger Kontext/Modellverlust, Step/Cancel, fehlerhafter Simulationszustand bei Legal | AgentBeginResult.Stopped statt Scheinhandle; SimulationLegalResult.Rejected möglich. workUsed pro Step höchstens Slicelimit, Dauer durch Runtime gemessen; kein persistentes Phasen-Workkonto oder Resetgeschenk. Gestoppter Handle bleibt gestoppt. |
+| CT-79 | Agent.Begin ungültiger Kontext/Modellverlust, Step/Cancel, fehlerhafter Simulationszustand bei Legal | AgentBeginResult.Stopped statt Scheinhandle; fremder/beschädigter lokaler Simulationszustand → technische Ausnahme, keine SimulationLegalResult.Rejected und kein erfundener RuleFailureCode; bestehender Failed-/Fallbackpfad. workUsed pro Step höchstens Slicelimit, Dauer durch Runtime gemessen; kein persistentes Phasen-Workkonto oder Resetgeschenk. Gestoppter Handle bleibt gestoppt. |
 | CT-80 | KI-Planbefehl genau an Deadline und nach Pause/Restore, gültiger gleicher Fall für Menschenbefehl | Dieselben seriellen Submit-/Seq-/Receipt-/Epochengrenzen. Alte sourceRuntime nicht direkt übergeben; einfache Pause nur geprüfte neue Plankopie gemäß C1-HOST/CT-87, Restore stets verwerfen. Kein freier Replanrest; RecordedCause.Client bedeutet Sitzbefehl auch für KI. |
 | CT-81 | ReadOnly fragt eigene Geometrie/aktuelle Legalität ab und versucht Submit; öffentlicher Writer-Join für KI-Sitz | Autorisierte Lesepfade mit aktuellem Kontext möglich, keine Schreibrechte; Submit/öffentlicher KI-Writer Unauthorized. Interner Runtimecontroller separat autorisiert, keine Human-Übernahme als Nebeneffekt. |
 | CT-82 | Pufferüberlauf und alte Abonnementgeneration; Receipt mit historischer Cursor-Epoche nach Restore, verlorener Originalrequest | Genau terminales End(ResyncRequired), danach nichts. Alte Streamgeneration verwerfen; Receipt-Cursor kein Resumeanker neuer Epoche. Keine Zusage einer vollständigen öffentlichen History-API ohne Originalrequest. |
@@ -1774,7 +1780,7 @@ Validierungsfehler begründen keine hier erfundene globale Diagnosepriorität.
 | CT-120 | Kandidatenkennung in anderer Großschreibung oder mit vermeintlich äquivalentem Minor-/Patchsuffix; erlaubter Regelschritt und Restore bei unverändertem VersionSet | Keine Alias-/Semververhandlung: unpassende Kennung definiert ablehnen. Regelschritt ändert StateVersion, Restore Runtime-/Sitzstream-Epoche, nicht ContractVersion/Regel-/Contentversion. Gleiche ContractVersion allein genügt weder für fremde private Statebytes noch für fehlende Engine-/Modellzulassung. |
 | CT-121 | Je ein lokaler Success-/Rejected-Fall für QueryAreas und LegalActions, daneben äußere Stale-/Pauseablehnung | AreaQueryResult bzw. LegalActionsQueryResult sind geschlossene lokale Helfer. Success wird ausschließlich als QueryPayload.Areas bzw. LegalActions samt Bindungen des geprüften Schnitts ausgegeben; Rejected als QueryResult.Rejected. Keine zusätzlichen Wiretags/-felder, keine äußeren Sessionfehler als Rules-Helfervarianten. |
 | CT-122 | Abonnement nach Subscribe lesen, kooperativ beenden, Lesen abbrechen, wiederholt Dispose; Verbindung vor End verloren, Pufferüberlauf separat | Ein geordneter Leser, kein zweiter Subscribe/Schnitt; regulär genau ein terminales End und danach nichts. Abbruch/Dispose meldet ab; keine Endzustellung nach lokalem Abbruch/Transportverlust garantiert, keine zusätzliche Wirevariante und kein Commitrollback. Neuer Leser verwendet Subscribe/Resync; Partie läuft weiter. |
-| CT-123 | OpenInformation-Simulationswurzel für A; EndPhase über Aktivierungsende zu B, legale B-Aktion, terminaler Zweig und Zustand aus anderer Wurzel | Legal/Apply folgen dem hypothetisch aktiven Sitz/Phase/Rechten, Sicht-/Plansitz bleibt A. Gegenzüge nur im Suchzweig, kein automatisches Horizontende bei Sitzwechsel; Finished → Rejected.MatchEnded, fremde Wurzel abgelehnt. PlayerEvents bleiben an A projiziert, echte RNG/State/Cursor/Uhr und Writerrechte unverändert; Planübernahme für A weiterhin vollständig revalidiert. |
+| CT-123 | OpenInformation-Simulationswurzel für A; EndPhase über Aktivierungsende zu B, legale B-Aktion, terminaler Zweig und Zustand aus anderer Wurzel | Legal/Apply folgen dem hypothetisch aktiven Sitz/Phase/Rechten, Sicht-/Plansitz bleibt A. Gegenzüge nur im Suchzweig, kein automatisches Horizontende bei Sitzwechsel; Finished auf gültigem Zustand → Rejected.MatchEnded; fremde Wurzel → lokaler technischer Aufruffehler, keine fachliche Rejection. PlayerEvents bleiben an A projiziert, echte RNG/State/Cursor/Uhr und Writerrechte unverändert; Planübernahme für A weiterhin vollständig revalidiert. |
 
 ## 7. Fachliche Prüffälle nach Auswahl und Spezifikation
 
@@ -1895,8 +1901,10 @@ bestätigt Versionsbindungen/Resultformen und Abnahmegrenzen ohne P1/P2; zwei re
 statische Erreichbarkeit von 14 Informationswurzeln und Links/Anker. G-01 ist im benannten Dokumentenumfang
 geprüft. **G-02 ist im benannten Dokumentenumfang abgeschlossen.** [C1-REV-D auf 180ca85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/58#issuecomment-7625628071)
 belegt zwölf Operationsketten ohne P1/P2. Die fünf nicht blockierenden P3 (A–E) sind im beauftragten
-Nachtrag unten konkretisiert. Der ursprüngliche G-02-Nachweis bleibt erhalten; das neue Delta wird am
-veröffentlichten Head gesondert reviewt, keine fingierte unabhängige Prüfung des neuen Texts.
+Nachtrag unten konkretisiert und [auf9053ad3 von Claude ohne P1/P2 bestätigt](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/60#issuecomment-7626629252).
+PR60 ist als main79eef1d integriert. Der einzige neue redaktionelle Hinweis P3-F ist oben und in CT79/123
+nachgeführt: lokaler technischer Aufruffehler statt nicht darstellbarer fachlicher Rejection. Vorhandene
+G-02-/A…E-Reviews gelten weiter; nur diese begrenzte Fehlerpfadklarstellung bleibt nachzuprüfen.
 Der persönliche Baselinebeschluss G-04 und die späteren Implementierungs- und Konformitätsnachweise stehen aus.
 
 **P3-Nachtrag und gezielte Abnahmevorbereitung:**
