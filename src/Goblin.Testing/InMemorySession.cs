@@ -86,6 +86,12 @@ public sealed class InMemorySession : IGameSession
     public Cursor Cursor => new(_streamEpoch, _position);
     public bool Unavailable { get; set; }
 
+    /// <summary>
+    /// Explicit host request limits (C1-RUNTIME stage 1); null means unbounded. Applied to Join, Submit and Query before any
+    /// binding, match, receipt, seq or deadline handling: an exceeded limit is RequestRefused(RequestLimitExceeded) with no effect.
+    /// </summary>
+    public RequestLimits? Limits { get; set; }
+
     /// <summary>Host-level fact that the match is over; only the host control (Pause/Release) reads it here, submit stays scripted.</summary>
     public bool Finished { get; set; }
 
@@ -195,6 +201,23 @@ public sealed class InMemorySession : IGameSession
     public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default) =>
         SubmitCore(envelope, null, cancellationToken);
 
+    /// <summary>
+    /// Raw submit frame entry (stage 1 before decoding): more bytes than the frame limit is RequestLimitExceeded without decoding;
+    /// a frame that does not decode (malformed JSON, unknown/missing field, wrong number form, unknown tag) is InvalidFrame, with no
+    /// seq or rule effect. A decoded envelope then goes through <paramref name="via"/> (a binding) or the trusted internal path.
+    /// The decoder cannot tell an unknown discriminator from other format errors, so UnsupportedVariant is not produced here.
+    /// </summary>
+    public ValueTask<SubmitResult> SubmitFrameAsync(ReadOnlyMemory<byte> frame, IGameSession? via = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Limits is { } limits && (ulong)frame.Length > limits.MaximumFrameBytes)
+            return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded));
+        CommandEnvelope envelope;
+        try { envelope = ContractJson.DeserializePublic<CommandEnvelope>(frame.Span); }
+        catch (System.Text.Json.JsonException) { return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.InvalidFrame)); }
+        return (via ?? this).SubmitAsync(envelope, cancellationToken);
+    }
+
     /// <summary>A transport-side session bound to this host: read-only (<c>null</c>) or one writer binding.</summary>
     public IGameSession Bind(WriterBindingId? writer) => new Binding(this, writer);
 
@@ -202,6 +225,7 @@ public sealed class InMemorySession : IGameSession
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
+        if (RequestLimitGuard.Exceeds(request, Limits)) return Done<JoinResult>(new JoinResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded));
         if (request.ContractVersion != new VersionId(ContractBaseline.ContractVersion))
             return Done<JoinResult>(new JoinResult.RequestRefusedCase(RequestRefusalCode.UnsupportedContractVersion));
         if (Unavailable || request.MatchId != _match) return Done<JoinResult>(new JoinResult.MatchUnavailableCase());
@@ -230,6 +254,8 @@ public sealed class InMemorySession : IGameSession
     {
         ArgumentNullException.ThrowIfNull(envelope);
         cancellationToken.ThrowIfCancellationRequested();
+        // Stage 1: frame/limit check comes before any binding, receipt, seq or deadline handling.
+        if (RequestLimitGuard.Exceeds(envelope, Limits)) return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded));
         // Stage 2: write mode and writer binding first (a replaced writer is refused even for old retries), then match/seat.
         if (binding is not null)
         {
@@ -278,6 +304,7 @@ public sealed class InMemorySession : IGameSession
     {
         ArgumentNullException.ThrowIfNull(envelope);
         cancellationToken.ThrowIfCancellationRequested();
+        if (RequestLimitGuard.Exceeds(envelope, Limits)) return Done<QueryResult>(new QueryResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded));
         if (Unavailable || envelope.MatchId != _match) return Done<QueryResult>(new QueryResult.MatchUnavailableCase());
         if (envelope.SeatId != _seat) return Done<QueryResult>(new QueryResult.RequestRefusedCase(RequestRefusalCode.Unauthorized));
         if (envelope.Runtime != Stamp) return Done<QueryResult>(new QueryResult.StaleRuntimeCase(envelope.Runtime, Stamp));
