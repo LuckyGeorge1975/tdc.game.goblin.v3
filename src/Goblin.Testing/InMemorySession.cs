@@ -8,7 +8,7 @@ namespace Goblin.Testing;
 /// Single-seat, single-epoch in-memory <see cref="IGameSession"/> host for scripted contract-boundary tests: all submit stages
 /// 2-9 of C1-RUNTIME (writer binding, receipts, epoch, seq, pause, scripted deadline, stale, scripted rules), query cut, subscribe
 /// barrier, join/writer replacement, capture/restore. Used directly it is the trusted internal runtime path; <see cref="Bind"/>
-/// yields transport-side bindings with write rights checked. Not supported on purpose: authentication, request limits, buffer
+/// yields transport-side bindings with write rights checked. Not supported on purpose: transport authentication, request limits, buffer
 /// overflow, clock samples, agent budgets, hash/version validation of saves and any real rules or runtime.
 /// </summary>
 public sealed class InMemorySession : IGameSession
@@ -85,6 +85,9 @@ public sealed class InMemorySession : IGameSession
     public Cursor Cursor => new(_streamEpoch, _position);
     public bool Unavailable { get; set; }
 
+    /// <summary>Host-level fact that the match is over; only the host control (Pause/Release) reads it here, submit stays scripted.</summary>
+    public bool Finished { get; set; }
+
     /// <summary>Seats bound to an agent: a public writer join is Unauthorized (C1-RUNTIME, CT-81).</summary>
     public bool SeatIsAgentBound { get; set; }
 
@@ -114,14 +117,14 @@ public sealed class InMemorySession : IGameSession
     /// </summary>
     public bool ExpireIfDue()
     {
-        if (_clock is null || Paused || _deadline is not { } d || _clock.Now.Value < d.At.Value) return false;
+        if (_clock is null || Finished || Paused || _deadline is not { } d || _clock.Now.Value < d.At.Value) return false; // stage 7 only for a running match
         return ApplyTimeExpired(d.Token);
     }
 
     /// <summary>Host-bound system cause: a token that is not the current deadline token has no effect.</summary>
     public bool ApplyTimeExpired(TurnToken token)
     {
-        if (_clock is null || _deadline is not { } d || d.Token != token || Paused) return false;
+        if (_clock is null || Finished || _deadline is not { } d || d.Token != token || Paused) return false;
         _deadline = null;
         _timeouts.Add(token);
         CommitStep();
