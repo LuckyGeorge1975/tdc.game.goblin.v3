@@ -10,6 +10,12 @@ internal sealed class Pcg32
     internal static readonly VersionId Initialization = new("pcg32-seed-stream-v1");
     internal static readonly VersionId DieMapping = new("u32-reject4-mod6-plus1-v1");
     internal const ulong MaximumStreamId = ulong.MaxValue >> 1;
+    // ValidationIssue paths identify wire fields, independently of C# property names.
+    private const string AlgorithmField = "algorithm";
+    private const string InitializationField = "initialization";
+    private const string DieMappingField = "dieMapping";
+    private const string StreamIdField = "streamId";
+    private const string IncrementField = "increment";
     private const ulong Multiplier = 6364136223846793005UL;
     private readonly ulong _state;
     private readonly ulong _increment;
@@ -20,9 +26,9 @@ internal sealed class Pcg32
     {
         ArgumentNullException.ThrowIfNull(start);
         var issues = new List<ValidationIssue>();
-        CheckVersion(start.Algorithm, Algorithm, nameof(start.Algorithm), issues);
-        CheckVersion(start.Initialization, Initialization, nameof(start.Initialization), issues);
-        CheckVersion(start.DieMapping, DieMapping, nameof(start.DieMapping), issues);
+        CheckVersion(start.Algorithm, Algorithm, AlgorithmField, issues);
+        CheckVersion(start.Initialization, Initialization, InitializationField, issues);
+        CheckVersion(start.DieMapping, DieMapping, DieMappingField, issues);
         CheckStream(start.StreamId, issues);
         if (issues.Count != 0) return new RngCreation.Invalid(new Seq<ValidationIssue>(issues));
 
@@ -38,11 +44,11 @@ internal sealed class Pcg32
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var issues = new List<ValidationIssue>();
-        CheckVersion(snapshot.Algorithm, Algorithm, nameof(snapshot.Algorithm), issues);
+        CheckVersion(snapshot.Algorithm, Algorithm, AlgorithmField, issues);
         CheckStream(expectedStreamId, issues);
         if ((snapshot.Increment & 1UL) == 0 ||
             (expectedStreamId <= MaximumStreamId && snapshot.Increment != ((expectedStreamId << 1) | 1UL)))
-            issues.Add(Issue(ValidationCode.InvalidValue, nameof(snapshot.Increment)));
+            issues.Add(Issue(ValidationCode.InvalidValue, IncrementField));
         return issues.Count == 0
             ? new RngCreation.Ready(new Pcg32(snapshot.State, snapshot.Increment))
             : new RngCreation.Invalid(new Seq<ValidationIssue>(issues));
@@ -66,7 +72,7 @@ internal sealed class Pcg32
 
     private static void CheckStream(ulong streamId, List<ValidationIssue> issues)
     {
-        if (streamId > MaximumStreamId) issues.Add(Issue(ValidationCode.InvalidValue, "StreamId"));
+        if (streamId > MaximumStreamId) issues.Add(Issue(ValidationCode.InvalidValue, StreamIdField));
     }
 
     private static ValidationIssue Issue(ValidationCode code, string field) =>

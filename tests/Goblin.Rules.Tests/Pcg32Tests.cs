@@ -71,8 +71,8 @@ public sealed class Pcg32Tests
     [InlineData(ulong.MaxValue)]
     public void HighStreamBitIsRejectedRatherThanSilentlyTruncated(ulong stream)
     {
-        AssertIssue(Pcg32.Create(Start(stream: stream)), ValidationCode.InvalidValue, "StreamId");
-        AssertIssue(Pcg32.Restore(new RngState(Pcg32.Algorithm, 0, 1), stream), ValidationCode.InvalidValue, "StreamId");
+        AssertIssue(Pcg32.Create(Start(stream: stream)), ValidationCode.InvalidValue, "streamId");
+        AssertIssue(Pcg32.Restore(new RngState(Pcg32.Algorithm, 0, 1), stream), ValidationCode.InvalidValue, "streamId");
     }
 
     [Theory]
@@ -82,20 +82,20 @@ public sealed class Pcg32Tests
     [InlineData(111UL)] // odd, but wrong for stream 54
     [InlineData(ulong.MaxValue)]
     public void EvenOrMismatchedSnapshotIncrementIsRejected(ulong increment) =>
-        AssertIssue(Pcg32.Restore(new RngState(Pcg32.Algorithm, 7, increment), 54), ValidationCode.InvalidValue, "Increment");
+        AssertIssue(Pcg32.Restore(new RngState(Pcg32.Algorithm, 7, increment), 54), ValidationCode.InvalidValue, "increment");
 
     [Theory]
-    [InlineData("Algorithm")]
-    [InlineData("Initialization")]
-    [InlineData("DieMapping")]
+    [InlineData("algorithm")]
+    [InlineData("initialization")]
+    [InlineData("dieMapping")]
     public void UnknownStartProcedureIsRejected(string field)
     {
         var bad = new VersionId("unknown-v1");
         var start = Start();
         start = field switch
         {
-            "Algorithm" => start with { Algorithm = bad },
-            "Initialization" => start with { Initialization = bad },
+            "algorithm" => start with { Algorithm = bad },
+            "initialization" => start with { Initialization = bad },
             _ => start with { DieMapping = bad }
         };
         AssertIssue(Pcg32.Create(start), ValidationCode.UnsupportedRulesVersion, field);
@@ -104,8 +104,8 @@ public sealed class Pcg32Tests
     [Fact]
     public void SnapshotAlgorithmAndUninitializedIdsAreRejectedWithoutAccessingInvalidValue()
     {
-        AssertIssue(Pcg32.Restore(new RngState(new VersionId("other"), 1, 109), 54), ValidationCode.UnsupportedRulesVersion, "Algorithm");
-        AssertIssue(Pcg32.Create(Start() with { Algorithm = default }), ValidationCode.UnsupportedRulesVersion, "Algorithm");
+        AssertIssue(Pcg32.Restore(new RngState(new VersionId("other"), 1, 109), 54), ValidationCode.UnsupportedRulesVersion, "algorithm");
+        AssertIssue(Pcg32.Create(Start() with { Algorithm = default }), ValidationCode.UnsupportedRulesVersion, "algorithm");
     }
 
     private static void AssertIssue(RngCreation result, ValidationCode code, string field)

@@ -13,8 +13,9 @@ oder eine neue Engineversionsregistrierung ist hier nicht enthalten.
 
 Ungültige Parameter ergeben lokale `RngCreation.Invalid` mit bestehenden `ValidationIssue`-Codes:
 unbekannte Verfahrenskennung → `UnsupportedRulesVersion`, ungültiger Stream/Inkrement → `InvalidValue`.
-Pfade sind relativ zum geprüften RNG-Objekt; `StreamId` beim Restore bezieht sich auf den übergebenen
-Startparameter. Ein späterer Gesamtvalidator muss sie an seinen Objektpfad anbinden und die globale
+Pfade verwenden die Wire-Feldnamen `algorithm`, `initialization`, `dieMapping`, `streamId` und `increment`,
+unabhängig von den C#-Eigenschaftsnamen. Sie sind relativ zum geprüften RNG-Objekt; `streamId` beim Restore
+bezieht sich auf den übergebenen Startparameter (`RngStart.streamId`). Ein späterer Gesamtvalidator muss sie an seinen Objektpfad anbinden und die globale
 Fehlerpriorität umsetzen. Kein nutzbarer Teilgenerator bei Ablehnung; null ist ein Programmierfehler.
 
 `DieRoller.Roll` verwirft Rohwörter kleiner 4 und liefert einen W6-Wert, die Zahl der dafür verbrauchten
