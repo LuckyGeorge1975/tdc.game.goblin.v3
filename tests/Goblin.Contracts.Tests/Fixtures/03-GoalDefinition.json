@@ -1,0 +1,7 @@
+{
+  "kind": "CoreAndDefenders",
+  "id": "goal",
+  "attacker": "a",
+  "defender": "b",
+  "coreId": "core-b"
+}

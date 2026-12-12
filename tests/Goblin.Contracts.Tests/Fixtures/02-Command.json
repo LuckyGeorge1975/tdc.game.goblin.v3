@@ -1,0 +1,15 @@
+{
+  "kind": "Ram",
+  "unitId": "goblin-a",
+  "targetId": "tank-b",
+  "path": [
+    {
+      "q": 1,
+      "r": 0
+    },
+    {
+      "q": 2,
+      "r": 0
+    }
+  ]
+}

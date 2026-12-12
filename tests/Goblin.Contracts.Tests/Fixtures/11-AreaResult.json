@@ -1,0 +1,35 @@
+{
+  "kind": "Movement",
+  "unitId": "skimmer-a",
+  "stage": "Movement",
+  "origin": {
+    "q": 0,
+    "r": 0
+  },
+  "nominalBudget": 3,
+  "cells": [
+    {
+      "hex": {
+        "q": 1,
+        "r": 0
+      },
+      "preview": {
+        "path": [
+          {
+            "q": 1,
+            "r": 0
+          }
+        ],
+        "entryCost": 1,
+        "end": {
+          "q": 1,
+          "r": 0
+        },
+        "stop": {
+          "kind": "ChosenEnd"
+        },
+        "risks": []
+      }
+    }
+  ]
+}

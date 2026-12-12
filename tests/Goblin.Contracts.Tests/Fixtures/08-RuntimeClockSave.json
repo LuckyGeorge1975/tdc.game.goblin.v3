@@ -1,0 +1,19 @@
+{
+  "policy": {
+    "kind": "PerActivation",
+    "allowance": "120000",
+    "disconnect": "KeepClockRunning"
+  },
+  "activation": {
+    "kind": "Some",
+    "value": {
+      "seatId": "a",
+      "activation": "3"
+    }
+  },
+  "remaining": {
+    "kind": "Some",
+    "value": "37000"
+  },
+  "paused": true
+}

@@ -1,0 +1,16 @@
+{
+  "matchId": "00000000-0000-4000-8000-000000000001",
+  "seatId": "a",
+  "stateVersion": "7",
+  "runtime": {
+    "epoch": "00000000-0000-4000-8000-000000001001",
+    "revision": "4"
+  },
+  "query": {
+    "kind": "Areas",
+    "request": {
+      "kind": "LineOfSight",
+      "unitId": "tank-a"
+    }
+  }
+}

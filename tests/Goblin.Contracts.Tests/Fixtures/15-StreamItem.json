@@ -1,0 +1,19 @@
+{
+  "kind": "Synchronized",
+  "cursor": {
+    "epoch": "00000000-0000-4000-8000-000000002002",
+    "position": "3"
+  },
+  "runtime": {
+    "stamp": {
+      "epoch": "00000000-0000-4000-8000-000000001002",
+      "revision": "0"
+    },
+    "stateVersion": "7",
+    "paused": true,
+    "agents": []
+  },
+  "clock": {
+    "kind": "None"
+  }
+}
