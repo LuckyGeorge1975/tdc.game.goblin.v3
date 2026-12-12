@@ -22,7 +22,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ## 2. Kandidaten
 
-> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Als fachlich offen gelten nur Zeilen ohne diese Markierung und die in einer „Nachführung 12.12.2026“ ausdrücklich so benannten.
+> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Ältere `Offen (Soll)`-Zeilen können historisch sein; ob eine Frage noch offen ist, ist nach dem verlinkten Beschluss bzw. dem gewählten Profilumfang auszuwerten (Beschlüsse: [decisions.md](../decisions.md); außerhalb des gewählten Umfangs liegende Erweiterungen sind zurückgestellt, nicht Teil der Baseline).
 
 ### R-FIR-001 · Befehl `Fire`: Prüfreihenfolge und Ablehnungsgründe (CORE)
 - **Profil:** CORE (Profile v1–v4).
@@ -47,7 +47,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Abweichung Ist ↔ Soll (Reichweite 0, eigene Quellcode-Probe, Codex-Befund A3):** Die Soll-Annahme „bei Reichweite 0 gibt es kein Ziel im selben Feld“ ist im Ist **nicht** durchgesetzt: `createGame` lehnt gleiche Koordinaten verschiedener Einheiten nicht ab; `Fire` akzeptiert Distanz 0 (der Dispatcher prüft nur `dist > range`); `queryAreas` schließt Distanz 0 aus der Zielmenge aus, `queryActions` meldet dann `NO_ATTACKABLE_TARGET`, `queryCommand(Fire)` meldet dennoch `available: true`. Das ist eine Ist-Abweichung (Query ≠ Dispatch), getrennt von der Frage K9 (Ramm/Überrennen/Absitzen); sie ist **kein** Soll.
 - **Abweichung Ist ↔ Soll (Sicht):** Die Ist-Prüfung verlangt Sichtlinie (s. o.). Die bestätigte Aussage trennt LoS nur vom effektiven D-Wert (DMG-D2) und entscheidet nicht, ob LoS Feuervoraussetzung bleibt.
 - **Soll (bestätigt, Auftraggeber, in [#17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7525318603) von Codex wiedergegeben, 08.12.2026):** Direktes Feuer braucht weiterhin freie Sichtlinie, auch im offenen Informationsprofil (bewusste GOBLIN-Erweiterung gegenüber O.G.R.E.). K5 ist damit entschieden; Ist und Soll stimmen hier überein. Der konkrete LoS-Algorithmus ist nicht entschieden (LOS-D1, Rest).
-- **Offen (Soll):** Gilt die Annahme zu Reichweite 0 auch bei Ramm/Überrennen/Absitzen? — K9.
+- **Offen (Soll):** Gilt die Annahme zu Reichweite 0 auch bei Ramm/Überrennen/Absitzen? — K9. **Nachführung 12.12.2026 (DOC-SYNC-2, Codex-Review):** für das gewählte Profil erledigt – gewähltes Rammen endet vor dem Gegnerfeld (K9 entfällt durch die Endposition vor dem Ziel, siehe trn.md); nicht gewähltes Überrennen und Szenarien mit gemischter Gegnerbelegung sind Erweiterungsumfang, zurückgestellt.
 
 ### R-FIR-003 · Ein Schuss je Einheit und Feuerphase; Phasenbindung (CORE)
 - **Profil:** CORE.
@@ -103,7 +103,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Beleg:** nur Codebeleg. Kein Alttest für diesen Pfad gelesen.
 - **Abweichung:** Anders als CORE existiert hier kein Fehlercode, nur Meldungen; Reihenfolge und Umfang der Prüfungen weichen ab (Teamprüfung und Reichweite fehlen in der Funktion, Sichtprüfung nur für Zielteam `enemy`).
 - **Soll (bestätigt, #20, 08.12.2026):** Die Prüfreihenfolge ist kein Vertrag (FIR-D1); damit ist die klassische Ablehnungsreihenfolge kein Soll.
-- **Offen (Soll):** Welche Ablehnungsgründe des klassischen Pfades im Soll bestehen bleiben, entscheidet der Auftraggeber mit dem Fehlercode-Satz. — FIR-D1 (Rest). **Nachführung 12.12.2026 (DOC-SYNC-2):** Der Fehlercode-Satz liegt als Kandidat vor (18 Codes, C1-CODE). Eine ausdrückliche Auftraggeberbestätigung dieses Satzes ist nicht erteilt; sie ist Teil des Baselinebeschlusses G-04. Hier bleibt es fachlich offen.
+- **Offen (Soll):** Welche Ablehnungsgründe des klassischen Pfades im Soll bestehen bleiben, entscheidet der Auftraggeber mit dem Fehlercode-Satz. — FIR-D1 (Rest). **Nachführung 12.12.2026 (DOC-SYNC-2):** Der Fehlercode-Satz liegt als Kandidat vor (18 Codes, C1-CODE). Der Satz ist technisch ausgearbeitet und geprüft (Kandidat bis G-04); offen ist nur die persönliche Annahme der technischen Vertragsbaseline in #56, kein neuer fachlicher Fehlercode-Satz und keine Rückkehr zu klassischen Altpfaden.
 
 ### R-FIR-008 · Klassisches Gegnerfeuer (`enemyFire`): Zielwahl nächstes Ziel
 - **Profil:** LEGACY `FIELD_TEST_LEGACY_v1`.

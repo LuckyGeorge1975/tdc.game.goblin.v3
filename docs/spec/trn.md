@@ -30,7 +30,7 @@ Belegarten — Testbelege werden **nicht** vermischt:
 
 ## 2. Kandidaten
 
-> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Als fachlich offen gelten nur Zeilen ohne diese Markierung und die in einer „Nachführung 12.12.2026“ ausdrücklich so benannten.
+> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Ältere `Offen (Soll)`-Zeilen können historisch sein; ob eine Frage noch offen ist, ist nach dem verlinkten Beschluss bzw. dem gewählten Profilumfang auszuwerten (Beschlüsse: [decisions.md](../decisions.md); außerhalb des gewählten Umfangs liegende Erweiterungen sind zurückgestellt, nicht Teil der Baseline).
 
 ### R-TRN-001 · Phasenfolge innerhalb eines Teamzugs
 - **Profil:** CORE; gleiche Folge in FULL (R-TRN-009).
@@ -39,7 +39,7 @@ Belegarten — Testbelege werden **nicht** vermischt:
 - **Herkunft:** `src/core/game-core.mjs:105-109` (`nextPhaseInfo`), Phasenwechsel ≈`:360-372`; `src/core/CONTRACT.md`.
 - **Beleg:** T-CORE `core-game.test.mjs:79-87`; `core-phase.test.mjs:82-118`.
 - **Abweichung:** Klassisches LEGACY kennt für den Feind keine drei Phasen (R-TRN-005).
-- **Offen (Soll):** Ist GEV eine Phase für alle Einheiten oder nur GEV-Einheiten (Regelbuch-Abgleich fehlt)?
+- **Offen (Soll):** Ist GEV eine Phase für alle Einheiten oder nur GEV-Einheiten (Regelbuch-Abgleich fehlt)? **Nachführung 12.12.2026 (DOC-SYNC-2, Codex-Review):** beantwortet – DP-08b/B-20 legen pro Sitz Bewegung→Feuer→GEV fest (Phasenbesitzer); welche Einheiten dort eine zweite Bewegung haben, regeln MOV-REST/FT02 getrennt (Bewegungsberechtigung). Keine neue Auftraggeberfrage.
 
 ### R-TRN-002 · Teamwechsel und Zugzähler
 - **Profil:** CORE; FULL gleichwertig (`catalog-full-runtime.js:334-353`).
