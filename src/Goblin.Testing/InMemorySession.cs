@@ -29,6 +29,41 @@ public sealed class InMemorySession : IGameSession
         _rules = rules; StateVersion = stateVersion; _nextClientSeq = nextClientSeq;
     }
 
+    /// <summary>
+    /// Local test cut of this fake (not a RuntimeSave and not a wire type): state version, next client seq and every stored
+    /// receipt with its unchanged original request, ordered by client seq. Capturing changes nothing and consumes nothing.
+    /// </summary>
+    public SessionSave Capture() => new(_match, _seat, _runtimeEpoch, _streamEpoch, StateVersion, _nextClientSeq,
+        new Seq<ReceiptLogEntry>(_receipts.OrderBy(e => e.Key).Select(e => new ReceiptLogEntry(e.Value.Request, e.Value.Receipt))));
+
+    /// <summary>
+    /// Restores a cut as a new host branch (C1-RUNTIME): fresh runtime epoch with revision 0, fresh stream epoch at position 0,
+    /// paused, version/next seq/receipts from the cut (receipts keep their original epoch). Two receipts with the same client
+    /// seq are invalid whatever their origin epochs; nothing is published then. The caller supplies epochs that differ from the
+    /// cut's own; reusing one is a test mistake, not a contract case.
+    /// </summary>
+    public static SessionRestoreResult Restore(SessionSave save, RuntimeEpochId runtimeEpoch, EpochId streamEpoch, ScriptedRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(save); ArgumentNullException.ThrowIfNull(rules);
+        if (runtimeEpoch == save.RuntimeEpoch || streamEpoch == save.StreamEpoch)
+            throw new ArgumentException("A restore needs fresh runtime and stream epochs.");
+        var issues = new List<ValidationIssue>();
+        var seen = new HashSet<ulong>();
+        for (var i = 0; i < save.Receipts.Count; i++)
+        {
+            if (seen.Add(save.Receipts[i].Request.ClientSeq)) continue;
+            issues.Add(new ValidationIssue(ValidationCode.InvalidValue, new Seq<PathPart>([
+                new PathPart.FieldCase("receiptLogs"), new PathPart.IndexCase(0), new PathPart.FieldCase("receipts"),
+                new PathPart.IndexCase((uint)i), new PathPart.FieldCase("request"), new PathPart.FieldCase("clientSeq")]),
+                Option<IdText>.None, Option<RuleRef>.None));
+        }
+        if (issues.Count != 0) return new SessionRestoreResult.Invalid(new Seq<ValidationIssue>(issues));
+        var session = new InMemorySession(save.MatchId, save.SeatId, runtimeEpoch, streamEpoch, rules, save.StateVersion, save.NextClientSeq);
+        session.Paused = true; // restore always starts paused; the saved flag described the old cut
+        foreach (var entry in save.Receipts) session._receipts[entry.Request.ClientSeq] = (entry.Request, entry.Receipt);
+        return new SessionRestoreResult.Restored(session);
+    }
+
     public ulong StateVersion { get; private set; }
     public ulong NextClientSeq => _nextClientSeq;
     public bool Paused { get; private set; }
@@ -182,4 +217,16 @@ public sealed class InMemorySession : IGameSession
 
         public override ValueTask DisposeAsync() { Unregister(); return ValueTask.CompletedTask; }
     }
+}
+
+/// <summary>Test-local capture of <see cref="InMemorySession"/>; it deliberately is no product save format.</summary>
+public sealed record SessionSave(MatchId MatchId, SeatId SeatId, RuntimeEpochId RuntimeEpoch, EpochId StreamEpoch,
+    ulong StateVersion, ulong NextClientSeq, Seq<ReceiptLogEntry> Receipts);
+
+/// <summary>Local closed restore result of the fake (not a HostRestoreResult).</summary>
+public abstract record SessionRestoreResult
+{
+    private protected SessionRestoreResult() { }
+    public sealed record Restored(InMemorySession Session) : SessionRestoreResult;
+    public sealed record Invalid(Seq<ValidationIssue> Issues) : SessionRestoreResult;
 }

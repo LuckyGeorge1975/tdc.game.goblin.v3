@@ -9,6 +9,10 @@ internal sealed class SessionFixture
     public static readonly SeatId Seat = new("a");
     public static readonly RuntimeEpochId Runtime = new(new Guid("00000000-0000-4000-8000-000000001001"));
     public static readonly EpochId StreamEpoch = new(new Guid("00000000-0000-4000-8000-000000002001"));
+    public static readonly RuntimeEpochId Runtime2 = new(new Guid("00000000-0000-4000-8000-000000001002"));
+    public static readonly RuntimeEpochId Runtime3 = new(new Guid("00000000-0000-4000-8000-000000001003"));
+    public static readonly EpochId Stream2 = new(new Guid("00000000-0000-4000-8000-000000002002"));
+    public static readonly EpochId Stream3 = new(new Guid("00000000-0000-4000-8000-000000002003"));
     public static readonly RuntimeEpochId OtherRuntime = new(new Guid("00000000-0000-4000-8000-000000001099"));
 
     public ScriptedRules Rules { get; } = new();
@@ -21,6 +25,13 @@ internal sealed class SessionFixture
         Rules.ViewHash = new(new string('a', 64));
         Rules.QueryAnswer = _ => new QueryPayload.MovementLegalityCase(new MovementLegality.IllegalCase(Reject(RuleFailureCode.PathUnavailable)));
     }
+
+    public static ScriptedRules NewRules() => new()
+    {
+        ViewAfterScript = View,
+        ViewHash = new(new string('a', 64)),
+        QueryAnswer = _ => new QueryPayload.MovementLegalityCase(new MovementLegality.IllegalCase(Reject(RuleFailureCode.PathUnavailable)))
+    };
 
     public static Rejection Reject(RuleFailureCode code) => new(code, Option<RuleRef>.None, new FailureDetails.NoneCase());
 
