@@ -72,11 +72,13 @@ public sealed class InMemoryLocalHost : ILocalHost
             return Refused(HostControlRefusalCode.Unauthorized);
         var session = ((InMemoryHostHandle)host).Session;
         if (session.Unavailable) return Refused(HostControlRefusalCode.MatchUnavailable);
-        session.ExpireIfDue(); // deadline before pause/release; no-op when paused, without clock or without a due deadline
-        if (session.Finished) return Refused(HostControlRefusalCode.MatchFinished); // before Unchanged
-        if (session.Paused == paused) return new(new HostControlResult.UnchangedCase(session.Status));
-        session.SetPaused(paused);
-        return new(new HostControlResult.ChangedCase(session.Status));
+        // One serial cut (single clock reading): a due deadline commits first, then Finished is refused before Unchanged.
+        return session.ChangePause(paused, refuseWhenFinished: true) switch
+        {
+            InMemorySession.PauseChange.Finished => Refused(HostControlRefusalCode.MatchFinished),
+            InMemorySession.PauseChange.Unchanged => new(new HostControlResult.UnchangedCase(session.Status)),
+            _ => new(new HostControlResult.ChangedCase(session.Status))
+        };
     }
 
     private static ValueTask<HostControlResult> Refused(HostControlRefusalCode code) => new(new HostControlResult.RefusedCase(code));

@@ -99,19 +99,22 @@ public sealed class InMemorySession : IGameSession
     public void SetDeadline(DurationMs at, TurnToken token)
     {
         _deadline = (at, token);
-        _frozenRemaining = Paused && _clock is not null ? Remaining(at) : null;
+        _frozenRemaining = Paused && _clock is not null ? Remaining(at, _clock.Now.Value) : null;
     }
 
-    private ulong Remaining(DurationMs at) => _clock!.Now.Value >= at.Value ? 0 : at.Value - _clock.Now.Value;
+    // Every computation reads the monotone clock exactly once and works from that one value (saturating).
+    private static ulong Remaining(DurationMs at, ulong now) => now >= at.Value ? 0 : at.Value - now;
 
     /// <summary>
     /// Volatile clock sample at the current cut (no cursor/version effect), or None without clock/deadline and when finished.
     /// Paused: the activation clock is held, remaining stays the time left at the pause and running is false.
     /// </summary>
-    public Option<ClockSample> ClockSampleNow()
+    public Option<ClockSample> ClockSampleNow() => ClockSampleAt(_clock?.Now.Value);
+
+    private Option<ClockSample> ClockSampleAt(ulong? now)
     {
-        if (_clock is null || _deadline is not { } d || Finished) return Option<ClockSample>.None;
-        var remaining = Paused ? _frozenRemaining ?? Remaining(d.At) : Remaining(d.At);
+        if (now is not { } t || _deadline is not { } d || Finished) return Option<ClockSample>.None;
+        var remaining = Paused ? _frozenRemaining ?? Remaining(d.At, t) : Remaining(d.At, t);
         return Option<ClockSample>.Some(new ClockSample(d.Token, new DurationMs(remaining), !Paused, Stamp));
     }
 
@@ -133,14 +136,25 @@ public sealed class InMemorySession : IGameSession
     public IReadOnlyList<TurnToken> TimeoutCommits => _timeouts;
 
     /// <summary>Simple host pause/release: bumps the runtime revision only, never the state version.</summary>
-    public void SetPaused(bool paused)
+    public void SetPaused(bool paused) => ChangePause(paused, refuseWhenFinished: false);
+
+    internal enum PauseChange { Finished, Unchanged, Changed }
+
+    /// <summary>
+    /// One serial host-control cut with a single clock reading: a due deadline commits first (deadline before pause), then a
+    /// finished match is refused (host path), then the no-op check, then freeze/continue of the activation clock from the same reading.
+    /// </summary>
+    internal PauseChange ChangePause(bool paused, bool refuseWhenFinished)
     {
-        if (Paused == paused) return;
-        if (paused) ExpireIfDue(); // deadline before pause: a due timeout commits at the unpaused cut first
-        if (paused) _frozenRemaining = _clock is not null && _deadline is { } held ? Remaining(held.At) : null;
-        else if (_frozenRemaining is { } left && _deadline is { } d) { _deadline = (new DurationMs(_clock!.Now.Value + left), d.Token); _frozenRemaining = null; }
+        var now = _clock?.Now.Value;
+        ExpireAt(now);
+        if (refuseWhenFinished && Finished) return PauseChange.Finished;
+        if (Paused == paused) return PauseChange.Unchanged;
+        if (paused) _frozenRemaining = now is { } t && _deadline is { } held ? Remaining(held.At, t) : null;
+        else if (_frozenRemaining is { } left && _deadline is { } d && now is { } t2) { _deadline = (new DurationMs(t2 + left), d.Token); _frozenRemaining = null; }
         Paused = paused; RuntimeRevision++;
         foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.RuntimeCase(Status)); // volatile live item
+        return PauseChange.Changed;
     }
 
     public RuntimeStatus Status => new(Stamp, StateVersion, Paused, Seq<AgentRuntimeStatus>.Empty);
@@ -149,9 +163,11 @@ public sealed class InMemorySession : IGameSession
     /// Host timer: when a clock is set, the session is not paused and the deadline is reached, commits the scripted
     /// TimeExpired step once (version +1, cursor +1, ordered update). Returns whether a step was committed.
     /// </summary>
-    public bool ExpireIfDue()
+    public bool ExpireIfDue() => ExpireAt(_clock?.Now.Value);
+
+    private bool ExpireAt(ulong? now)
     {
-        if (_clock is null || Paused || _deadline is not { } d || _clock.Now.Value < d.At.Value) return false;
+        if (now is not { } t || Paused || _deadline is not { } d || t < d.At.Value) return false;
         return ApplyTimeExpired(d.Token);
     }
 
@@ -285,7 +301,10 @@ public sealed class InMemorySession : IGameSession
         cancellationToken.ThrowIfCancellationRequested();
         if (Unavailable) return Done<SubscribeResult>(new SubscribeResult.MatchUnavailableCase());
         var cut = Cursor;
+        var status = Status; // one cut: the same status and clock sample feed the snapshot and the barrier
+        var clock = ClockSampleNow();
         var handle = new Handle(this, SubscriberCapacity);
+        _live.Add(handle); // registered before the cut items so an overflow while building the cut also deregisters it
         if (afterCursor is Option<Cursor>.SomeCase some && some.Value.Epoch == _streamEpoch && some.Value.Position <= cut.Position)
         {
             foreach (var u in _updates.Where(u => u.Cursor.Position > some.Value.Position && u.Cursor.Position <= cut.Position))
@@ -294,11 +313,10 @@ public sealed class InMemorySession : IGameSession
         else
         {
             handle.Push(new StreamItem.SnapshotCase(new Snapshot(cut, _rules.ViewAfter(StateVersion), _rules.ViewHash,
-                ClockSampleNow(), binding is not null && binding == _writer ? MakeResume() : Option<WriterResumeInfo>.None,
-                Seq<SessionStatus>.Empty, Status)));
+                clock, binding is not null && binding == _writer ? MakeResume() : Option<WriterResumeInfo>.None,
+                Seq<SessionStatus>.Empty, status)));
         }
-        handle.Push(new StreamItem.SynchronizedCase(cut, Status, ClockSampleNow()));
-        _live.Add(handle);
+        handle.Push(new StreamItem.SynchronizedCase(cut, status, clock));
         return Done<SubscribeResult>(new SubscribeResult.SubscribedCase(handle));
     }
 
