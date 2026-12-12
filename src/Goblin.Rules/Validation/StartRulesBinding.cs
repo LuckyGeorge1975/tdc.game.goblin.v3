@@ -1,0 +1,36 @@
+using System.Collections.Frozen;
+using Goblin.Contracts;
+
+namespace Goblin.Rules.Validation;
+
+/// <summary>
+/// Explicit trusted data binding supplied by composition, never inferred from the untrusted candidate.
+/// This local binding describes known data; it does not register an executable engine or a plug-in API.
+/// Reference definitions and rule identifiers must come from the approved rules package.
+/// </summary>
+internal sealed class StartRulesBinding
+{
+    internal StartRulesBinding(StartSnapshot approvedReference, UnitTypeId coreType, UnitTypeId droneType)
+    {
+        ArgumentNullException.ThrowIfNull(approvedReference);
+        Versions = approvedReference.Versions; Profile = approvedReference.Profile;
+        Units = approvedReference.UnitDefinitions.ToFrozenDictionary(d => d.Id);
+        Weapons = approvedReference.Weapons.ToFrozenDictionary(d => d.Id);
+        Systems = approvedReference.Systems.ToFrozenDictionary(d => d.Id);
+        Terrain = approvedReference.Terrain.ToFrozenDictionary(d => d.Id);
+        Rules = Profile.Rules.ToFrozenDictionary(r => r.Id);
+        CoreType = coreType; DroneType = droneType;
+        if (!Units.ContainsKey(coreType) || !Units.ContainsKey(droneType))
+            throw new ArgumentException("The trusted binding must contain its core and drone definitions.", nameof(approvedReference));
+    }
+
+    internal VersionSet Versions { get; }
+    internal RuleProfile Profile { get; }
+    internal IReadOnlyDictionary<UnitTypeId, UnitDefinition> Units { get; }
+    internal IReadOnlyDictionary<WeaponTypeId, WeaponDefinition> Weapons { get; }
+    internal IReadOnlyDictionary<SystemTypeId, SystemDefinition> Systems { get; }
+    internal IReadOnlyDictionary<TerrainId, TerrainDefinition> Terrain { get; }
+    internal IReadOnlyDictionary<RuleId, RuleRef> Rules { get; }
+    internal UnitTypeId CoreType { get; }
+    internal UnitTypeId DroneType { get; }
+}
