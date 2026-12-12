@@ -214,6 +214,33 @@ public class SessionBoundaryTests
     }
 
     [Fact]
+    public async Task EndingTheOneReaderEarlyUnregistersWithoutHandleDispose()
+    {
+        var f = new SessionFixture();
+        // enumerator dispose without cancellation, no handle dispose
+        var (_, reader, _) = await Open(f.Session, Option<Cursor>.None);
+        Assert.Equal(1, f.Session.LiveSubscriptions);
+        await reader.DisposeAsync();
+        Assert.Equal(0, f.Session.LiveSubscriptions);
+        // await foreach with break, no handle dispose
+        var result = await f.Session.SubscribeAsync(Option<Cursor>.None, TestContext.Current.CancellationToken);
+        var handle = Assert.IsType<SubscribeResult.SubscribedCase>(result).Handle;
+        await foreach (var item in handle.ReadAllAsync(TestContext.Current.CancellationToken)) { if (item is StreamItem.SynchronizedCase) break; }
+        Assert.Equal(0, f.Session.LiveSubscriptions);
+        // later steps and pauses do not fail or queue for the gone subscriber; repeated dispose stays harmless
+        Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(f, Command(8, 7)));
+        f.Session.SetPaused(true);
+        await handle.DisposeAsync(); await handle.DisposeAsync();
+        // a regular End also leaves nothing registered
+        var (_, endReader, _) = await Open(f.Session, Option<Cursor>.None);
+        f.Session.EndSubscriptions(StreamEndReason.Disposed);
+        Assert.IsType<StreamItem.EndCase>((await endReader.MoveNextAsync() ? endReader.Current : null!));
+        Assert.False(await endReader.MoveNextAsync());
+        Assert.Equal(0, f.Session.LiveSubscriptions);
+        await endReader.DisposeAsync();
+    }
+
+    [Fact]
     public async Task CancelledReadUnregistersWithoutDeliveringAnEnd()
     {
         var f = new SessionFixture();
@@ -282,15 +309,21 @@ public class SessionBoundaryTests
         var copy = command.Path.ToArray(); copy[0] = new Hex(7, 7);
         Assert.Equal(new Hex(0, 0), command.Path[0]);
 
-        // a snapshot issued before a later step is unchanged by that step and by mutation of returned array copies
+        // a snapshot built from a mutable source list keeps its nested values after source list and array copy change
+        var sourceCells = new List<TerrainCell> { new(new Hex(0, 0), new TerrainId("plain"), false), new(new Hex(1, 0), new TerrainId("road"), true) };
+        f.Rules.ViewAfterScript = v => View(v) with { Cells = new Seq<TerrainCell>(sourceCells) };
         var (handle, reader, items) = await Open(f.Session, Option<Cursor>.None);
         var snapshot = Assert.IsType<StreamItem.SnapshotCase>(items[0]).Snapshot;
         var cursorBefore = snapshot.Cursor; var versionBefore = snapshot.View.StateVersion; var statusBefore = snapshot.Runtime;
         Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(f, Command(9, 8)));
         f.Session.SetPaused(true);
         var cells = snapshot.View.Cells.ToArray();
+        sourceCells.Clear(); sourceCells.Add(new TerrainCell(new Hex(9, 9), new TerrainId("x"), false));
+        cells[0] = new TerrainCell(new Hex(7, 7), new TerrainId("y"), true);
         Assert.Equal((cursorBefore, versionBefore, statusBefore), (snapshot.Cursor, snapshot.View.StateVersion, snapshot.Runtime));
-        Assert.Equal(cells.Length, snapshot.View.Cells.Count);
+        Assert.Equal(2, snapshot.View.Cells.Count);
+        Assert.Equal(new TerrainCell(new Hex(0, 0), new TerrainId("plain"), false), snapshot.View.Cells[0]);
+        Assert.Equal(new TerrainCell(new Hex(1, 0), new TerrainId("road"), true), snapshot.View.Cells[1]);
         await reader.DisposeAsync(); await handle.DisposeAsync();
     }
 

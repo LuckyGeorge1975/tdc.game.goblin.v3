@@ -177,7 +177,7 @@ public sealed class InMemorySession : IGameSession
                         if (item is StreamItem.EndCase) yield break;
                     }
             }
-            finally { if (cancellationToken.IsCancellationRequested) Unregister(); }
+            finally { Unregister(); } // any end of the one enumeration (End, break, dispose, cancel) deregisters
         }
 
         public override ValueTask DisposeAsync() { Unregister(); return ValueTask.CompletedTask; }
