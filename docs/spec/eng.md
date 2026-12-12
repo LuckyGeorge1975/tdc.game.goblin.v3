@@ -10,6 +10,8 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ## 1. Kandidaten
 
+> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Als fachlich offen gelten nur Zeilen ohne diese Markierung und die in einer „Nachführung 12.12.2026“ ausdrücklich so benannten.
+
 ### R-ENG-001 · Aktionsrahmen und Akteure
 - **Profil:** `CATALOG_SPECIALISTS_v1` (Spieler-/Phasenpfad) und FULL (beidseitig); Gate siehe Einleitung. Klassisches Spiel (LEGACY) und CORE: keine Engineering-Aktion.
 - **Beschreibung:** Eine `Engineer`-Aktion je Einheit und Zug, nur in der **Bewegungsphase**, mit Reichweite 1. Akteur: lebend, aktiv (nicht deaktiviert), nicht eingeschifft, **keine Bewegung verbraucht**, nicht in diesem Zug ausgestiegen, noch keine Aktion in diesem Zug (`jobTurn !== turn`). Die Aktion **verbraucht Bewegung und alles Feuer** des Akteurs (`moved`, `fired`, `acted`); bei Systemeinheiten werden alle nicht verbrauchbaren Waffen als abgefeuert markiert. Eine Systemeinheit (Forge) braucht mindestens **ein intaktes, bereites Werkzeug** (`kind tool`, nicht zerstört, `readyFromTurn <= turn`). Selbstreparatur ist ausgeschlossen. **Keine Zufallsziehung** (`rngRolls 0`; die Tests prüfen unveränderten RNG-Stand). Die Aktion wird journalisiert und lässt sich über das Phasen-Undo zurücknehmen.
@@ -60,7 +62,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Beleg:** Code und Datensatz gelesen; Test „bridge requires opposite passable land“ nur gelesen.
 - **Soll (gewählt, Auftraggeber, [DP-11b](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7580145309)):** **Fluss → Brücke, Kosten 2**, **ein** Flussfeld, **keine Bauzeit**. Voraussetzungen: das **Baufeld** ist ein **benachbartes**, **nicht das eigene** Feld, **frei von lebenden Einheiten und Wracks** (und, nach DP-12h4, frei von Ruinen: andere Geländeumbauten erst nach Entfernung aller Wracks/Ruinen); auf mindestens **einer** der Hex-Achsen liegen beide gegenüberliegenden Nachbarfelder **innerhalb der Karte**, sind **für Ketten passierbares Land** und **kein Wasser, Fluss oder Brücke**; die Ufer dürfen besetzt sein.
 - **Abweichung Ist ↔ Soll:** keine belegt; der Ist-Code prüft Uferfelder auf Land und Passierbarkeit für Kettenfahrzeuge. Ob „besetzte Ufer“ im Ist unberührt bleiben, ist nicht belegt (der Code prüft nur das Gelände).
-- **Offen (Soll):** Koordinatenmodell der Nachbarschaft (`mov.md` MOV-D1, der Altcode rechnet im Offset-System).
+- **Offen (Soll):** Koordinatenmodell der Nachbarschaft (`mov.md` MOV-D1, der Altcode rechnet im Offset-System). **Nachführung 12.12.2026 (DOC-SYNC-2):** Siehe `mov.md` MOV-D1: Kandidat C1-GEOM (axial), unabhängig geprüft; O-8-Bestätigung mit G-04.
 
 ### R-ENG-006 · Fahrzeugreparatur
 - **Profil:** wie R-ENG-001 (beide Gates).

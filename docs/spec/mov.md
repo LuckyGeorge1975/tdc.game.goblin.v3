@@ -10,13 +10,15 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 
 ## 1. Kandidaten
 
+> **Stand der Offen-Zeilen (DOC-SYNC-2, 12.12.2026):** Zeilen, die als „technisch“, „Vertrag“ oder „C1-OPEN-08“ markiert sind, haben inzwischen einen technischen Kandidaten in [contracts.md](../contracts.md) und [contract-baseline.md](../contract-baseline.md) (main `79eef1d`); die unabhängigen Teilreviews (REV-A/B/C, C1-CODE, G-01/G-02) sind dort im Abschnitt [C1-BASE](../contract-baseline.md#abnahmevorlage-und-verbleibende-gates-c1-base) belegt. Das sind Kandidaten: weder eine Auftraggeber-Wirewahl noch ein Baselinebeschluss (G-04 steht aus) noch ein Implementierungsnachweis. Als fachlich offen gelten nur Zeilen ohne diese Markierung und die in einer „Nachführung 12.12.2026“ ausdrücklich so benannten.
+
 ### R-MOV-001 · Hexraster, Nachbarschaft, Kartenrand
 - **Profil:** CORE, LEGACY (FULL nutzt die LEGACY-Funktionen).
 - **Beschreibung:** Die Karte ist ein Raster aus `width × height` Hexfeldern mit ganzzahligen Koordinaten im „odd-row“-Offset-Schema (ungerade Zeilen nach rechts verschoben). Jedes Feld hat sechs Nachbarn. Felder außerhalb der Karte sind nicht betretbar. CORE rechnet intern in Axialkoordinaten und liefert/akzeptiert nur Offset.
 - **Status:** Ist-Kandidat.
 - **Herkunft:** CORE `src/core/hex.mjs:7` (`inside`), `:10-20` (`axial`/`offset`/`neighbors`); LEGACY `game.js:132` (`hexNeighbors`), Kartenprüfung `:133`.
 - **Beleg:** T-CORE `tests/core-game.test.mjs:41-51` (`OUT_OF_BOUNDS`, alle erreichbaren Felder innerhalb 12×8). Gleichheit der Nachbarschaft CORE ↔ LEGACY: **nur Codevergleich** (kein Test gelesen).
-- **Offen (Soll):** Koordinatensystem im neuen Vertrag (Offset wie im Ist oder axial, Vorschlag O-8 in `docs/decisions.md`) — MOV-D1.
+- **Offen (Soll):** Koordinatensystem im neuen Vertrag (Offset wie im Ist oder axial, Vorschlag O-8 in `docs/decisions.md`) — MOV-D1. **Nachführung 12.12.2026 (DOC-SYNC-2):** Technischer Kandidat: axiale Ganzzahlkoordinaten (C1-GEOM, O-8), integriert und im benannten Umfang unabhängig geprüft ([REV-A #42](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/42#issuecomment-7591648614), [PR #43](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/pull/43#issuecomment-7592150322)). Die persönliche Bestätigung von O-8 steht mit der Baselinefreigabe (G-04) aus.
 
 ### R-MOV-002 · Hexdistanz
 - **Profil:** CORE, LEGACY.
@@ -46,7 +48,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Soll (gewählt, Auftraggeber, [DP-05b](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7555891775)):** Das Spiel **schlägt** einen Weg mit möglichst geringen Bewegungskosten vor und zeigt ihn vor der Bestätigung; der **Spieler darf einen anderen legalen Weg wählen** (zusammenhängend, passierbar, innerhalb der Karte und des Budgets); **Kosten sind Eintrittskosten, das Startfeld kostet nichts**; der bestätigte Weg wird **verbindlich ausgeführt** und für Replay erhalten; gleichwertige automatische Vorschläge werden nach einer festen, rechnerunabhängigen Regel gewählt. Ein reiner Zielbefehl reicht daher nicht: der gewählte Pfad ist Teil des Befehls.
 - **Soll (gewählt, Auftraggeber, [MOV-REST-01](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17#issuecomment-7585434292)):** **Eintrittskosten** (Ketten/Goblins · Infanterie · Amphibische Infanterie · Skimmer): Offen/Brücke/Feldstellung 1·1·1·1; Wald/Trümmer/Berg/Höhenrücken/Stadt 2·2·2·2; Sumpf/Krater 2·2·2·1; Wasser/Fluss gesperrt·gesperrt·1·1. **Straße:** Eintrittskosten 1 auf grundsätzlich passierbarem Untergrund; Untergrunddeckung/-sicht bleibt (`ter.md`); keine Ersatzbrücke.
 - **Abweichung Ist ↔ Soll:** Der Ist-CORE wählt den Pfad selbst (Tie-Break `y`, dann `x`), nicht der Spieler; das Soll verlangt einen gewählten Pfad im Befehl. Die Kostenwerte stehen in `ter.md` R-TER-002; hier nur der Soll-Stand.
-- **Offen (Soll):** Gleichstandsform und technische Pfadform im Befehl (technisch, MOV-D3).
+- **Offen (Soll):** Gleichstandsform und technische Pfadform im Befehl (technisch, MOV-D3). **Nachführung 12.12.2026 (DOC-SYNC-2):** Kandidat C1-PATH (eindeutiger automatischer Wegvorschlag, [`contract-baseline.md`](../contract-baseline.md#eindeutiger-automatischer-wegvorschlag-c1-path)), geprüft in REV-A/PR #43; freier gewählter Weg mit automatischem Vorschlag: B-31.
 
 ### R-MOV-005 · Besetzte Felder
 - **Profil:** CORE; LEGACY abweichend.
@@ -66,7 +68,7 @@ Status des Dokuments: **Ist-Kandidaten, nicht normativ.** Kein Eintrag ist „fr
 - **Status:** Ist-Kandidat.
 - **Herkunft:** `game-core.mjs:113-150` (Vorbedingungen; `GAME_ENDED` `:149` steht **vor** `NOT_ACTIVE_TEAM` `:150`, ein Zug der falschen Seite nach Spielende liefert also `GAME_ENDED`), `:227-235`, `:388-393`; Fehlercodes `NOT_ACTIVE_TEAM`, `UNIT_*`, `WRONG_PHASE`, `GEV_ONLY`, `ACTION_SPENT`, `OUT_OF_BOUNDS`, `UNREACHABLE`.
 - **Beleg:** T-CORE `core-game.test.mjs:33-51`, `core-phase.test.mjs:51-69` (`GEV_ONLY`, `UNREACHABLE`), `:146-155`; T-PROBE `player-move-probe.test.mjs:104-140` (Ablehnungen ohne Zustandsänderung; dort zusätzliche Probe-Codes wie `MOVE_UNIT_UNSUPPORTED`, **nicht** CORE).
-- **Offen (Soll):** Fehlercodes und Prüfreihenfolge gehören in den Vertrag; ob die Reihenfolge Regel oder Implementierungsdetail ist, ist offen.
+- **Offen (Soll):** Fehlercodes und Prüfreihenfolge gehören in den Vertrag; ob die Reihenfolge Regel oder Implementierungsdetail ist, ist offen. **Nachführung 12.12.2026 (DOC-SYNC-2):** Die öffentliche Auswahl bei mehreren Gründen ist als Kandidat C1-CODE ausgearbeitet und unabhängig geprüft; die interne Implementierungsreihenfolge bleibt kein Vertrag (FIR-D1).
 
 ### R-MOV-007 · Zweitbewegung der GEV/Skimmer in der GEV-Phase
 - **Profil:** CORE; klassisches LEGACY, FULL und Skimmer-Pilot abweichend im Budget (siehe Abweichung).
