@@ -38,7 +38,7 @@ public sealed class InMemorySession : IGameSession
 
     /// <summary>
     /// Local test cut of this fake (not a RuntimeSave and not a wire type): state version, next client seq and every stored
-    /// receipt with its unchanged original request, ordered by client seq. Capturing changes nothing and consumes nothing.
+    /// receipt with its unchanged original request, ordered by client seq. Capturing consumes no client seq; if a deadline is already due, the normal TimeExpired commit precedes the cut (the cut follows that earlier commit).
     /// </summary>
     public SessionSave Capture()
     {
@@ -101,6 +101,7 @@ public sealed class InMemorySession : IGameSession
     public void SetPaused(bool paused)
     {
         if (Paused == paused) return;
+        if (paused) ExpireIfDue(); // deadline before pause: a due timeout commits at the unpaused cut first
         Paused = paused; RuntimeRevision++;
         foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.RuntimeCase(Status)); // volatile live item
     }
@@ -120,7 +121,7 @@ public sealed class InMemorySession : IGameSession
     /// <summary>Host-bound system cause: a token that is not the current deadline token has no effect.</summary>
     public bool ApplyTimeExpired(TurnToken token)
     {
-        if (_deadline is not { } d || d.Token != token || Paused) return false;
+        if (_clock is null || _deadline is not { } d || d.Token != token || Paused) return false;
         _deadline = null;
         _timeouts.Add(token);
         CommitStep();
@@ -159,12 +160,17 @@ public sealed class InMemorySession : IGameSession
         {
             // A new writer binding replaces the previous one at this serial point; a read-only join never does.
             _writer = new WriterBindingId(new Guid($"00000000-0000-4000-8000-{3000 + ++_writerCount:D12}"));
-            var last = _receipts.Count == 0 ? Option<SubmitReceipt>.None : Option<SubmitReceipt>.Some(_receipts[_receipts.Keys.Max()].Receipt);
-            resume = Option<WriterResumeInfo>.Some(new WriterResumeInfo(_writer.Value, _nextClientSeq, last, _runtimeEpoch));
+            resume = MakeResume();
         }
         var snapshot = new Snapshot(Cursor, _rules.ViewAfter(StateVersion), _rules.ViewHash, Option<ClockSample>.None, resume,
             new Seq<SessionStatus>([new SessionStatus(_seat, SeatConnection.Connected, _writer is null ? WriterStatus.ReadOnly : WriterStatus.ActiveWriter)]), Status);
         return Done<JoinResult>(new JoinResult.JoinedCase(snapshot, new VersionId(ContractBaseline.ContractVersion)));
+    }
+
+    private Option<WriterResumeInfo> MakeResume()
+    {
+        var last = _receipts.Count == 0 ? Option<SubmitReceipt>.None : Option<SubmitReceipt>.Some(_receipts[_receipts.Keys.Max()].Receipt);
+        return Option<WriterResumeInfo>.Some(new WriterResumeInfo(_writer!.Value, _nextClientSeq, last, _runtimeEpoch));
     }
 
     private ValueTask<SubmitResult> SubmitCore(CommandEnvelope envelope, Binding? binding, CancellationToken cancellationToken)
@@ -234,7 +240,10 @@ public sealed class InMemorySession : IGameSession
     /// cursor of another stream epoch or one beyond the cut yields a snapshot at the cut (from the scripted
     /// view and the session status) plus the barrier. The handle then stays live until it is ended or disposed.
     /// </summary>
-    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default)
+    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) =>
+        SubscribeCore(afterCursor, null, cancellationToken);
+
+    private ValueTask<SubscribeResult> SubscribeCore(Option<Cursor> afterCursor, WriterBindingId? binding, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (Unavailable) return Done<SubscribeResult>(new SubscribeResult.MatchUnavailableCase());
@@ -248,7 +257,8 @@ public sealed class InMemorySession : IGameSession
         else
         {
             handle.Push(new StreamItem.SnapshotCase(new Snapshot(cut, _rules.ViewAfter(StateVersion), _rules.ViewHash,
-                Option<ClockSample>.None, Option<WriterResumeInfo>.None, Seq<SessionStatus>.Empty, Status)));
+                Option<ClockSample>.None, binding is not null && binding == _writer ? MakeResume() : Option<WriterResumeInfo>.None,
+                Seq<SessionStatus>.Empty, Status)));
         }
         handle.Push(new StreamItem.SynchronizedCase(cut, Status, Option<ClockSample>.None));
         _live.Add(handle);
@@ -274,7 +284,7 @@ public sealed class InMemorySession : IGameSession
         public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default) =>
             host.SubmitCore(envelope ?? throw new ArgumentNullException(nameof(envelope)), this, cancellationToken);
         public ValueTask<QueryResult> QueryAsync(QueryEnvelope envelope, CancellationToken cancellationToken = default) => host.QueryAsync(envelope, cancellationToken);
-        public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) => host.SubscribeAsync(afterCursor, cancellationToken);
+        public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) => host.SubscribeCore(afterCursor, Writer, cancellationToken);
     }
 
     private sealed class Handle(InMemorySession owner) : SubscriptionHandle

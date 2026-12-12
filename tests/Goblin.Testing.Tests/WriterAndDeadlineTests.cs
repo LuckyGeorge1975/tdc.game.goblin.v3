@@ -152,16 +152,31 @@ public class WriterAndDeadlineTests
         Assert.Equal(2UL, host.Cursor.Position);
     }
 
+    [Fact] // C1-HOST: deadline before pause
+    public async Task DueTimeoutCommitsAtTheUnpausedCutBeforeThePauseTakesEffect()
+    {
+        var d = new Deadlined();
+        var host = d.F.Session;
+        d.Clock.Set(new DurationMs(150));
+        host.SetPaused(true);
+        Assert.Equal(8UL, host.StateVersion);
+        Assert.Equal([Token()], host.TimeoutCommits);
+        Assert.True(host.Paused);
+        Assert.Equal(8UL, host.Capture().StateVersion); // consistent with the same cut
+        Assert.Single(host.TimeoutCommits);
+    }
+
     [Fact] // pause exemption, token binding, historical receipts
-    public async Task PausedHostOldTokenAndHistoricalReceiptsNeverTimeOut()
+    public async Task PausedBeforeTheDeadlineNeverTimesOutAndHistoricalReceiptsStayAnswerable()
     {
         var d = new Deadlined();
         var host = d.F.Session;
         var original = Command(8, 7);
         var receipt = await Receipt(host, original);
+        host.SetPaused(true); // before the deadline
         d.Clock.Set(new DurationMs(500));
-        host.SetPaused(true);
         Assert.False(host.ExpireIfDue());
+        Assert.Equal(8UL, host.Capture().StateVersion);
         Assert.Equal(RequestRefusalCode.MatchPaused, Assert.IsType<SubmitResult.RequestRefusedCase>(await Submit(host, Command(9, 8))).Code);
         Assert.Equal(receipt, Assert.IsType<SubmitResult.ReceiptCase>(await Submit(host, original)).Receipt); // stage 3 before any timeout
         Assert.Empty(host.TimeoutCommits);
@@ -173,13 +188,56 @@ public class WriterAndDeadlineTests
     }
 
     [Fact]
-    public async Task NoClockSessionNeverTimesOut()
+    public async Task NoClockSessionNeverTimesOutOnEitherEntryPath()
     {
         var f = new SessionFixture();
         f.Session.SetDeadline(new DurationMs(0), Token());
         Assert.False(f.Session.ExpireIfDue());
+        Assert.False(f.Session.ApplyTimeExpired(Token()));
+        Assert.Equal(7UL, f.Session.StateVersion);
         Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(f.Session, Command(8, 7)));
         Assert.Empty(f.Session.TimeoutCommits);
+    }
+
+    private static async Task<Snapshot> ResyncSnapshot(IGameSession s)
+    {
+        var handle = Assert.IsType<SubscribeResult.SubscribedCase>(await s.SubscribeAsync(Option<Cursor>.None, TestContext.Current.CancellationToken)).Handle;
+        await using var reader = handle.ReadAllAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await reader.MoveNextAsync());
+        var snapshot = Assert.IsType<StreamItem.SnapshotCase>(reader.Current).Snapshot;
+        await handle.DisposeAsync();
+        return snapshot;
+    }
+
+    [Fact] // resync of the current writer carries the control state and creates no new binding
+    public async Task WriterResyncCarriesCurrentControlStateAfterAStaleReceiptWithoutRebinding()
+    {
+        var f = new SessionFixture();
+        var host = f.Session;
+        var resume = await JoinWriter(host);
+        var writer = host.Bind(resume.BindingId);
+        Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(writer, Command(8, 7)));
+        var stale = await Receipt(writer, Command(9, 7)); // stale consumes seq; version is 8
+        Assert.IsType<SubmitReceipt.StaleCase>(stale);
+
+        var info = Assert.IsType<Option<WriterResumeInfo>.SomeCase>((await ResyncSnapshot(writer)).WriterResume).Value;
+        Assert.Equal((resume.BindingId, 10UL, Runtime), (info.BindingId, info.NextClientSeq, info.RuntimeEpoch));
+        Assert.NotEqual(host.StateVersion + 1, info.NextClientSeq); // not derived from version/cursor
+        Assert.Equal(stale, Assert.IsType<Option<SubmitReceipt>.SomeCase>(info.LastReceipt).Value);
+        // binding unchanged: still the active writer, the next seq is still accepted
+        Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(writer, Command(10, 8)));
+    }
+
+    [Fact]
+    public async Task ReadOnlyAndReplacedBindingsGetNoWriteControlDataOnResync()
+    {
+        var f = new SessionFixture();
+        var host = f.Session;
+        var old = host.Bind((await JoinWriter(host)).BindingId);
+        Assert.IsType<Option<WriterResumeInfo>.SomeCase>((await ResyncSnapshot(old)).WriterResume);
+        await JoinWriter(host); // replaces the old binding
+        Assert.IsType<Option<WriterResumeInfo>.NoneCase>((await ResyncSnapshot(old)).WriterResume);
+        Assert.IsType<Option<WriterResumeInfo>.NoneCase>((await ResyncSnapshot(host.Bind(null))).WriterResume);
     }
 
     [Fact] // CT-86, deadline part: the cut follows the normal timeout commit
