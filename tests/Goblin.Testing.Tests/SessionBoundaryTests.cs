@@ -150,22 +150,125 @@ public class SessionBoundaryTests
         Assert.Equal(cut, f.Session.Cursor); // the barrier itself makes no cursor progress
     }
 
-    [Fact] // CT-02 companion: other stream epoch and zero catch-up
-    public async Task ForeignEpochCursorGetsSnapshotAndBarrierAndBarrierAlsoComesWithNothingToCatchUp()
+    [Fact] // CT-02 companion, through the interface
+    public async Task NoOrForeignOrFutureCursorGetsSnapshotAtTheCutAndBarrier()
     {
         var f = new SessionFixture();
-        var snapshot = new Snapshot(f.Session.Cursor, View(7), new(new string('c', 64)), Option<ClockSample>.None,
-            Option<WriterResumeInfo>.None, Seq<SessionStatus>.Empty, f.Session.Status);
+        Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(f, Command(8, 7)));
+        IGameSession session = f.Session;
         var foreign = new Cursor(new EpochId(new Guid("00000000-0000-4000-8000-000000002099")), 0);
-        var items = await Read(f, foreign, snapshot);
-        Assert.IsType<StreamItem.SnapshotCase>(items[0]);
-        Assert.IsType<StreamItem.SynchronizedCase>(Assert.Single(items.Skip(1)));
-        var current = await Read(f, f.Session.Cursor);
+        var future = new Cursor(StreamEpoch, f.Session.Cursor.Position + 5);
+        foreach (var cursor in new[] { Option<Cursor>.None, Option<Cursor>.Some(foreign), Option<Cursor>.Some(future) })
+        {
+            var (handle, reader, items) = await Open(session, cursor);
+            var snapshot = Assert.IsType<StreamItem.SnapshotCase>(items[0]).Snapshot;
+            var barrier = Assert.IsType<StreamItem.SynchronizedCase>(Assert.Single(items.Skip(1)));
+            Assert.Equal(f.Session.Cursor, snapshot.Cursor);
+            Assert.Equal(f.Session.StateVersion, snapshot.View.StateVersion);
+            Assert.Equal(f.Session.Status, snapshot.Runtime);
+            Assert.Equal((snapshot.Cursor, snapshot.Runtime), (barrier.Cursor, barrier.Runtime));
+            await reader.DisposeAsync(); await handle.DisposeAsync();
+        }
+        var current = await Read(f, f.Session.Cursor); // zero catch-up still gets the barrier
         Assert.IsType<StreamItem.SynchronizedCase>(Assert.Single(current));
     }
 
+    [Fact] // subscription lifetime (C1-RUNTIME): live continuation, one terminal End, unregistration
+    public async Task SubscriptionContinuesLiveAfterBarrierEndsOnceAndDisposeUnregisters()
+    {
+        var f = new SessionFixture();
+        var (handle, reader, _) = await Open(f.Session, Option<Cursor>.None);
+        Assert.Equal(1, f.Session.LiveSubscriptions);
+        Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(f, Command(8, 7)));
+        Assert.True(await reader.MoveNextAsync());
+        Assert.Equal(8UL, Assert.IsType<StreamItem.UpdateCase>(reader.Current).Update.ToVersion);
+        f.Session.SetPaused(true);
+        Assert.True(await reader.MoveNextAsync());
+        Assert.True(Assert.IsType<StreamItem.RuntimeCase>(reader.Current).Status.Paused);
+        f.Session.EndSubscriptions(StreamEndReason.Disposed);
+        Assert.True(await reader.MoveNextAsync());
+        Assert.Equal(StreamEndReason.Disposed, Assert.IsType<StreamItem.EndCase>(reader.Current).Reason);
+        Assert.False(await reader.MoveNextAsync()); // nothing after End
+        Assert.Equal(0, f.Session.LiveSubscriptions);
+        await reader.DisposeAsync(); await handle.DisposeAsync(); await handle.DisposeAsync(); // repeated dispose is harmless
+
+        var (second, secondReader, _) = await Open(f.Session, Option<Cursor>.None);
+        Assert.Equal(1, f.Session.LiveSubscriptions);
+        await secondReader.DisposeAsync();
+        await second.DisposeAsync();
+        Assert.Equal(0, f.Session.LiveSubscriptions); // dispose deregisters; no further items are queued for it
+        f.Session.SetPaused(false);
+        Assert.IsType<SubmitReceipt.StaleCase>(await Receipt(f, Command(9, 7))); // session itself keeps working
+    }
+
+    [Fact]
+    public async Task SubscriptionHasExactlyOneReader()
+    {
+        var f = new SessionFixture();
+        var result = await f.Session.SubscribeAsync(Option<Cursor>.None, TestContext.Current.CancellationToken);
+        await using var handle = Assert.IsType<SubscribeResult.SubscribedCase>(result).Handle;
+        await using var first = handle.ReadAllAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await first.MoveNextAsync());
+        await using var second = handle.ReadAllAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await second.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task CancelledReadUnregistersWithoutDeliveringAnEnd()
+    {
+        var f = new SessionFixture();
+        var result = await f.Session.SubscribeAsync(Option<Cursor>.None, TestContext.Current.CancellationToken);
+        var handle = Assert.IsType<SubscribeResult.SubscribedCase>(result).Handle;
+        using var cts = new CancellationTokenSource();
+        await using var reader = handle.ReadAllAsync(cts.Token).GetAsyncEnumerator(cts.Token);
+        Assert.True(await reader.MoveNextAsync()); // snapshot
+        Assert.True(await reader.MoveNextAsync()); // barrier
+        var pending = reader.MoveNextAsync().AsTask();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+        Assert.Equal(0, f.Session.LiveSubscriptions);
+    }
+
+    [Fact]
+    public void FakeClockNeverMovesBackwards()
+    {
+        var clock = new FakeClock(new DurationMs(5));
+        clock.Set(new DurationMs(10)); clock.Set(new DurationMs(10));
+        Assert.Equal(10UL, clock.Now.Value);
+        Assert.Throws<ArgumentOutOfRangeException>(() => clock.Set(new DurationMs(9)));
+        Assert.Equal(10UL, clock.Now.Value);
+    }
+
+    [Fact] // combined reasons: the outer order must win, never an unauthorized seq or rules effect
+    public async Task SimultaneousReasonsFollowTheOuterStageOrder()
+    {
+        var f = new SessionFixture();
+        var original = Command(8, 7);
+        var receipt = await Receipt(f, original); // consumes seq 8, version 8
+        f.Session.SetPaused(true);
+        var appliedBefore = f.Rules.AppliedCommands.Count;
+
+        // old conflict while paused: stage 3 decides (Conflict), not MatchPaused
+        Assert.IsType<SubmitResult.ConflictCase>(await f.Session.SubmitAsync(Command(8, 8), TestContext.Current.CancellationToken));
+        // unknown old epoch plus wrong seq plus pause: stage 4 (HistoryChanged)
+        Assert.Equal(RequestRefusalCode.HistoryChanged, Assert.IsType<SubmitResult.RequestRefusedCase>(
+            await f.Session.SubmitAsync(Command(42, 1, epoch: OtherRuntime), TestContext.Current.CancellationToken)).Code);
+        // wrong seq plus pause: stage 5 (OutOfOrder), seq untouched
+        Assert.Equal(9UL, Assert.IsType<SubmitResult.OutOfOrderCase>(
+            await f.Session.SubmitAsync(Command(10, 8), TestContext.Current.CancellationToken)).NextClientSeq);
+        // correct seq, wrong version, pause: stage 6 wins over Stale, nothing stored, no seq consumed
+        Assert.Equal(RequestRefusalCode.MatchPaused, Assert.IsType<SubmitResult.RequestRefusedCase>(
+            await f.Session.SubmitAsync(Command(9, 1), TestContext.Current.CancellationToken)).Code);
+        Assert.Equal((9UL, 8UL, appliedBefore), (f.Session.NextClientSeq, f.Session.StateVersion, f.Rules.AppliedCommands.Count));
+        // after release the same fresh request becomes a stale receipt and consumes the seq
+        f.Session.SetPaused(false);
+        Assert.IsType<SubmitReceipt.StaleCase>(await Receipt(f, Command(9, 1)));
+        Assert.Equal(10UL, f.Session.NextClientSeq);
+        Assert.Same(receipt, Assert.IsType<SubmitResult.ReceiptCase>(await f.Session.SubmitAsync(original, TestContext.Current.CancellationToken)).Receipt);
+    }
+
     [Fact] // CT-19, fake side
-    public async Task ReceiptAndSnapshotStayEqualAfterCallerMutatesItsInputLists()
+    public async Task ReceiptAndIssuedSnapshotStayEqualAfterCallerMutatesItsInputLists()
     {
         var f = new SessionFixture();
         var path = new List<Hex> { new(0, 0), new(1, 0) };
@@ -178,14 +281,34 @@ public class SessionBoundaryTests
         Assert.Same(receipt, Assert.IsType<SubmitResult.ReceiptCase>(await f.Session.SubmitAsync(request, TestContext.Current.CancellationToken)).Receipt);
         var copy = command.Path.ToArray(); copy[0] = new Hex(7, 7);
         Assert.Equal(new Hex(0, 0), command.Path[0]);
+
+        // a snapshot issued before a later step is unchanged by that step and by mutation of returned array copies
+        var (handle, reader, items) = await Open(f.Session, Option<Cursor>.None);
+        var snapshot = Assert.IsType<StreamItem.SnapshotCase>(items[0]).Snapshot;
+        var cursorBefore = snapshot.Cursor; var versionBefore = snapshot.View.StateVersion; var statusBefore = snapshot.Runtime;
+        Assert.IsType<SubmitReceipt.AcceptedCase>(await Receipt(f, Command(9, 8)));
+        f.Session.SetPaused(true);
+        var cells = snapshot.View.Cells.ToArray();
+        Assert.Equal((cursorBefore, versionBefore, statusBefore), (snapshot.Cursor, snapshot.View.StateVersion, snapshot.Runtime));
+        Assert.Equal(cells.Length, snapshot.View.Cells.Count);
+        await reader.DisposeAsync(); await handle.DisposeAsync();
     }
 
-    private static async Task<List<StreamItem>> Read(SessionFixture f, Cursor cursor, Snapshot? snapshot = null)
+    /// <summary>Subscribes through the interface and reads up to and including the Synchronized barrier.</summary>
+    private static async Task<(SubscriptionHandle Handle, IAsyncEnumerator<StreamItem> Reader, List<StreamItem> Items)> Open(IGameSession session, Option<Cursor> cursor)
     {
-        var result = await f.Session.SubscribeAsync(Option<Cursor>.Some(cursor), snapshot, TestContext.Current.CancellationToken);
-        await using var handle = Assert.IsType<SubscribeResult.SubscribedCase>(result).Handle;
+        var result = await session.SubscribeAsync(cursor, TestContext.Current.CancellationToken);
+        var handle = Assert.IsType<SubscribeResult.SubscribedCase>(result).Handle;
+        var reader = handle.ReadAllAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var items = new List<StreamItem>();
-        await foreach (var item in handle.ReadAllAsync(TestContext.Current.CancellationToken)) items.Add(item);
+        while (await reader.MoveNextAsync()) { items.Add(reader.Current); if (reader.Current is StreamItem.SynchronizedCase) break; }
+        return (handle, reader, items);
+    }
+
+    private static async Task<List<StreamItem>> Read(SessionFixture f, Cursor cursor)
+    {
+        var (handle, reader, items) = await Open(f.Session, Option<Cursor>.Some(cursor));
+        await reader.DisposeAsync(); await handle.DisposeAsync();
         return items;
     }
 }

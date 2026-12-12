@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using Goblin.Contracts;
 
 namespace Goblin.Testing;
@@ -17,6 +18,7 @@ public sealed class InMemorySession : IGameSession
     private readonly ScriptedRules _rules;
     private readonly Dictionary<ulong, (CommandEnvelope Request, SubmitReceipt Receipt)> _receipts = [];
     private readonly List<ViewUpdate> _updates = [];
+    private readonly List<Handle> _live = [];
     private ulong _nextClientSeq;
     private ulong _position;
 
@@ -40,6 +42,7 @@ public sealed class InMemorySession : IGameSession
     {
         if (Paused == paused) return;
         Paused = paused; RuntimeRevision++;
+        foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.RuntimeCase(Status)); // volatile live item
     }
 
     public RuntimeStatus Status => new(Stamp, StateVersion, Paused, Seq<AgentRuntimeStatus>.Empty);
@@ -80,7 +83,9 @@ public sealed class InMemorySession : IGameSession
             {
                 var from = StateVersion;
                 StateVersion++; _position++;
-                _updates.Add(new ViewUpdate(Cursor, from, StateVersion, _rules.ViewAfter(StateVersion), _rules.ViewHash, Seq<PlayerEvent>.Empty));
+                var update = new ViewUpdate(Cursor, from, StateVersion, _rules.ViewAfter(StateVersion), _rules.ViewHash, Seq<PlayerEvent>.Empty);
+                _updates.Add(update);
+                foreach (var handle in _live.ToArray()) handle.Push(new StreamItem.UpdateCase(update));
                 receipt = new SubmitReceipt.AcceptedCase(reference, StateVersion, Cursor);
             }
             else receipt = new SubmitReceipt.RejectedCase(reference, StateVersion, rejection);
@@ -105,35 +110,76 @@ public sealed class InMemorySession : IGameSession
     }
 
     /// <summary>
-    /// Replays durable updates after a same-epoch cursor, then the single Synchronized barrier; a cursor
-    /// of another stream epoch or no cursor yields <paramref name="snapshot"/> plus the barrier.
+    /// Replays durable updates after a same-epoch cursor, then the single Synchronized barrier; no cursor, a
+    /// cursor of another stream epoch or one beyond the cut yields a snapshot at the cut (from the scripted
+    /// view and the session status) plus the barrier. The handle then stays live until it is ended or disposed.
     /// </summary>
-    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default) =>
-        SubscribeAsync(afterCursor, null, cancellationToken);
-
-    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, Snapshot? snapshot, CancellationToken cancellationToken = default)
+    public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (Unavailable) return Done<SubscribeResult>(new SubscribeResult.MatchUnavailableCase());
-        var items = new List<StreamItem>();
         var cut = Cursor;
+        var handle = new Handle(this);
         if (afterCursor is Option<Cursor>.SomeCase some && some.Value.Epoch == _streamEpoch && some.Value.Position <= cut.Position)
-            items.AddRange(_updates.Where(u => u.Cursor.Position > some.Value.Position && u.Cursor.Position <= cut.Position)
-                .Select(u => (StreamItem)new StreamItem.UpdateCase(u)));
+        {
+            foreach (var u in _updates.Where(u => u.Cursor.Position > some.Value.Position && u.Cursor.Position <= cut.Position))
+                handle.Push(new StreamItem.UpdateCase(u));
+        }
         else
-            items.Add(new StreamItem.SnapshotCase(snapshot ?? throw new InvalidOperationException("Snapshot required without a usable cursor.")));
-        items.Add(new StreamItem.SynchronizedCase(cut, Status, Option<ClockSample>.None));
-        return Done<SubscribeResult>(new SubscribeResult.SubscribedCase(new Handle(items)));
+        {
+            handle.Push(new StreamItem.SnapshotCase(new Snapshot(cut, _rules.ViewAfter(StateVersion), _rules.ViewHash,
+                Option<ClockSample>.None, Option<WriterResumeInfo>.None, Seq<SessionStatus>.Empty, Status)));
+        }
+        handle.Push(new StreamItem.SynchronizedCase(cut, Status, Option<ClockSample>.None));
+        _live.Add(handle);
+        return Done<SubscribeResult>(new SubscribeResult.SubscribedCase(handle));
     }
+
+    /// <summary>Cooperatively ends every live subscription with exactly one terminal End; nothing follows it.</summary>
+    public void EndSubscriptions(StreamEndReason reason)
+    {
+        foreach (var handle in _live.ToArray()) handle.Complete(new StreamItem.EndCase(reason));
+        _live.Clear();
+    }
+
+    /// <summary>Number of currently registered (not ended, not disposed, not aborted) subscriptions.</summary>
+    public int LiveSubscriptions => _live.Count;
 
     private static ValueTask<T> Done<T>(T value) => new(value);
 
-    private sealed class Handle(IReadOnlyList<StreamItem> items) : SubscriptionHandle
+    private sealed class Handle(InMemorySession owner) : SubscriptionHandle
     {
+        private readonly Channel<StreamItem> _channel = Channel.CreateUnbounded<StreamItem>(new() { SingleReader = true });
+        private int _reading;
+        private bool _closed;
+
+        public void Push(StreamItem item) { if (!_closed) _channel.Writer.TryWrite(item); }
+        public void Complete(StreamItem.EndCase end)
+        {
+            if (_closed) return;
+            _channel.Writer.TryWrite(end); _channel.Writer.TryComplete(); _closed = true;
+        }
+        private void Unregister()
+        {
+            owner._live.Remove(this);
+            _closed = true; _channel.Writer.TryComplete(); // local abort/dispose: no End is delivered
+        }
+
         public override async IAsyncEnumerable<StreamItem> ReadAllAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            foreach (var item in items) { cancellationToken.ThrowIfCancellationRequested(); yield return item; await Task.Yield(); }
+            if (Interlocked.Exchange(ref _reading, 1) != 0) throw new InvalidOperationException("A subscription has exactly one reader.");
+            try
+            {
+                while (await _channel.Reader.WaitToReadAsync(cancellationToken))
+                    while (_channel.Reader.TryRead(out var item))
+                    {
+                        yield return item;
+                        if (item is StreamItem.EndCase) yield break;
+                    }
+            }
+            finally { if (cancellationToken.IsCancellationRequested) Unregister(); }
         }
-        public override ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        public override ValueTask DisposeAsync() { Unregister(); return ValueTask.CompletedTask; }
     }
 }
