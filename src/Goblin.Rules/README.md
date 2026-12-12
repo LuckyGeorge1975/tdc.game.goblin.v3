@@ -68,5 +68,5 @@ Keine RNG-Ziehung, Zustandsänderung, Gefahrenauswertung oder Außenwirkung in d
 
 CT60–63 werden mit allen freigegebenen Vektoren, Umkehrung/Translation/I32-Grenzen, unabhängiger BigInteger-
 Polygon-/Segmentreferenz (statt derselben Halbraumrechnung) und vollständiger einfacher Pfadsuche auf kleinen
-gewichteten Testgraphen geprüft. Aktuelle Bewegungsrechte, eigene/eigene-fremde Belegung, Gelände-/Straßenregeln,
+gewichteten Testgraphen geprüft. Aktuelle Bewegungsrechte, Belegung durch eigene und fremde Einheiten, Gelände-/Straßenregeln,
 Gefahren und Phasenintegration müssen spätere echte Movement-/Areas-Operationen mit diesen Bausteinen verbinden.
