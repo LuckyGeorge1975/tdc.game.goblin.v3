@@ -6,7 +6,7 @@ using static Goblin.Testing.Tests.SessionFixture;
 
 namespace Goblin.Testing.Tests;
 
-/// <summary>C1-RUNTIME submit stage 1 (frame/limit check) with explicit host RequestLimits: Join, Submit, Query and raw frames.</summary>
+/// <summary>C1-RUNTIME submit stage 1 (frame/limit check) with explicit host RequestLimits: Join, Submit and Query.</summary>
 public class RequestLimitTests
 {
     private static RequestLimits Lim(uint frame = 100_000, uint items = 1000, uint text = 1000, uint issues = 10) => new(frame, items, text, issues);
@@ -119,39 +119,6 @@ public class RequestLimitTests
         // the refused join created no new binding: the earlier writer still writes
         Assert.IsType<SubmitResult.ReceiptCase>(await Submit(writer, Command(8, 7)));
         Assert.IsType<QueryResult.SuccessCase>(await host.QueryAsync(Query(8, host.Stamp, Areas()), ct));
-    }
-
-    [Fact] // raw frames: size before decoding; undecodable frames are not mapped to a refusal (pending issue 108)
-    public async Task RawFramesAreCheckedForSizeBeforeDecodingAndDecodeErrorsAreNotMapped()
-    {
-        var f = new SessionFixture();
-        var host = f.Session;
-        var ct = TestContext.Current.CancellationToken;
-        var valid = ContractJson.SerializePublic(Command(8, 7));
-        host.Limits = Lim(frame: 10);
-        // garbage larger than the limit is refused as too large, which also shows it was not decoded
-        AssertLimit(await host.SubmitFrameAsync(Encoding.UTF8.GetBytes(new string('x', 50)), cancellationToken: ct));
-        host.Limits = Lim(frame: (uint)valid.Length);
-        var extra = JsonNode.Parse(valid)!.AsObject();
-        extra["unexpected"] = 1;
-        foreach (var bad in new[] { "{"u8.ToArray(), "[]"u8.ToArray(), Array.Empty<byte>(), Encoding.UTF8.GetBytes(extra.ToJsonString()).Take(valid.Length).ToArray() })
-            Assert.ThrowsAny<System.Text.Json.JsonException>(() => host.SubmitFrameAsync(bad, cancellationToken: ct));
-        host.Limits = Lim(frame: 100_000);
-        var unknownField = Encoding.UTF8.GetBytes(extra.ToJsonString());
-        Assert.ThrowsAny<System.Text.Json.JsonException>(() => host.SubmitFrameAsync(unknownField, cancellationToken: ct));
-        AssertNoEffect(f); // no seq, no rule effect; no InvalidFrame/UnsupportedVariant is claimed until the codec reports a reliable reason
-        Assert.IsType<SubmitReceipt.AcceptedCase>(Assert.IsType<SubmitResult.ReceiptCase>(await host.SubmitFrameAsync(valid, cancellationToken: ct)).Receipt);
-        Assert.Equal(8UL, host.StateVersion);
-    }
-
-    [Fact] // a decoded frame still goes through the binding: read-only is Unauthorized
-    public async Task DecodedFrameUsesTheGivenBinding()
-    {
-        var f = new SessionFixture();
-        var valid = ContractJson.SerializePublic(Command(8, 7));
-        var result = await f.Session.SubmitFrameAsync(valid, f.Session.Bind(null), TestContext.Current.CancellationToken);
-        Assert.Equal(RequestRefusalCode.Unauthorized, Assert.IsType<SubmitResult.RequestRefusedCase>(result).Code);
-        AssertNoEffect(f);
     }
 
     [Fact] // no explicit limit means no limit (the host chooses the values, the fake invents none)

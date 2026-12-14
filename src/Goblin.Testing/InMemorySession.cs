@@ -201,22 +201,6 @@ public sealed class InMemorySession : IGameSession
     public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default) =>
         SubmitCore(envelope, null, cancellationToken);
 
-    /// <summary>
-    /// Raw submit frame entry (stage 1 before decoding): more bytes than the frame limit is RequestLimitExceeded without decoding.
-    /// A frame within the limit is decoded and a decoded envelope goes through <paramref name="via"/> (a binding) or the trusted
-    /// internal path. A frame that does not decode is deliberately NOT mapped to a refusal here: the codec cannot yet tell an unknown
-    /// discriminator (UnsupportedVariant) from other format errors (InvalidFrame), and the fake keeps no tag list or message parsing
-    /// of its own (see issue 108). The decode exception propagates without any seq or rule effect until a reliable codec diagnosis exists.
-    /// </summary>
-    public ValueTask<SubmitResult> SubmitFrameAsync(ReadOnlyMemory<byte> frame, IGameSession? via = null, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (Limits is { } limits && (ulong)frame.Length > limits.MaximumFrameBytes)
-            return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded));
-        var envelope = ContractJson.DeserializePublic<CommandEnvelope>(frame.Span);
-        return (via ?? this).SubmitAsync(envelope, cancellationToken);
-    }
-
     /// <summary>A transport-side session bound to this host: read-only (<c>null</c>) or one writer binding.</summary>
     public IGameSession Bind(WriterBindingId? writer) => new Binding(this, writer);
 
