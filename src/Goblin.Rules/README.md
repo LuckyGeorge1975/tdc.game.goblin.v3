@@ -145,3 +145,85 @@ durch den Transition-Tag festgelegt, muss aber nicht schon im Startzustand vorli
 es ändern. Passt es bei der tatsächlichen Ausführung nicht, wird genau diese Aktion nach TER-REST mit Grund
 übersprungen; Once bleibt verbraucht, weitere Aktionen laufen weiter. Der Startvalidator führt diese Aktionen
 nicht aus. Der vorhandene Gegenfall mit ForestToOpen auf Open prüft diese bewusste Startzulassung.
+
+
+## Privater Zustand, kanonischer Rundlauf und offene Projektion (#85)
+
+[Auftrag #85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/85), freigegeben am 14.12.2026,
+liefert interne State-Bausteine auf derselben Vertragsbaseline. `RulesState` erbt den vorhandenen opaken
+`MatchState`; Daten liegen in unveränderlichen Records und defensiven Seq-Kopien. Der Zustand speichert
+keinen PlayerView als Wahrheit. Unabhängige Nachfolger teilen nur unveränderliche Werte.
+
+**Abgrenzung:** `StateInitializer.Prepare` erzeugt Standardwerte und weist die Rechte für die erste eigene
+Aktivierung zu. Der Gegner behält seinen Vergleichszähler 0 bis zum eigenen Beginn; Referenzen auf tatsächliche
+Aktivierungen bleiben positiv. Das ist noch kein vollständiges CreateMatch und kein veröffentlichter Snapshot0.
+#86 muss vor Created den vollständigen ersten Beginn einschließlich Folgen und Zielprüfung ausführen.
+Kein IRulesEngine-/Projector-Adapter mit nicht implementierten Methoden, keine registrierte Produktengine.
+
+### Geschlossenes privates Schema
+
+`StateCodec.Serialize` erzeugt den vorhandenen C1-CANON-Umschlag mit genau `data`, `engineVersion`, `format`,
+`rulesVersion`, `startDigest`, `stateVersion`. Format ist `goblin.rules-state.v1`, StateHash SHA-256 über
+`goblin.state.v1` + LF + unveränderte vollständige kanonische Bytes. Der Hash selbst liegt ausschließlich außen.
+StartSnapshot und Referenzkatalog werden separat gebunden; der Startdigest bindet die effektiven Definitionen.
+
+| data-Feld | Inhalt / Ordnung |
+|---|---|
+| activations | Eigene zuletzt begonnene Nummer je Sitz, einschließlich Vergleichswert 0; Sorted nach SeatId |
+| cells | Aktuelles Terrain und Straßenoverlay, Sorted nach (r,q) |
+| completedRounds | Volle abgeschlossene Runden, U64-Dezimalstring |
+| counters | attack/effect/wreck/ruin sowie rohe Ziehungen/logische Würfe, jeweils U64; keine Warmups |
+| emergencyStacks | Begrenzte Notausstiegsbelegung mit verlorener CarrierId, Hex und geretteten Infanterie-IDs; Sorted nach Hex, Mitglieder nach UnitId |
+| limit | Verbleibende ursprüngliche Missionsgrenze oder entferntes Limit; kein neues erfundenes Limit |
+| rng / streamId | Aktueller PCG-Zustand und überprüfbare Streambindung; kein Seed-Neustart |
+| ruins / wrecks | Getrennte Reste mit Hex, eindeutiger ID und Herkunft; Sorted nach jeweiliger ID |
+| triggers | Once-Marken exakt in Missionsarrayfolge, kein gespeicherter AtActivation-Latch |
+| turn | Aktueller Running-/Finished-Zustand einschließlich letztem TurnStamp bei Finished |
+| units | Tatsächlich vorhandene Einheiten einschließlich zerstörter Herkunftsobjekte, Sorted nach UnitId |
+| waves | Status/Freigabe/Versuche/nächster eigener Versuch, exakt in Missionswellenfolge; geplante Units bleiben im StartSnapshot |
+
+Eine private Unit besitzt genau `carrierUse`, `condition`, `engineeringUse`, `id`, `location`, `material`,
+`movementUse`, `owner`, `transportTiming`, `typeId`, `weaponUse`. Darin bleiben letzte Ziele, Munitionsvorräte,
+Readiness/Recovery, Verbrauch und Transfer-/Engineering-Sperren erhalten. WeaponUse ist nach AbilityId,
+MovementUse nach Stufen-Tag und System-Modules nach ComponentId sortiert. **Definitionskomponenten und
+Fähigkeiten behalten dagegen ihre bestehende Ordered-Priorität** im StartSnapshot bzw. in Stats.
+Alle IDs sind gemäß bestehendem Vertrag ASCII; ordinales Sortieren entspricht hier der UTF-8-Ordnung.
+
+Die privaten Records haben ausschließlich feste ASCII-Feldnamen. Deren Werte werden als kanonische Fragmente
+mit dem bestehenden ContractJson geschrieben/gelesen. Es gibt keinen zweiten öffentlichen Codec und keinen
+allgemeinen JSON-Erweiterungsbereich. Private Objekte prüfen ihre exakte Feldmenge einschließlich Doppelkeys.
+Erneutes Schreiben muss bytegleich zur Eingabe sein; Whitespace, andere Zahlenformen oder private falsche
+Sortierung werden nicht still repariert. Ordered-Missionsfolgen werden niemals zur Reparatur umsortiert.
+
+`StateIntegrity` prüft Identitäten und tatsächliche Anfangs-/eingetretene Wellenzugehörigkeit, passende
+Zustandsmodelle/Slots, Wertebereiche, Rechte- und Bereitschaftsbezüge, Grenzen, RNG/Stream, Cargo/Buchten,
+Belegung samt begrenzter Ausnahme sowie Wrack-/Ruinenherkunft. Komplette Systemplattformen gehören ebenfalls
+zur Wrackgruppe; einzelne Treads/Slots und Infanterie erzeugen keinen Fahrzeugrest. Das ist Zustandskonsistenz,
+kein Rekonstruieren einer erlaubten kompletten Spielhistorie. Eine solche beweist später der Replay gegen echte
+CreateMatch-/Apply-Schritte; synthetische Schemafixtures werden nicht als bestandene Spieltests ausgegeben.
+
+### Laden und Projektion
+
+Der interne `StateLoad.Ready` entsteht erst nach Startvalidierung, bekannten äußeren Versionen, Header-/Hash-,
+Privatschema- und Kanonprüfung. Unbekannte Engine/Rules ergeben die bestehenden Unsupported-Codes an den
+äußeren Versionsfeldern; unbekanntes Format UnsupportedSchemaVersion an canonicalState. Widersprüche,
+Privatschemafehler und nichtkanonische Bytes ergeben InvalidValue an canonicalState; ein falscher behaupteter
+Hash DigestMismatch an stateHash. Direkte Startfehler behalten ihre vorhandenen StartSnapshot-Pfade.
+Laden erzeugt keine Anfangsereignisse, Grenzen, Trigger oder RNG-Ziehung; der spätere Adapter überführt einen
+vollständig geprüften gespeicherten Zustand in Created mit leerer initialEvents-Folge.
+
+`StateProjection.Project` bildet nur das freigegebene offene Profil ab, mit externer MatchId und bekanntem Sitz.
+Beide Seiten erhalten dieselben offenen Spielinformationen. Nicht anwendbare Eigenschaften (z. B. System-Grund-D,
+fehlende GEV/Engineering/Transportfähigkeit) sind NotApplicable, anwendbare bekannte Werte Known. Stats nennen
+aktuelles Grund-D/Truppstärke, nominale Typ-/Treadbudgets und verbleibende Feuerzähler/Munition; sie ersetzen keine
+Aktionslegalität mit Phase, Leben, Readiness und Hostpause. `Ready` vergleicht ausschließlich den zeitlichen Bezug
+zum eigenen Sitz, auch im Gegnerzug/Finished; es erteilt kein Aktionsrecht. Mission, Wellen, Reste und Truppzahlen
+werden aus demselben Zustand projiziert. Der ViewHash bindet die kanonische PlayerView mit goblin.view.v1 + LF.
+RNG, StateHash, rohe Hostbytes, Uhr und Runtimeepoche gelangen nicht in diese Projektion.
+
+Nachweise: alle 26 Standardmodelle, Roundtrip und Feldabdeckung mit nichtstandardmäßigen privaten Prüfdaten,
+RNG-Fortsetzung, Header-/Hash-/Version-/Schema-Gegenfälle, Ownership, eigene Aktivierungsvergleiche und unveränderte
+Projektion. Resource-Limits gehören weiterhin an die Host-/Contentgrenze; nur endliche begrenzte Eingaben verwenden.
+Die reservierte Enginekennung ist eine Datenbindung dieses internen Bausteins und noch keine Behauptung vollständiger
+Engine-/Save-/Replay-/WASM-Konformität. Änderungen am später tatsächlich zugelassenen Privatschema müssen die
+Engine-/Rulesversionsbindung beachten; keine parallele Legacy-Repräsentation wird eingeführt.
