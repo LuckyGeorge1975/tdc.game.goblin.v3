@@ -4,8 +4,8 @@ Stand: 2026-12-14. Status: **Prüfhilfe, keine Regel.** Dieses Dokument führt k
 den Abnahmepunkten von [#85](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/85) und
 [#86](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/86) die bereits vorhandenen Prüffälle der
 [Baseline](../contract-baseline.md) zu, damit das unabhängige Review am konkreten Head nachvollziehbar ist. Maßgeblich bleiben
-Baseline und [contracts.md](../contracts.md); bei Widerspruch gelten diese. Die Issues sind
-noch nicht zur Implementierung freigegeben; die Matrix ersetzt keine Freigabe.
+Baseline und [contracts.md](../contracts.md); bei Widerspruch gelten diese. Den aktuellen Freigabe- und
+Bearbeitungsstand führen ausschließlich die Issues selbst; dieses Dokument dupliziert ihn nicht.
 
 ## 1. Vorgelagert: StartSnapshot-Validierung (#75, PR #77)
 
@@ -30,15 +30,30 @@ noch nicht zur Implementierung freigegeben; die Matrix ersetzt keine Freigabe.
 | Zieltags | CT-53 | Core und CoreAndDefenders bleiben unterscheidbar; gleiche Daten, unterschiedlicher Ausgang |
 | initialEvents/Checkpoint0 | CT-94 | `Created.initialEvents` und Record exakt gleich; Checkpoint0 bindet den Zustand **nach** der Folge; `RngState` aus `RngStart`, nicht der Seed als Rohzustand |
 | Priorität im Replay | CT-94, CT-119 | Zuerst Ereignisfolge (`InvalidValue`), erst danach Hash (`Mismatch` Version0) |
-| Keine Projektion bei Start | CT-94, P3-A | Snapshot0 vollständig; kein `Projector.Filter`, kein ViewUpdate 0; erstes Update erst 0→1; bei initial Finished keines |
+| Kein Anfangs-ViewUpdate | CT-94, P3-A | Snapshot0 ist vollständig projiziert (die normale Projektion des fertigen Zustands ist erlaubt); verboten sind `Projector.Filter` für die Anfangsereignisse und ein ViewUpdate bei Version0; erstes Update erst 0→1; bei initial Finished keines |
 | Deserialize | C1-START | `initialEvents` immer leer, kein Beginn, keine Ziehung |
 | RNG-Verbrauch | CT-100 | Ein logischer W6 je Gruppe; keine zusätzliche Sortierung/Würfe, Folgeziehungen verschieben sich nicht |
+
+## 2a. Zustand, privates Schema, Hash und Projektion (#85)
+
+Testzuordnung zum vorhandenen Soll, keine neue Regel.
+
+| Prüfpunkt | Quelle | Erwartung / Prüfidee |
+|---|---|---|
+| Unveränderlichkeit, Ownership | CT-19 | Nach Snapshot/Schritt veränderte Eingabelisten oder Bytes ändern Vorzustand und ausgegebenen Snapshot nicht |
+| Kein RNG/StateHash/MatchState nach außen | CT-24 | PlayerView, Session, Agent und Query enthalten weder echten RNG noch StateHash noch MatchState; Replayexport ist separat berechtigt |
+| RNG-Fortsetzung | CT-31, CT-94 | Exakte Fortsetzung nach gespeichertem Rohschritt statt Reinitialisierung; `RngState` aus `RngStart` initialisiert, nicht der Seed als Rohzustand; ungültige Parameter definiert abgelehnt |
+| Kanonische Bytes, Hashbody | CT-65, CT-68, C1-CANON | Exakt Domain + LF + kanonischer Zustand, keine Selbstreferenz; abweichende Bytes (BOM/CRLF/zweites LF) ergeben andere Digests |
+| Äußere/innere Kopien | CT-65, CT-118 | Äußerer Header, innerer Header, Versions- und Startdigestkopien je einzeln widersprüchlich: bekannte Widersprüche `InvalidValue`; Digestgleichheit ersetzt keine private Schemaprüfung |
+| Format, Hash, Schema | CT-118 | Unbekanntes `goblin.rules-state`-Format `UnsupportedSchemaVersion`; falscher Hash `DigestMismatch`; verletztes bekanntes Privatschema `InvalidValue` |
+| Alle privaten Felder, fehlende/unbekannte Felder | CT-118, C1-CANON | Jedes Feld des privaten Zustands im Rundlauf erhalten; fehlendes oder unbekanntes Feld abgelehnt statt stillschweigend ergänzt |
+| Deserialize | CT-94, CT-118 | `Created` erst nach ganzer Prüfung, `initialEvents` leer; keine Teilveröffentlichung |
 
 ## 3. Unabhängige Zusatzprüfungen des Reviews
 
 Diese Prüfungen sind Reviewmittel, keine Regeln:
 
-1. **Ablehnung ohne Wirkung:** Je abgelehnter Startvariante den RNG-Zähler vor und nach dem Aufruf vergleichen (unverändert).
+1. **Ablehnung ohne Wirkung:** `CreateMatch` erhält nur `RngStart`, keinen fremden Generator und keinen öffentlichen Zähler. Gemessen wird deshalb am tatsächlichen internen Baustein bzw. Testkontext (z. B. ob der interne Generator bei Ablehnung gar nicht erzeugt oder gezogen wurde); dafür entsteht kein zusätzlicher öffentlicher Vertragsparameter und kein globaler Zähler.
 2. **Reproduzierbarkeit:** Dasselbe `(StartSnapshot, RngStart)` zweimal erzeugen; `initialEvents` und StateHash sind byteidentisch.
 3. **Mutationsproben:** Je eine Änderung an Stufenreihenfolge, Teilnehmerzahl des Wellenfensters, Latch bei `AtActivation`, Sitzreihenfolge der Erholung, Checkpoint0-Zeitpunkt; mindestens ein Test muss rot werden.
 4. **Zufallsbezug:** Zufallsabnahme je Gruppe gegen die Rohziehungszahl der Quelle prüfen (Rejection zählt, Warmups nicht).
