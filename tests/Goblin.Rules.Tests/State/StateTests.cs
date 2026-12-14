@@ -296,4 +296,71 @@ public sealed class StateTests
         var restored = Load(s, StateFixture.Codec(s).Serialize(s)); Assert.Equal(s.Stamp, restored.Stamp); Assert.Equal(0UL, restored.Activation(StartFixture.A));
     }
 
+
+    [Theory]
+    [InlineData("early-round")]
+    [InlineData("running-limit")]
+    [InlineData("expired-wave")]
+    [InlineData("too-many-attempts")]
+    [InlineData("due-recovery")]
+    public void Saved_temporal_boundaries_are_checked_even_with_a_valid_hash(string change)
+    {
+        var start = StateFixture.Start(missions: change is "expired-wave" or "too-many-attempts");
+        start = StartFixture.Mission(start, start.Mission with { TurnLimit = Option<MissionTurnLimit>.Some(new(5)) });
+        var s = StateFixture.Prepare(start);
+        if (change == "early-round")
+        {
+            var attacker = s.Data.Units.Single(u => u.Id == new UnitId("attacker"));
+            s = Change(s, attacker with { Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None) });
+            s = s.With(s.Data with { Turn = new TurnState.FinishedCase(s.Stamp, new MatchOutcome.WinnerCase(StartFixture.B, start.Profile.GoalCheck, Option<GoalId>.None)) });
+        }
+        var image = Mutate(StateFixture.Codec(s).Serialize(s), r =>
+        {
+            var d = Data(r);
+            switch (change)
+            {
+                case "early-round": d["completedRounds"] = "1"; break;
+                case "running-limit":
+                    d["completedRounds"] = "5"; d["turn"]!["stamp"]!["round"] = "6"; d["turn"]!["stamp"]!["activation"] = "6";
+                    foreach (var a in d["activations"]!.AsArray()) a!["number"] = a["seatId"]!.GetValue<string>() == "A" ? "6" : "5";
+                    foreach (var u in d["units"]!.AsArray())
+                    {
+                        var epoch = u!["owner"]!.GetValue<string>() == "A" ? "6" : "5";
+                        u["carrierUse"]!["activation"]!["number"] = epoch;
+                        foreach (var w in u["weaponUse"]!.AsArray()) w!["activation"]!["number"] = epoch;
+                        foreach (var m in u["movementUse"]!.AsArray()) m!["activation"]!["number"] = epoch;
+                    }
+                    break;
+                case "expired-wave":
+                case "too-many-attempts":
+                    var wave = d["waves"]![0]!; wave["released"] = true; wave["attempts"] = change == "expired-wave" ? 1 : 2;
+                    wave["nextAttempt"] = JsonNode.Parse(change == "expired-wave" ? "{\"kind\":\"Some\",\"value\":{\"number\":\"1\",\"seatId\":\"A\"}}" : "{\"kind\":\"Some\",\"value\":{\"number\":\"2\",\"seatId\":\"A\"}}");
+                    break;
+                case "due-recovery":
+                    d["units"]!.AsArray().Single(u => u!["id"]!.GetValue<string>() == "attacker")!["condition"] = JsonNode.Parse(ContractJson.SerializeHost<UnitCondition>(new UnitCondition.DisablingCase(UnitActivity.Disabled, Option<RecoveryState>.Some(new RecoveryState.TerrainCase(new ActivationRef(StartFixture.A, 1))))));
+                    break;
+            }
+        });
+        Invalid(s, image);
+    }
+
+    [Fact]
+    public void Last_full_round_and_future_recovery_remain_loadable()
+    {
+        var start = StateFixture.Start();
+        start = StartFixture.Mission(start, start.Mission with { TurnLimit = Option<MissionTurnLimit>.Some(new(1)) });
+        var s = StateFixture.Prepare(start);
+        var attacker = s.Data.Units.Single(u => u.Id == new UnitId("attacker"));
+        var disabled = Change(s, attacker with { Condition = new UnitCondition.DisablingCase(UnitActivity.Disabled, Option<RecoveryState>.Some(new RecoveryState.TerrainCase(new ActivationRef(StartFixture.A, 2)))) });
+        Assert.Equal(disabled.Data, Load(disabled, StateFixture.Codec(s).Serialize(disabled)).Data);
+        var finished = Change(s, attacker with { Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None) });
+        finished = finished.With(finished.Data with
+        {
+            Activations = StartFixture.S(new SeatActivation(StartFixture.A, 1), new SeatActivation(StartFixture.B, 1)),
+            CompletedRounds = 1,
+            Turn = new TurnState.FinishedCase(new TurnStamp(StartFixture.B, Phase.Gev, 1, 1), new MatchOutcome.WinnerCase(StartFixture.B, start.Profile.GoalCheck, Option<GoalId>.None))
+        });
+        Assert.Equal(finished.Data, Load(finished, StateFixture.Codec(s).Serialize(finished)).Data);
+    }
+
 }

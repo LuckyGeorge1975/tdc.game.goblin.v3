@@ -199,7 +199,11 @@ Sortierung werden nicht still repariert. Ordered-Missionsfolgen werden niemals z
 Zustandsmodelle/Slots, Wertebereiche, Rechte- und Bereitschaftsbezüge, Grenzen, RNG/Stream, Cargo/Buchten,
 Belegung samt begrenzter Ausnahme sowie Wrack-/Ruinenherkunft. Komplette Systemplattformen gehören ebenfalls
 zur Wrackgruppe; einzelne Treads/Slots und Infanterie erzeugen keinen Fahrzeugrest. Das ist Zustandskonsistenz,
-kein Rekonstruieren einer erlaubten kompletten Spielhistorie. Eine solche beweist später der Replay gegen echte
+kein Rekonstruieren einer erlaubten kompletten Spielhistorie. Auch zeitliche Grenzen sind verbindlich:
+Eine volle Runde kann erst nach dem zweiten Sitz abgeschlossen sein; bei aktivem Limit darf keine Running-Partie
+nach der letzten vollständigen Runde fortgesetzt werden. Wellen haben höchstens einen tatsächlichen Versuch pro
+eigenem Beginn, und ihr Wiederholungsversuch liegt nach dem zuletzt begonnenen eigenen Zug. Eine noch gespeicherte
+Recovery muss erst künftig fällig werden; bereits verglichene Readiness.From darf dagegen vergangen bleiben. Eine solche beweist später der Replay gegen echte
 CreateMatch-/Apply-Schritte; synthetische Schemafixtures werden nicht als bestandene Spieltests ausgegeben.
 
 ### Laden und Projektion

@@ -19,7 +19,7 @@ internal static class StateIntegrity
         foreach (var a in d.Activations) Need(a.Number <= stamp.Round, "activations.number");
         var first = mission.StartingSeat; var second = mission.Seats.Single(s => s.Id != first).Id;
         Need(activations[first].Number == stamp.Round && activations[second].Number == (stamp.ActiveSeat == first ? stamp.Round - 1 : stamp.Round), "activations.order");
-        Need(d.CompletedRounds == stamp.Round - 1 || d.Turn is TurnState.FinishedCase && d.CompletedRounds == stamp.Round, "completedRounds");
+        Need(d.CompletedRounds == stamp.Round - 1 || d.Turn is TurnState.FinishedCase && stamp.ActiveSeat == second && d.CompletedRounds == stamp.Round, "completedRounds");
         if (d.Turn is TurnState.FinishedCase finished)
         {
             var reason = finished.Outcome switch { MatchOutcome.WinnerCase w => w.Reason, MatchOutcome.DrawCase draw => draw.Reason, _ => throw new InvalidStateException("turn.outcome") };
@@ -34,7 +34,7 @@ internal static class StateIntegrity
         Need(cells.Count == mission.Cells.Count && cells.Keys.ToHashSet().SetEquals(mission.Cells.Select(c => c.Hex)), "cells");
         foreach (var c in d.Cells) Need(terrain.ContainsKey(c.TerrainId) && c.Road == mission.Cells.Single(m => m.Hex == c.Hex).Road, "cells.terrainId");
         Need(d.Limit is Option<MissionTurnLimit>.NoneCase || d.Limit == mission.TurnLimit, "limit");
-        if (d.Limit is Option<MissionTurnLimit>.SomeCase limit) Need(limit.Value.MaximumRounds > 0 && d.CompletedRounds <= limit.Value.MaximumRounds, "limit");
+        if (d.Limit is Option<MissionTurnLimit>.SomeCase limit) Need(limit.Value.MaximumRounds > 0 && d.CompletedRounds <= limit.Value.MaximumRounds && (d.Turn is TurnState.FinishedCase || d.CompletedRounds < limit.Value.MaximumRounds), "limit");
         Need(Pcg32.Restore(d.Rng, d.StreamId) is RngCreation.Ready, "rng");
         Need(d.Counters.LogicalRolls <= d.Counters.RawDraws, "counters");
         Need(d.Triggers.Select(t => t.Id).SequenceEqual(mission.Triggers.Select(t => t.Id)), "triggers");
@@ -44,12 +44,12 @@ internal static class StateIntegrity
         foreach (var w in d.Waves)
         {
             var definition = mission.Waves.Single(x => x.Id == w.Id);
-            Need(w.Attempts <= 3 && (definition.Release is not WaveRelease.AutomaticCase || w.Released), "waves");
+            Need(w.Attempts <= 3 && w.Attempts <= state.Activation(definition.Owner) && (definition.Release is not WaveRelease.AutomaticCase || w.Released), "waves");
             if (w.Status == WaveStatus.Pending)
             {
                 Need(w.Attempts < 3, "waves.attempts");
                 if (!w.Released) Need(w.Attempts == 0 && w.NextAttempt is Option<ActivationRef>.NoneCase, "waves.release");
-                else Need(w.NextAttempt is Option<ActivationRef>.SomeCase next && next.Value.SeatId == definition.Owner && next.Value.Number >= definition.Earliest.Number, "waves.nextAttempt");
+                else Need(w.NextAttempt is Option<ActivationRef>.SomeCase next && next.Value.SeatId == definition.Owner && next.Value.Number >= definition.Earliest.Number && (w.Attempts == 0 || next.Value.Number > state.Activation(definition.Owner)), "waves.nextAttempt");
             }
             else
             {
@@ -76,7 +76,11 @@ internal static class StateIntegrity
                 case (DamageDefinition.FixedInfantryCase def, UnitCondition.FixedInfantryCase c): Need(c.Stages <= def.InitialStages, "units.stages"); break;
                 case (DamageDefinition.DisablingCase, UnitCondition.DisablingCase c):
                     Need((c.Status == UnitActivity.Disabled) == (c.Recovery is Option<RecoveryState>.SomeCase), "units.recovery");
-                    if (c.Recovery is Option<RecoveryState>.SomeCase recovery) Activation(recovery.Value switch { RecoveryState.CombatCase x => x.ReadyFrom, RecoveryState.OwnRamCase x => x.ReadyFrom, RecoveryState.TerrainCase x => x.NextCheck, _ => throw new InvalidStateException("units.recovery") }, true);
+                    if (c.Recovery is Option<RecoveryState>.SomeCase recovery)
+                    {
+                        var due = recovery.Value switch { RecoveryState.CombatCase x => x.ReadyFrom, RecoveryState.OwnRamCase x => x.ReadyFrom, RecoveryState.TerrainCase x => x.NextCheck, _ => throw new InvalidStateException("units.recovery") };
+                        Activation(due, true); Need(due.Number > state.Activation(u.Owner), "units.recovery.due");
+                    }
                     break;
                 case (DamageDefinition.SystemCase def, UnitCondition.SystemCase c):
                     var sys = start.Systems.Single(s => s.Id == def.SystemTypeId); Need(c.Treads <= sys.InitialTreads, "units.treads");
