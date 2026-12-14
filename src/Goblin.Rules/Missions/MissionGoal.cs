@@ -5,8 +5,8 @@ namespace Goblin.Rules.Missions;
 
 internal sealed partial class BoundaryWork
 {
-    private readonly GoalView _beforeGoal = StateProjection.Goal(state);
-    internal void Goal()
+    private GoalView _lastGoal = StateProjection.Goal(state);
+    internal void Goal(bool checkLimit = false)
     {
         bool Troops(SeatId seat) => State.Data.Units.Any(u => u.Owner == seat && State.Definition(u).Category != UnitCategory.Building && State.Activity(u) != UnitActivity.Destroyed);
         MatchOutcome? outcome = null;
@@ -27,9 +27,20 @@ internal sealed partial class BoundaryWork
             else if (State.Activity(State.Data.Units.Single(u => u.Id == core)) == UnitActivity.Destroyed && (!defenders || !Troops(defender)))
                 outcome = new MatchOutcome.WinnerCase(attacker, rule, Option<GoalId>.Some(id));
         }
+        if (outcome is null && checkLimit && State.Data.Limit is Option<MissionTurnLimit>.SomeCase limit && State.Data.CompletedRounds >= limit.Value.MaximumRounds)
+        {
+            outcome = goal switch
+            {
+                GoalDefinition.CoreCase c => new MatchOutcome.WinnerCase(c.Defender, rule, Option<GoalId>.Some(c.Id)),
+                GoalDefinition.CoreAndDefendersCase c => new MatchOutcome.WinnerCase(c.Defender, rule, Option<GoalId>.Some(c.Id)),
+                GoalDefinition.EliminationCase => new MatchOutcome.DrawCase(rule),
+                _ => throw new InvalidOperationException()
+            };
+        }
         if (outcome is not null) Change(State.Data with { Turn = new TurnState.FinishedCase(State.Stamp, outcome) });
         var after = StateProjection.Goal(State);
-        if (after != _beforeGoal) Events.Add(new GameEvent.GoalChangedCase(after));
+        if (after != _lastGoal) Events.Add(new GameEvent.GoalChangedCase(after));
+        _lastGoal = after;
         if (outcome is not null) Events.Add(new GameEvent.MatchEndedCase(outcome));
     }
 }

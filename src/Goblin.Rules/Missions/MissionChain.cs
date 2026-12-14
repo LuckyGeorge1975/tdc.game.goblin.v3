@@ -34,7 +34,7 @@ internal sealed partial class BoundaryWork
     }
     private bool Matches(TriggerCondition condition) => condition switch
     {
-        TriggerCondition.AtActivationCase a => a.Boundary == boundary && a.Activation == Activation,
+        TriggerCondition.AtActivationCase a => a.Boundary == _context && a.Activation == Activation,
         TriggerCondition.UnitDestroyedCase u => State.Data.Units.Any(x => x.Id == u.UnitId && State.Activity(x) == UnitActivity.Destroyed),
         TriggerCondition.WaveResolvedCase w => State.Data.Waves.Any(x => x.Id == w.WaveId && (w.Result == WaveTerminalStatus.Entered ? x.Status == WaveStatus.Entered : x.Status == WaveStatus.Discarded)),
         _ => throw new InvalidOperationException("Unbound mission condition.")
@@ -45,7 +45,7 @@ internal sealed partial class BoundaryWork
         if (current.Released) return;
         var definition = State.Start.Mission.Waves.Single(w => w.Id == id);
         var number = State.Activation(definition.Owner);
-        if (_windowOpened || boundary != Boundary.BeforeActivation || definition.Owner != Activation.SeatId) number = checked(number + 1);
+        if (_windowOpened || _context != Boundary.BeforeActivation || definition.Owner != Activation.SeatId) number = checked(number + 1);
         var next = new ActivationRef(definition.Owner, Math.Max(definition.Earliest.Number, number));
         Wave(current with { Released = true, NextAttempt = Option<ActivationRef>.Some(next) });
     }

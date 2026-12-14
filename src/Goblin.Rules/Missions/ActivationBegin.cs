@@ -20,25 +20,35 @@ internal static class ActivationBegin
         }
         else if (before.Version != 0 || stamp != before.Stamp) throw new ArgumentException("Only the prepared first begin may be completed.", nameof(stamp));
         var work = new BoundaryWork(before);
+        Run(work, stamp);
+        var state = work.State.With(work.State.Data with { BoundaryComplete = true });
+        StateIntegrity.Ensure(state);
+        return new(state, new(work.Events));
+    }
+    // The full End→Begin transition uses one call-local work context, never a falsely completed intermediate state.
+    internal static void Run(BoundaryWork work, TurnStamp stamp)
+    {
+        work.Context(Boundary.BeforeActivation);
         work.Reset(stamp);
         work.Recover();
         work.Triggers();
         work.Waves();
         work.Triggers();
         work.Goal();
-        var state = work.State.With(work.State.Data with { BoundaryComplete = true });
-        StateIntegrity.Ensure(state);
-        return new(state, new(work.Events));
     }
+
 }
 
 // Mutable orchestration is strictly call-local; inputs, states and returned sequences remain immutable.
-internal sealed partial class BoundaryWork(RulesState state, Boundary boundary = Boundary.BeforeActivation)
+internal sealed partial class BoundaryWork(RulesState state, Boundary? boundary = Boundary.BeforeActivation)
 {
     internal RulesState State { get; private set; } = state;
     internal List<GameEvent> Events { get; } = [];
+    private Boundary? _context = boundary;
+    internal void Context(Boundary? value) { _context = value; _windowOpened = false; }
     private ActivationRef Activation => new(State.Stamp.ActiveSeat, State.Stamp.Activation);
     private void Change(StateData data) => State = State.With(data);
+    internal void Set(StateData data) => Change(data);
     private void Unit(RuleUnit unit) => Change(State.Data with { Units = new(State.Data.Units.Select(u => u.Id == unit.Id ? unit : u)) });
     internal void Reset(TurnStamp stamp)
     {
