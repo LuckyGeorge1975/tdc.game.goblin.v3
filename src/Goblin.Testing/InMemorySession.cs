@@ -202,19 +202,18 @@ public sealed class InMemorySession : IGameSession
         SubmitCore(envelope, null, cancellationToken);
 
     /// <summary>
-    /// Raw submit frame entry (stage 1 before decoding): more bytes than the frame limit is RequestLimitExceeded without decoding;
-    /// a frame that does not decode (malformed JSON, unknown/missing field, wrong number form, unknown tag) is InvalidFrame, with no
-    /// seq or rule effect. A decoded envelope then goes through <paramref name="via"/> (a binding) or the trusted internal path.
-    /// The decoder cannot tell an unknown discriminator from other format errors, so UnsupportedVariant is not produced here.
+    /// Raw submit frame entry (stage 1 before decoding): more bytes than the frame limit is RequestLimitExceeded without decoding.
+    /// A frame within the limit is decoded and a decoded envelope goes through <paramref name="via"/> (a binding) or the trusted
+    /// internal path. A frame that does not decode is deliberately NOT mapped to a refusal here: the codec cannot yet tell an unknown
+    /// discriminator (UnsupportedVariant) from other format errors (InvalidFrame), and the fake keeps no tag list or message parsing
+    /// of its own (see issue 108). The decode exception propagates without any seq or rule effect until a reliable codec diagnosis exists.
     /// </summary>
     public ValueTask<SubmitResult> SubmitFrameAsync(ReadOnlyMemory<byte> frame, IGameSession? via = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (Limits is { } limits && (ulong)frame.Length > limits.MaximumFrameBytes)
             return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded));
-        CommandEnvelope envelope;
-        try { envelope = ContractJson.DeserializePublic<CommandEnvelope>(frame.Span); }
-        catch (System.Text.Json.JsonException) { return Done<SubmitResult>(new SubmitResult.RequestRefusedCase(RequestRefusalCode.InvalidFrame)); }
+        var envelope = ContractJson.DeserializePublic<CommandEnvelope>(frame.Span);
         return (via ?? this).SubmitAsync(envelope, cancellationToken);
     }
 

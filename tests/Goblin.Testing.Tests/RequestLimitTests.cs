@@ -121,8 +121,8 @@ public class RequestLimitTests
         Assert.IsType<QueryResult.SuccessCase>(await host.QueryAsync(Query(8, host.Stamp, Areas()), ct));
     }
 
-    [Fact] // raw frames: size before decoding, then InvalidFrame, then the normal path
-    public async Task RawFramesAreCheckedForSizeBeforeDecodingThenFormat()
+    [Fact] // raw frames: size before decoding; undecodable frames are not mapped to a refusal (pending issue 108)
+    public async Task RawFramesAreCheckedForSizeBeforeDecodingAndDecodeErrorsAreNotMapped()
     {
         var f = new SessionFixture();
         var host = f.Session;
@@ -135,16 +135,16 @@ public class RequestLimitTests
         var extra = JsonNode.Parse(valid)!.AsObject();
         extra["unexpected"] = 1;
         foreach (var bad in new[] { "{"u8.ToArray(), "[]"u8.ToArray(), Array.Empty<byte>(), Encoding.UTF8.GetBytes(extra.ToJsonString()).Take(valid.Length).ToArray() })
-            Assert.Equal(RequestRefusalCode.InvalidFrame, Assert.IsType<SubmitResult.RequestRefusedCase>(await host.SubmitFrameAsync(bad, cancellationToken: ct)).Code);
+            Assert.ThrowsAny<System.Text.Json.JsonException>(() => host.SubmitFrameAsync(bad, cancellationToken: ct));
         host.Limits = Lim(frame: 100_000);
         var unknownField = Encoding.UTF8.GetBytes(extra.ToJsonString());
-        Assert.Equal(RequestRefusalCode.InvalidFrame, Assert.IsType<SubmitResult.RequestRefusedCase>(await host.SubmitFrameAsync(unknownField, cancellationToken: ct)).Code);
-        AssertNoEffect(f); // no seq, no rule effect
+        Assert.ThrowsAny<System.Text.Json.JsonException>(() => host.SubmitFrameAsync(unknownField, cancellationToken: ct));
+        AssertNoEffect(f); // no seq, no rule effect; no InvalidFrame/UnsupportedVariant is claimed until the codec reports a reliable reason
         Assert.IsType<SubmitReceipt.AcceptedCase>(Assert.IsType<SubmitResult.ReceiptCase>(await host.SubmitFrameAsync(valid, cancellationToken: ct)).Receipt);
         Assert.Equal(8UL, host.StateVersion);
     }
 
-    [Fact] // a decoded frame still goes through the binding: read-only is Unauthorized, not InvalidFrame
+    [Fact] // a decoded frame still goes through the binding: read-only is Unauthorized
     public async Task DecodedFrameUsesTheGivenBinding()
     {
         var f = new SessionFixture();
