@@ -363,4 +363,98 @@ public sealed class StateTests
         Assert.Equal(finished.Data, Load(finished, StateFixture.Codec(s).Serialize(finished)).Data);
     }
 
+    [Theory]
+    [InlineData("extra")]
+    [InlineData("missing")]
+    public void Unknown_format_precedes_a_different_future_header(string change)
+    {
+        var state = StateFixture.Prepare();
+        var image = Mutate(StateFixture.Codec(state).Serialize(state), r =>
+        {
+            r["format"] = "goblin.rules-state.v2";
+            if (change == "extra") r["extra"] = "future"; else r.Remove("data");
+        });
+        Invalid(state, image, ValidationCode.UnsupportedSchemaVersion);
+    }
+
+    [Fact]
+    public void Prepared_boundary_cannot_be_saved_projected_or_restored_as_a_completed_start()
+    {
+        var start = StateFixture.Start(); var prepared = StateInitializer.Prepare(StartFixture.Bind(start), start, StateFixture.Rng(), 54);
+        Assert.False(prepared.Data.BoundaryComplete);
+        Assert.Throws<InvalidStateException>(() => StateFixture.Codec(prepared).Serialize(prepared));
+        Assert.Throws<InvalidStateException>(() => StateProjection.Project(prepared, StateFixture.Match, StartFixture.A));
+        var technical = StateFixture.Prepare(start);
+        Invalid(technical, Mutate(StateFixture.Codec(technical).Serialize(technical), r => Data(r)["boundaryComplete"] = false));
+    }
+
+    [Theory]
+    [InlineData("limit")]
+    [InlineData("capacity")]
+    [InlineData("destroyed-bay")]
+    [InlineData("water-wreck")]
+    [InlineData("water-ruin")]
+    public void Additional_integrity_guards_reject_a_validly_hashed_image(string change)
+    {
+        var state = StateFixture.Prepare(StateFixture.Start(complete: true, missions: true));
+        if (change is "water-wreck" or "water-ruin")
+        {
+            var source = Unit(state, change == "water-wreck" ? 6 : 19);
+            state = Change(state, source with { Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None) });
+            var hex = ((UnitLocation.MapCellCase)source.Location).Hex;
+            state = change == "water-wreck" ? state.With(state.Data with { Wrecks = StartFixture.S(new RuleWreck(new("wreck"), hex, source.Id, source.TypeId)) }) :
+                state.With(state.Data with { Ruins = StartFixture.S(new RuleRuin(new("ruin"), hex, source.Id, source.TypeId)) });
+        }
+        var image = Mutate(StateFixture.Codec(state).Serialize(state), r =>
+        {
+            JsonNode Location(string carrier, string? bay = null) => JsonNode.Parse(ContractJson.SerializeHost<UnitLocation>(new UnitLocation.CarriedByCase(new(carrier), bay is null ? new MountRef.OpenDeckCase() : new MountRef.DroneBayCase(new(bay)))))!;
+            switch (change)
+            {
+                case "limit": Data(r)["limit"]!["value"]!["maximumRounds"] = "4"; break;
+                case "capacity": JsonUnit(r, "U04")["location"] = Location("u12"); JsonUnit(r, "U15")["location"] = Location("u12"); break;
+                case "destroyed-bay":
+                    JsonUnit(r, "U14")["location"] = Location("u18", "bay-0");
+                    JsonUnit(r, "U18")["condition"]!["modules"]!.AsArray().Single(m => m!["id"]!.GetValue<string>() == "bay-0")!["destroyed"] = true; break;
+                case "water-wreck": case "water-ruin":
+                    var source = JsonUnit(r, change == "water-wreck" ? "U06" : "U19"); var hex = source["location"]!["hex"]!;
+                    Data(r)["cells"]!.AsArray().Single(c => JsonNode.DeepEquals(c!["hex"], hex))!["terrainId"] = "Water"; break;
+            }
+        });
+        Invalid(state, image);
+    }
+
+    [Theory]
+    [InlineData("root")]
+    [InlineData("data")]
+    [InlineData("units")]
+    [InlineData("counters")]
+    [InlineData("weapons")]
+    public void Wrong_json_kinds_are_explicit_input_errors_without_catching_programming_exceptions(string change)
+    {
+        var state = StateFixture.Prepare();
+        var image = Mutate(StateFixture.Codec(state).Serialize(state), r =>
+        {
+            switch (change)
+            {
+                case "root": r["format"] = 1; break;
+                case "data": r["data"] = 1; break;
+                case "units": Data(r)["units"] = new JsonObject(); break;
+                case "counters": Data(r)["counters"] = new JsonArray(); break;
+                case "weapons": Data(r)["units"]![0]!["weaponUse"] = 1; break;
+            }
+        });
+        Invalid(state, image);
+    }
+
+    [Fact]
+    public void Published_pending_wave_has_a_future_window_even_before_its_first_attempt()
+    {
+        var state = StateFixture.Prepare(StateFixture.Start(missions: true));
+        Invalid(state, Mutate(StateFixture.Codec(state).Serialize(state), r =>
+        {
+            var wave = Data(r)["waves"]![0]!; wave["released"] = true;
+            wave["nextAttempt"] = JsonNode.Parse(ContractJson.SerializeHost(Option<ActivationRef>.Some(new(StartFixture.A, 1))));
+        }));
+    }
+
 }

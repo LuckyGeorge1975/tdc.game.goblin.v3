@@ -9,8 +9,9 @@ internal sealed class InvalidStateException(string path) : Exception(path);
 internal static class StateIntegrity
 {
     private static void Need(bool condition, string path) { if (!condition) throw new InvalidStateException(path); }
-    internal static void Ensure(RulesState state)
+    internal static void Ensure(RulesState state, bool allowUnsettled = false)
     {
+        Need(allowUnsettled || state.Data.BoundaryComplete, "boundaryComplete");
         var d = state.Data; var start = state.Start; var mission = start.Mission; var stamp = state.Stamp;
         var definitions = start.UnitDefinitions.ToDictionary(t => t.Id); var terrain = start.Terrain.ToDictionary(t => t.Id);
         var units = d.Units.ToDictionary(u => u.Id); var cells = d.Cells.ToDictionary(c => c.Hex); var activations = d.Activations.ToDictionary(a => a.SeatId);
@@ -49,7 +50,7 @@ internal static class StateIntegrity
             {
                 Need(w.Attempts < 3, "waves.attempts");
                 if (!w.Released) Need(w.Attempts == 0 && w.NextAttempt is Option<ActivationRef>.NoneCase, "waves.release");
-                else Need(w.NextAttempt is Option<ActivationRef>.SomeCase next && next.Value.SeatId == definition.Owner && next.Value.Number >= definition.Earliest.Number && (w.Attempts == 0 || next.Value.Number > state.Activation(definition.Owner)), "waves.nextAttempt");
+                else Need(w.NextAttempt is Option<ActivationRef>.SomeCase next && next.Value.SeatId == definition.Owner && next.Value.Number >= definition.Earliest.Number && (!d.BoundaryComplete && w.Attempts == 0 || next.Value.Number > state.Activation(definition.Owner)), "waves.nextAttempt");
             }
             else
             {

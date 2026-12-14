@@ -79,7 +79,7 @@ internal sealed partial class StartSnapshotValidator
         {
             if (!_cells.TryGetValue(hex, out var cell) || !_terrain.TryGetValue(cell.TerrainId, out var terrain)) return false;
             // NoMove is deliberately NOT a placement prohibition. Roads do not turn water into a bridge.
-            return terrain.Ground is not (GroundKind.Water or GroundKind.River) || type.TerrainAccess is TerrainAccess.Amphibious or TerrainAccess.Skimmer;
+            return PlacementRules.CanStand(type, terrain);
         }
 
         private void Cargo(IEnumerable<Entry> entries, Dictionary<UnitId, Entry> byId)

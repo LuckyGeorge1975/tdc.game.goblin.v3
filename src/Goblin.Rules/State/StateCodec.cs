@@ -34,8 +34,10 @@ internal sealed class StateCodec(StartRulesBinding binding)
         try
         {
             var bytes = image.CanonicalState.ToArray(); using var doc = JsonDocument.Parse(bytes);
-            var root = Object(doc.RootElement, "data", "engineVersion", "format", "rulesVersion", "startDigest", "stateVersion");
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || root.EnumerateObject().Count(p => p.Name == "format") != 1) throw new InvalidStateException("format");
             if (Read<VersionId>(root, "format") != new VersionId("goblin.rules-state.v1")) return Error(ValidationCode.UnsupportedSchemaVersion, "canonicalState");
+            Object(root, "data", "engineVersion", "format", "rulesVersion", "startDigest", "stateVersion");
             if (Read<VersionId>(root, "engineVersion") != image.EngineVersion || Read<VersionId>(root, "rulesVersion") != image.RulesVersion ||
                 Read<ulong>(root, "stateVersion") != image.StateVersion || Read<Digest>(root, "startDigest") != start.Digest)
                 return Error(ValidationCode.InvalidValue, "canonicalState");
@@ -47,7 +49,7 @@ internal sealed class StateCodec(StartRulesBinding binding)
             if (!bytes.AsSpan().SequenceEqual(Write(state))) return Error(ValidationCode.InvalidValue, "canonicalState");
             return new StateLoad.Ready(state); // no begin, trigger execution, events, RNG draw or host publication
         }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or InvalidStateException or ContractValidationException or NullReferenceException or OverflowException)
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidStateException or ContractValidationException)
         { return Error(ValidationCode.InvalidValue, "canonicalState"); }
     }
     private static StateLoad.Invalid Error(ValidationCode code, string path) => new(new Seq<ValidationIssue>([
@@ -76,6 +78,7 @@ internal sealed class StateCodec(StartRulesBinding binding)
     {
         w.WriteStartObject();
         Array(w, "activations", d.Activations.OrderBy(a => a.SeatId.Value, StringComparer.Ordinal), (x, a) => { x.WriteStartObject(); Field(x, "number", a.Number); Field(x, "seatId", a.SeatId); x.WriteEndObject(); });
+        Field(w, "boundaryComplete", d.BoundaryComplete);
         Field(w, "cells", new Seq<TerrainCell>(d.Cells.OrderBy(c => c.Hex.R).ThenBy(c => c.Hex.Q))); Field(w, "completedRounds", d.CompletedRounds);
         w.WritePropertyName("counters"); w.WriteStartObject(); Field(w, "attack", d.Counters.Attack); Field(w, "effect", d.Counters.Effect); Field(w, "logicalRolls", d.Counters.LogicalRolls);
         Field(w, "rawDraws", d.Counters.RawDraws); Field(w, "ruin", d.Counters.Ruin); Field(w, "wreck", d.Counters.Wreck); w.WriteEndObject();
@@ -105,10 +108,15 @@ internal sealed class StateCodec(StartRulesBinding binding)
         return e;
     }
     private static T Read<T>(JsonElement e, string name) => ContractJson.DeserializeHost<T>(System.Text.Encoding.UTF8.GetBytes(e.GetProperty(name).GetRawText()));
-    private static Seq<T> Array<T>(JsonElement e, string name, Func<JsonElement, T> read) => new(e.GetProperty(name).EnumerateArray().Select(read));
+    private static Seq<T> Array<T>(JsonElement e, string name, Func<JsonElement, T> read)
+    {
+        var array = e.GetProperty(name);
+        if (array.ValueKind != JsonValueKind.Array) throw new InvalidStateException(name);
+        return new(array.EnumerateArray().Select(read));
+    }
     private static StateData ReadData(JsonElement input)
     {
-        var e = Object(input, "activations", "cells", "completedRounds", "counters", "emergencyStacks", "limit", "rng", "ruins", "streamId", "triggers", "turn", "units", "waves", "wrecks");
+        var e = Object(input, "activations", "boundaryComplete", "cells", "completedRounds", "counters", "emergencyStacks", "limit", "rng", "ruins", "streamId", "triggers", "turn", "units", "waves", "wrecks");
         var activations = Array(e, "activations", a => { Object(a, "number", "seatId"); return new SeatActivation(Read<SeatId>(a, "seatId"), Read<ulong>(a, "number")); });
         var c = Object(e.GetProperty("counters"), "attack", "effect", "logicalRolls", "rawDraws", "ruin", "wreck");
         var counters = new StateCounters(Read<ulong>(c, "attack"), Read<ulong>(c, "effect"), Read<ulong>(c, "wreck"), Read<ulong>(c, "ruin"), Read<ulong>(c, "rawDraws"), Read<ulong>(c, "logicalRolls"));
@@ -118,7 +126,7 @@ internal sealed class StateCodec(StartRulesBinding binding)
         var waves = Array(e, "waves", v => { Object(v, "attempts", "id", "nextAttempt", "released", "status"); return new RuleWave(Read<WaveId>(v, "id"), Read<WaveStatus>(v, "status"), Read<bool>(v, "released"), Read<uint>(v, "attempts"), Read<Option<ActivationRef>>(v, "nextAttempt")); });
         var wrecks = Array(e, "wrecks", r => { Object(r, "hex", "id", "sourceType", "sourceUnitId"); return new RuleWreck(Read<WreckId>(r, "id"), Read<Hex>(r, "hex"), Read<UnitId>(r, "sourceUnitId"), Read<UnitTypeId>(r, "sourceType")); });
         var ruins = Array(e, "ruins", r => { Object(r, "hex", "id", "sourceType", "sourceUnitId"); return new RuleRuin(Read<RuinId>(r, "id"), Read<Hex>(r, "hex"), Read<UnitId>(r, "sourceUnitId"), Read<UnitTypeId>(r, "sourceType")); });
-        return new(Read<TurnState>(e, "turn"), activations, Read<Seq<TerrainCell>>(e, "cells"), units, waves, triggers, Read<Option<MissionTurnLimit>>(e, "limit"), Read<ulong>(e, "completedRounds"), wrecks, ruins, stacks, Read<RngState>(e, "rng"), Read<ulong>(e, "streamId"), counters);
+        return new(Read<TurnState>(e, "turn"), activations, Read<Seq<TerrainCell>>(e, "cells"), units, waves, triggers, Read<Option<MissionTurnLimit>>(e, "limit"), Read<ulong>(e, "completedRounds"), wrecks, ruins, stacks, Read<RngState>(e, "rng"), Read<ulong>(e, "streamId"), counters, Read<bool>(e, "boundaryComplete"));
     }
     private static RuleUnit ReadUnit(JsonElement e)
     {
