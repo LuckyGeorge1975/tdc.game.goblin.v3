@@ -71,3 +71,77 @@ CT60–63 werden mit allen freigegebenen Vektoren, Umkehrung/Translation/I32-Gre
 Polygon-/Segmentreferenz (statt derselben Halbraumrechnung) und vollständiger einfacher Pfadsuche auf kleinen
 gewichteten Testgraphen geprüft. Aktuelle Bewegungsrechte, Belegung durch eigene und fremde Einheiten, Gelände-/Straßenregeln,
 Gefahren und Phasenintegration müssen spätere echte Movement-/Areas-Operationen mit diesen Bausteinen verbinden.
+
+
+## StartSnapshot-Validierung (dritte Tranche)
+
+[Auftrag #75](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/75) ergänzt den internen,
+reinen `StartSnapshotValidator`. Er verarbeitet bestehende typisierte Startdaten unmittelbar, ohne einen
+ContentLoader vorauszusetzen, und liefert ausschließlich `Seq<ValidationIssue>`. Die Vertragsbaseline bleibt
+`goblin.contracts.v1 @ 8ac297cbafa8f4b54207af90b9360183dfa60585`.
+
+Die Komposition übergibt eine ausdrücklich **vertrauenswürdige, separat gebundene** `StartRulesBinding`:
+Versionen, Profilregeln und unveränderliche Referenzdefinitionen einschließlich Kern-/Drohnentyp. Diese
+Referenz muss aus dem freigegebenen Regelpaket stammen; der zu prüfende Snapshot darf sie nicht selbst liefern.
+Bekannte IDs allein legitimieren keine geänderten Parameter, Preise oder Regelrollen unter derselben Version.
+Das ist eine interne Datenbindung (D in C1-VERSION), keine neue Registry, öffentliche API oder Zulassung einer
+ausführbaren Engine (E/N). `goblin.rules-engine.v1` bleibt reserviert. Ein produktives Regelpaket und dessen
+Komposition werden hier nicht als vorhanden ausgegeben.
+
+Geprüft werden:
+
+- Versionen, Profilidentität/-revision, Phasenfolge, Befehlsmenge, Regelbindungen und positive aktivierte Uhr.
+- Definitionen gegen den Referenzstand, alle benutzten Referenzen, Schadens-/Bewegungsmodelle, bijektive
+  Waffen-/Systemslotbindungen, Treadband-Abdeckung, Material-/Werkzeug- und Cargo-Definitionen.
+- Terrain einschließlich positiver Eintrittskosten (CT69), Kartenfelder, Sitze, Besitzer, normale Anfangs-
+  und Wellenaufstellung, globale UnitIds, passierbare Eintrittskandidaten und Belegung. NoMove ist kein
+  Landaufstellungsverbot; die Wasserzulassung bleibt von Straße und Bewegungsbudget getrennt.
+- Eigene Ladung in derselben Formation, keine Transportketten/-zyklen, Kapazität/Mischung und echte Forge-
+  Buchten. Alle Anfangs-, Ladungs- und Reserveneinheiten gehen einmal in die verbreiterte Budgetrechnung ein.
+- Alle drei Zielarten, markierter anfangs vorhandener Verteidigerkern und Mindestaufstellung (CT95): bei
+  Elimination beide Sitze mit Anfangstruppe, bei Core/CoreAndDefenders nur der Angreifer; Gebäude und Reserve
+  genügen nicht, getragene Truppen zählen. Limits, Wellen-/Triggerreferenzen und nichtleere Once-Deklarationen.
+
+Der vorhandene `ContractJson` prüft die geschlossene Struktur und Collection-Eindeutigkeit und liefert die
+kanonische Darstellung; es gibt keinen zweiten produktiven Serializer. Auf diesem Weg gefundene strukturelle
+Fehler werden vor der Referenzprüfung zurückgegeben. Nicht darstellbare typisierte Objektgraphen ergeben
+InvalidValue am Wurzelpfad; null als Aufrufargument ist ein Programmierfehler. Erst bei fachlich gültigen Daten
+wird der behauptete Digest geprüft: SHA-256 über `goblin.start.v1`, genau ein LF und die vorhandenen kanonischen
+Bytes ohne ausschließlich das oberste `digest`-Feld. Ordered-Folgen bleiben erhalten. Keine globale neue
+ValidationIssue-Primärpriorität; fachliche Diagnosen folgen der stabilen Eingabetraversierung mit Wire-Feldnamen
+und Indizes des übergebenen Objekts. Der Prüfer verändert, ergänzt oder repariert keine Eingaben.
+
+Die kleinen Testdaten bilden alle 26 gewählten Typen, vier Systemplattformen, beide Infanteriemodelle,
+U07 ohne Systemslots, beide Transportformen und zwölf Grundgelände gemäß DP-01…12/MOV-REST ab.
+Referenzkatalog und Kandidat werden getrennt komponiert. Deskriptive RuleRef-/Slot-/Ability-/Repair-Kennungen
+in diesen Fixtures sind ausdrücklich **Testkennungen**, keine zusätzlich beschlossenen produktiven Regel-IDs.
+Die Tests prüfen drei gültige Missionen, den realen Codec-Rundlauf, eine unabhängige Digestberechnung,
+Sortier-/Prioritätsfolgen, Ablehnungen und unveränderte Eingaben. Sie ersetzen keine Spieltests der Regeln.
+
+Noch kein MatchState, CreateMatch, Beginnketten-/Triggerausführung, Gefahrenwurf oder initialEvents.
+ValidateStart hat vertragsgemäß keinen RngStart-Parameter (CT117); RNG-Prüfung bleibt beim späteren
+Partiestart mit dem bestehenden RNG-Baustein. Auch Hostlimits, echte Enginezulassung, Content-Adapter und
+Browser/WASM-Laufzeitnachweis sind damit nicht geliefert. Endliche Eingaben/Ressourcenlimits muss die
+Host-/Contentgrenze vorgeben. Die spätere IRulesEngine.ValidateStart-Implementierung verwendet diesen Baustein.
+
+
+### Reviewgrenzen der Startfixtures (PR77)
+
+DP-07 legt für eine U14 auf dem U12-Deck genau drei Transportpunkte fest; U16/U17/U22 benötigen konstant
+zwei Punkte. Im gewählten Katalog haben nur lebende Truppen Transportkapazität. Deshalb kann eine getragene
+Truppe dort nicht die einzige vorhandene Truppe ihres Sitzes sein: ihr zulässiger Träger zählt bereits mit.
+Der entsprechende positive Fall prüft die legale getragene Aufstellung, isoliert aber nicht den zusätzlichen
+Mindestbestandsbeitrag der Ladung. Das ist eine Grenze dieses Nachweises, kein Grund, Ladung aus der Zählung
+zu entfernen oder einen nicht gewählten Gebäudeträger als erlaubtes Produktprofil zu erfinden.
+
+Ebenso ist U14 mit drei Punkten nur allein auf einem Deck mit Kapazität drei zulässig. Zusammen mit dem
+Mischungsverbot ist ein mutierter Wert zwei in diesen gültigen Startkonstellationen nicht beobachtbar.
+Die normative Drei stammt aus DP-07, nicht aus dieser Mutationsprobe. Ein kleineres produktives Deckprofil
+wird für einen solchen Gegenfall nicht hinzugefügt; ein späterer Transfer-/Kapazitätsnachweis muss dieselbe
+Regelbindung verwenden.
+
+ChangeTerrain verlangt eine bekannte Zelle und verfügbares Zielgelände. Das erwartete Ausgangsgelände ist
+durch den Transition-Tag festgelegt, muss aber nicht schon im Startzustand vorliegen: frühere Aktionen können
+es ändern. Passt es bei der tatsächlichen Ausführung nicht, wird genau diese Aktion nach TER-REST mit Grund
+übersprungen; Once bleibt verbraucht, weitere Aktionen laufen weiter. Der Startvalidator führt diese Aktionen
+nicht aus. Der vorhandene Gegenfall mit ForestToOpen auf Open prüft diese bewusste Startzulassung.
