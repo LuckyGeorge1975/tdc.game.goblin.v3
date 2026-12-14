@@ -22,7 +22,8 @@ public sealed class StartMissionTests
         Error(With(Core), ValidationCode.InvalidRoster, "mission/initialUnits", "A");
         Error(With(Core, Unit("building", 19, A, 0)), ValidationCode.InvalidRoster, "mission/initialUnits", "A");
         Error(With(Core) with { Waves = S(Wave()) }, ValidationCode.InvalidRoster, "mission/initialUnits", "A");
-        // Carried actual troops count; no empty-carrier or reserve-only substitute is manufactured.
+        // Legal carried troops count too. In the chosen catalogue their carrier is already a troop;
+        // this positive start cannot isolate the passenger-only contribution (review77 P3).
         Assert.Empty(Check(With(Core, Unit("carrier", 12, A, 0), Carried("inf", 4, "carrier", 3))));
     }
 

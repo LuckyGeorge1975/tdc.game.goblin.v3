@@ -129,6 +129,7 @@ internal sealed partial class StartSnapshotValidator
                     var drones = 0;
                     foreach (var passenger in load)
                     {
+                        // DP-07: one U14 consumes exactly three U12 deck points; the exclusive-mix rule is independent.
                         if (passenger.Unit.TypeId == known.DroneType) { points += 3; drones++; }
                         else if (_units.TryGetValue(passenger.Unit.TypeId, out var type) && type.Damage is DamageDefinition.SquadsCase)
                         { if (passenger.Unit.Squads is Option<uint>.SomeCase squads) points += squads.Value; }

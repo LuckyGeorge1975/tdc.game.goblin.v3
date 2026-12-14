@@ -75,51 +75,73 @@ Gefahren und Phasenintegration mÃ¼ssen spÃ¤tere echte Movement-/Areas-Operatione
 
 ## StartSnapshot-Validierung (dritte Tranche)
 
-[Auftrag #75](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/75) ergänzt den internen,
+[Auftrag #75](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/75) ergÃ¤nzt den internen,
 reinen `StartSnapshotValidator`. Er verarbeitet bestehende typisierte Startdaten unmittelbar, ohne einen
-ContentLoader vorauszusetzen, und liefert ausschließlich `Seq<ValidationIssue>`. Die Vertragsbaseline bleibt
+ContentLoader vorauszusetzen, und liefert ausschlieÃŸlich `Seq<ValidationIssue>`. Die Vertragsbaseline bleibt
 `goblin.contracts.v1 @ 8ac297cbafa8f4b54207af90b9360183dfa60585`.
 
-Die Komposition übergibt eine ausdrücklich **vertrauenswürdige, separat gebundene** `StartRulesBinding`:
-Versionen, Profilregeln und unveränderliche Referenzdefinitionen einschließlich Kern-/Drohnentyp. Diese
-Referenz muss aus dem freigegebenen Regelpaket stammen; der zu prüfende Snapshot darf sie nicht selbst liefern.
-Bekannte IDs allein legitimieren keine geänderten Parameter, Preise oder Regelrollen unter derselben Version.
-Das ist eine interne Datenbindung (D in C1-VERSION), keine neue Registry, öffentliche API oder Zulassung einer
-ausführbaren Engine (E/N). `goblin.rules-engine.v1` bleibt reserviert. Ein produktives Regelpaket und dessen
+Die Komposition Ã¼bergibt eine ausdrÃ¼cklich **vertrauenswÃ¼rdige, separat gebundene** `StartRulesBinding`:
+Versionen, Profilregeln und unverÃ¤nderliche Referenzdefinitionen einschlieÃŸlich Kern-/Drohnentyp. Diese
+Referenz muss aus dem freigegebenen Regelpaket stammen; der zu prÃ¼fende Snapshot darf sie nicht selbst liefern.
+Bekannte IDs allein legitimieren keine geÃ¤nderten Parameter, Preise oder Regelrollen unter derselben Version.
+Das ist eine interne Datenbindung (D in C1-VERSION), keine neue Registry, Ã¶ffentliche API oder Zulassung einer
+ausfÃ¼hrbaren Engine (E/N). `goblin.rules-engine.v1` bleibt reserviert. Ein produktives Regelpaket und dessen
 Komposition werden hier nicht als vorhanden ausgegeben.
 
-Geprüft werden:
+GeprÃ¼ft werden:
 
-- Versionen, Profilidentität/-revision, Phasenfolge, Befehlsmenge, Regelbindungen und positive aktivierte Uhr.
+- Versionen, ProfilidentitÃ¤t/-revision, Phasenfolge, Befehlsmenge, Regelbindungen und positive aktivierte Uhr.
 - Definitionen gegen den Referenzstand, alle benutzten Referenzen, Schadens-/Bewegungsmodelle, bijektive
   Waffen-/Systemslotbindungen, Treadband-Abdeckung, Material-/Werkzeug- und Cargo-Definitionen.
-- Terrain einschließlich positiver Eintrittskosten (CT69), Kartenfelder, Sitze, Besitzer, normale Anfangs-
+- Terrain einschlieÃŸlich positiver Eintrittskosten (CT69), Kartenfelder, Sitze, Besitzer, normale Anfangs-
   und Wellenaufstellung, globale UnitIds, passierbare Eintrittskandidaten und Belegung. NoMove ist kein
-  Landaufstellungsverbot; die Wasserzulassung bleibt von Straße und Bewegungsbudget getrennt.
-- Eigene Ladung in derselben Formation, keine Transportketten/-zyklen, Kapazität/Mischung und echte Forge-
+  Landaufstellungsverbot; die Wasserzulassung bleibt von StraÃŸe und Bewegungsbudget getrennt.
+- Eigene Ladung in derselben Formation, keine Transportketten/-zyklen, KapazitÃ¤t/Mischung und echte Forge-
   Buchten. Alle Anfangs-, Ladungs- und Reserveneinheiten gehen einmal in die verbreiterte Budgetrechnung ein.
 - Alle drei Zielarten, markierter anfangs vorhandener Verteidigerkern und Mindestaufstellung (CT95): bei
-  Elimination beide Sitze mit Anfangstruppe, bei Core/CoreAndDefenders nur der Angreifer; Gebäude und Reserve
-  genügen nicht, getragene Truppen zählen. Limits, Wellen-/Triggerreferenzen und nichtleere Once-Deklarationen.
+  Elimination beide Sitze mit Anfangstruppe, bei Core/CoreAndDefenders nur der Angreifer; GebÃ¤ude und Reserve
+  genÃ¼gen nicht, getragene Truppen zÃ¤hlen. Limits, Wellen-/Triggerreferenzen und nichtleere Once-Deklarationen.
 
-Der vorhandene `ContractJson` prüft die geschlossene Struktur und Collection-Eindeutigkeit und liefert die
+Der vorhandene `ContractJson` prÃ¼ft die geschlossene Struktur und Collection-Eindeutigkeit und liefert die
 kanonische Darstellung; es gibt keinen zweiten produktiven Serializer. Auf diesem Weg gefundene strukturelle
-Fehler werden vor der Referenzprüfung zurückgegeben. Nicht darstellbare typisierte Objektgraphen ergeben
-InvalidValue am Wurzelpfad; null als Aufrufargument ist ein Programmierfehler. Erst bei fachlich gültigen Daten
-wird der behauptete Digest geprüft: SHA-256 über `goblin.start.v1`, genau ein LF und die vorhandenen kanonischen
-Bytes ohne ausschließlich das oberste `digest`-Feld. Ordered-Folgen bleiben erhalten. Keine globale neue
-ValidationIssue-Primärpriorität; fachliche Diagnosen folgen der stabilen Eingabetraversierung mit Wire-Feldnamen
-und Indizes des übergebenen Objekts. Der Prüfer verändert, ergänzt oder repariert keine Eingaben.
+Fehler werden vor der ReferenzprÃ¼fung zurÃ¼ckgegeben. Nicht darstellbare typisierte Objektgraphen ergeben
+InvalidValue am Wurzelpfad; null als Aufrufargument ist ein Programmierfehler. Erst bei fachlich gÃ¼ltigen Daten
+wird der behauptete Digest geprÃ¼ft: SHA-256 Ã¼ber `goblin.start.v1`, genau ein LF und die vorhandenen kanonischen
+Bytes ohne ausschlieÃŸlich das oberste `digest`-Feld. Ordered-Folgen bleiben erhalten. Keine globale neue
+ValidationIssue-PrimÃ¤rprioritÃ¤t; fachliche Diagnosen folgen der stabilen Eingabetraversierung mit Wire-Feldnamen
+und Indizes des Ã¼bergebenen Objekts. Der PrÃ¼fer verÃ¤ndert, ergÃ¤nzt oder repariert keine Eingaben.
 
-Die kleinen Testdaten bilden alle 26 gewählten Typen, vier Systemplattformen, beide Infanteriemodelle,
-U07 ohne Systemslots, beide Transportformen und zwölf Grundgelände gemäß DP-01…12/MOV-REST ab.
+Die kleinen Testdaten bilden alle 26 gewÃ¤hlten Typen, vier Systemplattformen, beide Infanteriemodelle,
+U07 ohne Systemslots, beide Transportformen und zwÃ¶lf GrundgelÃ¤nde gemÃ¤ÃŸ DP-01â€¦12/MOV-REST ab.
 Referenzkatalog und Kandidat werden getrennt komponiert. Deskriptive RuleRef-/Slot-/Ability-/Repair-Kennungen
-in diesen Fixtures sind ausdrücklich **Testkennungen**, keine zusätzlich beschlossenen produktiven Regel-IDs.
-Die Tests prüfen drei gültige Missionen, den realen Codec-Rundlauf, eine unabhängige Digestberechnung,
-Sortier-/Prioritätsfolgen, Ablehnungen und unveränderte Eingaben. Sie ersetzen keine Spieltests der Regeln.
+in diesen Fixtures sind ausdrÃ¼cklich **Testkennungen**, keine zusÃ¤tzlich beschlossenen produktiven Regel-IDs.
+Die Tests prÃ¼fen drei gÃ¼ltige Missionen, den realen Codec-Rundlauf, eine unabhÃ¤ngige Digestberechnung,
+Sortier-/PrioritÃ¤tsfolgen, Ablehnungen und unverÃ¤nderte Eingaben. Sie ersetzen keine Spieltests der Regeln.
 
-Noch kein MatchState, CreateMatch, Beginnketten-/Triggerausführung, Gefahrenwurf oder initialEvents.
-ValidateStart hat vertragsgemäß keinen RngStart-Parameter (CT117); RNG-Prüfung bleibt beim späteren
+Noch kein MatchState, CreateMatch, Beginnketten-/TriggerausfÃ¼hrung, Gefahrenwurf oder initialEvents.
+ValidateStart hat vertragsgemÃ¤ÃŸ keinen RngStart-Parameter (CT117); RNG-PrÃ¼fung bleibt beim spÃ¤teren
 Partiestart mit dem bestehenden RNG-Baustein. Auch Hostlimits, echte Enginezulassung, Content-Adapter und
 Browser/WASM-Laufzeitnachweis sind damit nicht geliefert. Endliche Eingaben/Ressourcenlimits muss die
-Host-/Contentgrenze vorgeben. Die spätere IRulesEngine.ValidateStart-Implementierung verwendet diesen Baustein.
+Host-/Contentgrenze vorgeben. Die spÃ¤tere IRulesEngine.ValidateStart-Implementierung verwendet diesen Baustein.
+
+
+### Reviewgrenzen der Startfixtures (PR77)
+
+DP-07 legt fÃ¼r eine U14 auf dem U12-Deck genau drei Transportpunkte fest; U16/U17/U22 benÃ¶tigen konstant
+zwei Punkte. Im gewÃ¤hlten Katalog haben nur lebende Truppen TransportkapazitÃ¤t. Deshalb kann eine getragene
+Truppe dort nicht die einzige vorhandene Truppe ihres Sitzes sein: ihr zulÃ¤ssiger TrÃ¤ger zÃ¤hlt bereits mit.
+Der entsprechende positive Fall prÃ¼ft die legale getragene Aufstellung, isoliert aber nicht den zusÃ¤tzlichen
+Mindestbestandsbeitrag der Ladung. Das ist eine Grenze dieses Nachweises, kein Grund, Ladung aus der ZÃ¤hlung
+zu entfernen oder einen nicht gewÃ¤hlten GebÃ¤udetrÃ¤ger als erlaubtes Produktprofil zu erfinden.
+
+Ebenso ist U14 mit drei Punkten nur allein auf einem Deck mit KapazitÃ¤t drei zulÃ¤ssig. Zusammen mit dem
+Mischungsverbot ist ein mutierter Wert zwei in diesen gÃ¼ltigen Startkonstellationen nicht beobachtbar.
+Die normative Drei stammt aus DP-07, nicht aus dieser Mutationsprobe. Ein kleineres produktives Deckprofil
+wird fÃ¼r einen solchen Gegenfall nicht hinzugefÃ¼gt; ein spÃ¤terer Transfer-/KapazitÃ¤tsnachweis muss dieselbe
+Regelbindung verwenden.
+
+ChangeTerrain verlangt eine bekannte Zelle und verfÃ¼gbares ZielgelÃ¤nde. Das erwartete AusgangsgelÃ¤nde ist
+durch den Transition-Tag festgelegt, muss aber nicht schon im Startzustand vorliegen: frÃ¼here Aktionen kÃ¶nnen
+es Ã¤ndern. Passt es bei der tatsÃ¤chlichen AusfÃ¼hrung nicht, wird genau diese Aktion nach TER-REST mit Grund
+Ã¼bersprungen; Once bleibt verbraucht, weitere Aktionen laufen weiter. Der Startvalidator fÃ¼hrt diese Aktionen
+nicht aus. Der vorhandene Gegenfall mit ForestToOpen auf Open prÃ¼ft diese bewusste Startzulassung.
