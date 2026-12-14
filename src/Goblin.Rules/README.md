@@ -262,6 +262,27 @@ ganze Welle passt, entstehen alle Units einschließlich Ladung mit Standardrecht
 nach drei tatsächlichen Versuchen Discarded. WaveDiscarded.rule bindet die vorhandene Profile.triggerOrder, ohne neue
 Produkt-RuleId zu erfinden. Suche und Eintritt erzeugen keinen Geländewurf.
 
+Die Auswahl ist bereits in der freigegebenen Baseline8ac297c, §4, Absatz „Wellen in Missionsreihenfolge“ festgelegt:
+erster vollständiger Kandidatenindex-Vektor; kein Greedy-Fehlversuch bei anderer vollständiger Belegung. Das ist
+keine neue Fachentscheidung109. Zur Laufzeit werden keine Kandidatenpermutationen mehr aufgezählt: `WavePlacement`
+prüft vollständige bipartite Matchings mit iterativen augmentierenden Wegen. Jeder Präfix behält den ersten Kandidaten,
+für den der Rest noch vollständig zuordenbar ist. Die konkrete Zuordnung der Machbarkeitsprüfung entscheidet keinen
+Gleichstand. Bei U ausgeschifften Einheiten und E Kandidateneinträgen genügen höchstens E+1 Machbarkeitsprüfungen
+mit jeweils O(U·E) Arbeit; kein exponentieller Backtrackingbaum und keine rekursive Aufruftiefe. Große ungültig belegbare
+Wellen werden ohne neue Spiel-/Zeitlimits als Pending behandelt; erreichbare vollständige Vektoren bleiben gleich.
+Der Testvergleich umfasst alle512 kleinen 3×3-Graphen in zwei Kandidatenordnungen, jeweils mit/ohne belegtem Feld,
+gegen eine unabhängige vollständige Referenzsuche. Große Gegenfälle prüfen blockierten letzten Platz, eine echte
+Hall-Engstelle trotz ausreichender Gesamtfeldzahl und eine dicht verbundene erfolgreiche Welle.
+
+**Objekte und Belegung beim Eintritt:** Lebende ausgeschiffte Einheiten belegen Felder; dies umfasst jeden einzelnen
+lebenden Notaussteiger. Ein EmergencyStack ist nur die vorhandene Belegungsausnahme, kein Ersatz für diese Units:
+eine weitere Welle darf dort nicht hinzukommen. Wracks/Ruinen sind nach §4 keine lebenden Einheiten und ersetzen
+den Untergrund nicht. Nach DP-12 hindern sie die Bewegung durch Stoppwirkung, verbieten das Feld aber nicht.
+Wellenaufstellung ist keine Bewegung; deshalb sind freie passierbare Restefelder als Eintritt erlaubt, ohne zusätzlichen
+Verbrauch, Geländewurf oder Entfernen der Reste. Das ist die explizite Anwendung der vorhandenen Regeln, kein neuer
+Objekttyp oder Bonus. Gegenfälle prüfen Wrack, Ruine und lebenden Notausstiegsstapel getrennt.
+
+
 Startaufstellung und laufender Eintritt teilen `PlacementRules.CanStand`. Missionstransitionen haben feste Grundtypen;
 die vertrauenswürdige Komposition bindet diese eindeutig über GroundKind, mehrdeutige Kataloge scheitern dort statt an
 einem impliziten ID-Gleichstand. Der Startvalidator prüft das verfügbare Zielgelände. Falsches From überspringt nur die

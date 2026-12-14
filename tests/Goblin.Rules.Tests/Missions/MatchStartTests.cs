@@ -20,7 +20,8 @@ public sealed class MatchStartTests
     private static StartSnapshot Mission(StartSnapshot s, Seq<ReinforcementWave>? waves = null, Seq<MissionTrigger>? triggers = null, params int[] bridges) =>
         StartFixture.Mission(s, s.Mission with
         {
-            Waves = waves ?? s.Mission.Waves, Triggers = triggers ?? s.Mission.Triggers,
+            Waves = waves ?? s.Mission.Waves,
+            Triggers = triggers ?? s.Mission.Triggers,
             Cells = new(s.Mission.Cells.Select(c => bridges.Contains(c.Hex.Q) && c.Hex.R == 0 ? c with { TerrainId = new("Bridge") } : c))
         });
     private static ReinforcementWave Wave(string id, string unit, int type = 5, params Hex[] cells) =>
@@ -33,8 +34,10 @@ public sealed class MatchStartTests
     }
 
     [Theory]
-    [InlineData("Core", false)] [InlineData("Core", true)]
-    [InlineData("CoreAndDefenders", false)] [InlineData("Elimination", false)]
+    [InlineData("Core", false)]
+    [InlineData("Core", true)]
+    [InlineData("CoreAndDefenders", false)]
+    [InlineData("Elimination", false)]
     public void Actual_start_has_version_zero_full_projection_and_current_rng(string goal, bool secondStarts)
     {
         var s = StateFixture.Start(complete: true);
@@ -90,9 +93,12 @@ public sealed class MatchStartTests
     [Fact]
     public void Wave_search_backtracks_to_first_complete_vector_and_keeps_mission_wave_priority()
     {
-        var x = Wave("z-first", "x"); x = x with { Units = StartFixture.S(
+        var x = Wave("z-first", "x"); x = x with
+        {
+            Units = StartFixture.S(
             x.Units[0] with { EntryCandidates = StartFixture.S(new Hex(6, 0), new Hex(7, 0)) },
-            new WaveUnit(StartFixture.Unit("y", 5, StartFixture.A, 0) with { Placement = new InitialPlacement.WaveEntryCase() }, StartFixture.S(new Hex(6, 0)))) };
+            new WaveUnit(StartFixture.Unit("y", 5, StartFixture.A, 0) with { Placement = new InitialPlacement.WaveEntryCase() }, StartFixture.S(new Hex(6, 0))))
+        };
         var y = Wave("a-second", "z", 5, new Hex(7, 0));
         var s = Mission(StateFixture.Start(), StartFixture.S(x, y)); var created = Create(s); var state = State(created);
         Assert.Equal(new Hex(7, 0), Assert.IsType<UnitLocation.MapCellCase>(state.Data.Units.Single(u => u.Id == new UnitId("x")).Location).Hex);
@@ -128,7 +134,8 @@ public sealed class MatchStartTests
     }
 
     [Theory]
-    [InlineData(5, false)] [InlineData(12, true)]
+    [InlineData(5, false)]
+    [InlineData(12, true)]
     public void Wave_checks_the_current_map_after_begin_bridge_collapse_without_entry_hazard(int type, bool enters)
     {
         var s = Mission(StateFixture.Start(), StartFixture.S(Wave("wave", "reserve", type)), StartFixture.S(Trigger("collapse", StartFixture.S(Terrain(6, MissionTerrainTransition.BridgeToRiver)))), 6);
@@ -148,13 +155,16 @@ public sealed class MatchStartTests
     }
 
     [Theory]
-    [InlineData("Core")] [InlineData("CoreAndDefenders")] [InlineData("Elimination")]
+    [InlineData("Core")]
+    [InlineData("CoreAndDefenders")]
+    [InlineData("Elimination")]
     public void Initial_terminal_result_uses_survival_priority_after_all_effects(string goal)
     {
         var s = StateFixture.Start(); GoalDefinition selected = goal switch
         {
             "CoreAndDefenders" => new GoalDefinition.CoreAndDefendersCase(new("goal"), StartFixture.A, StartFixture.B, new("core")),
-            "Elimination" => new GoalDefinition.EliminationCase(new("goal"), StartFixture.S(StartFixture.A, StartFixture.B)), _ => s.Mission.Goal
+            "Elimination" => new GoalDefinition.EliminationCase(new("goal"), StartFixture.S(StartFixture.A, StartFixture.B)),
+            _ => s.Mission.Goal
         };
         s = StartFixture.Mission(s, s.Mission with { Goal = selected });
         s = Mission(s, triggers: StartFixture.S(Trigger("collapse", StartFixture.S(Terrain(0, MissionTerrainTransition.BridgeToRiver), Terrain(2, MissionTerrainTransition.BridgeToRiver), Terrain(4, MissionTerrainTransition.BridgeToRiver)))), bridges: [0, 2, 4]);
@@ -164,7 +174,8 @@ public sealed class MatchStartTests
     }
 
     [Theory]
-    [InlineData(12)] [InlineData(18)]
+    [InlineData(12)]
+    [InlineData(18)]
     public void Bridge_collapse_keeps_skimmer_cargo_but_destroys_forge_and_loaded_drones(int type)
     {
         var s = StateFixture.Start(); var carrier = StartFixture.Unit("carrier", type, StartFixture.A, 0);
@@ -217,7 +228,8 @@ public sealed class MatchStartTests
         Assert.All(state.Data.Triggers, t => Assert.False(t.Fired)); Assert.Equal(0u, state.Data.Waves[0].Attempts);
     }
     [Theory]
-    [InlineData(false)] [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(true)]
     public void Core_and_core_with_defenders_remain_distinct_at_start(bool requireDefenders)
     {
         var s = StateFixture.Start();
@@ -229,18 +241,26 @@ public sealed class MatchStartTests
     }
 
     [Theory]
-    [InlineData(0UL)] [InlineData(1UL)] [InlineData(42UL)]
+    [InlineData(0UL)]
+    [InlineData(1UL)]
+    [InlineData(42UL)]
     public void Recovery_is_automatic_first_then_terrain_by_id_and_preserves_other_rights(ulong seed)
     {
-        var start = StateFixture.Start(); start = StartFixture.Mission(start, start.Mission with { InitialUnits = StartFixture.S(
-            StartFixture.Unit("z-auto", 5, StartFixture.A, 0), StartFixture.Unit("b-terrain", 6, StartFixture.A, 1), StartFixture.Unit("a-terrain", 5, StartFixture.A, 2), StartFixture.Unit("core", 23, StartFixture.B, 4)) });
-        var state = State(Create(start, seed));
-        state = state.With(state.Data with { Units = new(state.Data.Units.Select(u => u.Owner != StartFixture.A ? u : u with
+        var start = StateFixture.Start(); start = StartFixture.Mission(start, start.Mission with
         {
-            Condition = new UnitCondition.DisablingCase(UnitActivity.Disabled, Option<RecoveryState>.Some(u.Id.Value == "z-auto" ? new RecoveryState.CombatCase(new(StartFixture.A, 2)) : new RecoveryState.TerrainCase(new(StartFixture.A, 2)))),
-            WeaponUse = new(u.WeaponUse.Select(w => w with { UsesConsumed = 1 })),
-            TransportTiming = u.TransportTiming with { PassengerFireReadiness = new Readiness.FromCase(new(StartFixture.A, 3)) }
-        })) });
+            InitialUnits = StartFixture.S(
+            StartFixture.Unit("z-auto", 5, StartFixture.A, 0), StartFixture.Unit("b-terrain", 6, StartFixture.A, 1), StartFixture.Unit("a-terrain", 5, StartFixture.A, 2), StartFixture.Unit("core", 23, StartFixture.B, 4))
+        });
+        var state = State(Create(start, seed));
+        state = state.With(state.Data with
+        {
+            Units = new(state.Data.Units.Select(u => u.Owner != StartFixture.A ? u : u with
+            {
+                Condition = new UnitCondition.DisablingCase(UnitActivity.Disabled, Option<RecoveryState>.Some(u.Id.Value == "z-auto" ? new RecoveryState.CombatCase(new(StartFixture.A, 2)) : new RecoveryState.TerrainCase(new(StartFixture.A, 2)))),
+                WeaponUse = new(u.WeaponUse.Select(w => w with { UsesConsumed = 1 })),
+                TransportTiming = u.TransportTiming with { PassengerFireReadiness = new Readiness.FromCase(new(StartFixture.A, 3)) }
+            }))
+        });
         state = Assert.IsType<RulesState>(ActivationBegin.Resolve(state, new(StartFixture.B, Phase.Movement, 1, 1)).Next);
         var before = new StateCodec(state.Binding).Serialize(state);
         var step = ActivationBegin.Resolve(state.With(state.Data with { CompletedRounds = 1 }), new(StartFixture.A, Phase.Movement, 2, 2));
@@ -338,6 +358,73 @@ public sealed class MatchStartTests
         Assert.Throws<ArgumentException>(() => ActivationBegin.Resolve(state, new(StartFixture.B, Phase.Movement, 2, 2)));
         Assert.Throws<ArgumentException>(() => ActivationBegin.Resolve(state, new(StartFixture.B, Phase.Movement, 2, 1)));
         Assert.Equal(image, codec.Serialize(state));
+    }
+
+    [Theory]
+    [InlineData("blocked-last")]
+    [InlineData("hall-bottleneck")]
+    [InlineData("dense-feasible")]
+    public async Task Large_valid_waves_finish_without_enumerating_permutations(string kind)
+    {
+        var cells = Enumerable.Range(0, 13).Select(i => new Hex(i % 8, 3 + i / 8)).ToArray();
+        WaveUnit Entry(string id, Hex[] choices) => new(StartFixture.Unit(id, 5, StartFixture.A, 0) with { Placement = new InitialPlacement.WaveEntryCase() }, new(choices));
+        var entries = Enumerable.Range(0, 12).Select(i => Entry($"reserve-{i}", kind == "hall-bottleneck" ? (i < 10 ? cells.Take(9).ToArray() : cells.Skip(9).Take(3).ToArray()) : cells)).ToList();
+        if (kind == "blocked-last") entries.Add(Entry("blocked", [new(0, 0)]));
+        var wave = Wave("large", "unused") with { Units = new(entries) };
+        var s = Mission(StateFixture.Start(), StartFixture.S(wave));
+        // Timeout is a generous regression guard, not a millisecond performance claim or a new game limit.
+        var created = await Task.Run(() => Create(s), TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        var state = State(created); var entered = kind == "dense-feasible";
+        Assert.Equal(entered ? WaveStatus.Entered : WaveStatus.Pending, state.Data.Waves[0].Status); Assert.Equal(1u, state.Data.Waves[0].Attempts);
+        Assert.Equal(entered ? 12 : 0, state.Data.Units.Count(u => u.Id.Value.StartsWith("reserve-", StringComparison.Ordinal)));
+        if (entered)
+            for (var index = 0; index < 12; index++) Assert.Equal(cells[index], Assert.IsType<UnitLocation.MapCellCase>(state.Data.Units.Single(u => u.Id == new UnitId($"reserve-{index}")).Location).Hex);
+        Assert.Equal(0UL, state.Data.Counters.RawDraws);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Remnants_do_not_occupy_wave_entry_or_turn_placement_into_movement(bool ruin)
+    {
+        var s = StateFixture.Start(); var source = StartFixture.Unit("source", ruin ? 19 : 6, StartFixture.A, 6);
+        s = StartFixture.Mission(s, s.Mission with { InitialUnits = new(s.Mission.InitialUnits.Append(source)) });
+        s = Mission(s, StartFixture.S(Wave("entry", "reserve") with { Earliest = new(StartFixture.A, 2) }));
+        var state = State(Create(s));
+        state = state.With(state.Data with { Units = new(state.Data.Units.Select(u => u.Id == source.Id ? u with { Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None) } : u)) });
+        state = ruin ? state.With(state.Data with { Ruins = StartFixture.S(new RuleRuin(new("ruin:1"), new(6, 0), source.Id, source.TypeId)) }) :
+            state.With(state.Data with { Wrecks = StartFixture.S(new RuleWreck(new("wreck:1"), new(6, 0), source.Id, source.TypeId)) });
+        state = OwnBegin(state, 2);
+        Assert.Equal(WaveStatus.Entered, state.Data.Waves[0].Status);
+        var reserve = state.Data.Units.Single(u => u.Id == new UnitId("reserve")); Assert.Equal(new Hex(6, 0), Assert.IsType<UnitLocation.MapCellCase>(reserve.Location).Hex);
+        Assert.All(reserve.MovementUse, m => { Assert.Equal(0u, m.ActionsConsumed); Assert.Equal(0u, m.CostSpent); });
+        Assert.Equal(1, state.Data.Ruins.Count + state.Data.Wrecks.Count); Assert.Equal(0UL, state.Data.Counters.RawDraws);
+    }
+
+    [Fact]
+    public void Living_emergency_survivors_block_wave_entry_even_when_their_carrier_is_dead()
+    {
+        var s = StateFixture.Start(); s = StartFixture.Mission(s, s.Mission with
+        {
+            InitialUnits = new(s.Mission.InitialUnits.Concat([
+            StartFixture.Unit("carrier", 12, StartFixture.A, 6), StartFixture.Carried("inf-a", 4, "carrier", 1), StartFixture.Carried("inf-b", 15, "carrier", 2)]))
+        });
+        s = Mission(s, StartFixture.S(Wave("entry", "reserve") with { Earliest = new(StartFixture.A, 2) }));
+        var state = State(Create(s));
+        // Technical post-loss boundary fixture; full combat/transport execution belongs to M2.
+        state = state.With(state.Data with
+        {
+            Units = new(state.Data.Units.Select(u => u.Id.Value switch
+            {
+                "carrier" => u with { Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None) },
+                "inf-a" or "inf-b" => u with { Location = new UnitLocation.MapCellCase(new(6, 0)) },
+                _ => u
+            })),
+            EmergencyStacks = StartFixture.S(new EmergencyStack(new(6, 0), new("carrier"), StartFixture.S(new UnitId("inf-a"), new UnitId("inf-b"))))
+        });
+        new StateCodec(state.Binding).Serialize(state);
+        state = OwnBegin(state, 2); Assert.Equal(WaveStatus.Pending, state.Data.Waves[0].Status); Assert.Equal(1u, state.Data.Waves[0].Attempts);
+        Assert.DoesNotContain(state.Data.Units, u => u.Id == new UnitId("reserve")); Assert.Equal(2, state.Data.EmergencyStacks[0].Members.Count);
     }
 
 }

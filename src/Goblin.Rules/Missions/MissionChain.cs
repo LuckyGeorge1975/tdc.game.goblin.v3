@@ -83,23 +83,12 @@ internal sealed partial class BoundaryWork
     private Dictionary<UnitId, Hex>? Placement(ReinforcementWave wave)
     {
         var occupied = State.Data.Units.Where(u => State.Activity(u) != UnitActivity.Destroyed && u.Location is UnitLocation.MapCellCase).Select(u => ((UnitLocation.MapCellCase)u.Location).Hex).ToHashSet();
-        var chosen = new Dictionary<UnitId, Hex>();
-        bool Search(int index)
-        {
-            if (index == wave.Units.Count) return true;
-            var entry = wave.Units[index];
-            if (entry.Unit.Placement is InitialPlacement.CarriedByCase) return Search(index + 1);
-            var type = State.Start.UnitDefinitions.Single(t => t.Id == entry.Unit.TypeId);
-            foreach (var hex in entry.EntryCandidates)
-            {
-                var cell = State.Data.Cells.Single(c => c.Hex == hex);
-                if (!PlacementRules.CanStand(type, State.Start.Terrain.Single(t => t.Id == cell.TerrainId)) || !occupied.Add(hex)) continue;
-                chosen.Add(entry.Unit.Id, hex);
-                if (Search(index + 1)) return true;
-                chosen.Remove(entry.Unit.Id); occupied.Remove(hex);
-            }
-            return false;
-        }
-        return Search(0) ? chosen : null;
+        var entries = wave.Units.Where(u => u.Unit.Placement is InitialPlacement.WaveEntryCase).ToArray();
+        var cells = State.Data.Cells.ToDictionary(c => c.Hex);
+        var terrain = State.Start.Terrain.ToDictionary(t => t.Id);
+        var candidates = entries.Select(entry => entry.EntryCandidates.Where(hex =>
+            PlacementRules.CanStand(State.Start.UnitDefinitions.Single(t => t.Id == entry.Unit.TypeId), terrain[cells[hex].TerrainId])).ToArray()).ToArray();
+        var chosen = WavePlacement.Find(candidates, occupied);
+        return chosen is null ? null : entries.Select((entry, index) => (entry.Unit.Id, Hex: chosen[index])).ToDictionary(p => p.Id, p => p.Hex);
     }
 }
