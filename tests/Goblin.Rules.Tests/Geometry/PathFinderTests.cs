@@ -84,6 +84,21 @@ public sealed class PathFinderTests
         }
     }
 
+    [Fact]
+    public void Complete_reachable_map_agrees_with_independent_exhaustive_paths_including_blocked_stopped_start()
+    {
+        for (var pattern = 0; pattern < 12; pattern++)
+        {
+            var cells = (from r in Enumerable.Range(0, 3) from q in Enumerable.Range(0, 3)
+                select new PathCell(new(q, r), (uint)(1 + (q + 2 * r + pattern) % 3),
+                    Blocked: (q + 4 * r + pattern) % 7 == 0, StopsMovement: (2 * q + r + pattern) % 6 == 0)).ToArray();
+            var start = new Hex(0, 0);
+            var reachable = PathFinder.Reachable(cells.Reverse(), start, 8);
+            foreach (var target in cells.Select(c => c.Hex))
+                Assert.Equal(Exhaustive(cells, start, target, 8), reachable.GetValueOrDefault(target));
+        }
+    }
+
     // No production pathfinder, priority queue or neighbour helper is used by this reference.
     private static PathSuggestion? Exhaustive(PathCell[] cells, Hex start, Hex target, ulong budget)
     {
