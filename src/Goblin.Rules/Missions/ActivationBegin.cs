@@ -36,7 +36,6 @@ internal static class ActivationBegin
         work.Triggers();
         work.Goal();
     }
-
 }
 
 // Mutable orchestration is strictly call-local; inputs, states and returned sequences remain immutable.
