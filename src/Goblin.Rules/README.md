@@ -368,3 +368,64 @@ Beginn; Finished-/Sitz-/Profil-/Tokenpriorität und unveränderte Rejections; pa
 identische GEV-Ende-/Timeoutfolgen; alle drei Zielarten/Rundenlimits und deren Priorität; Limitentfernung im End-Kontext,
 Reserve/Wellenfenster, genaue End-/Begin-Zeitbedingungen, terminaler nächster Beginn, Save/Load-RNG-/Ereignisfortsetzung
 und technischer Versionsüberlauf. Diese Fälle sind M1-Regelabläufe, keine Abnahme von Kampf, Runtimeuhr, Replay oder UI.
+
+## Bewegung, nominale Flächen und Sicht (#88)
+
+[Auftrag88](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/88) liefert `MoveRules.Validate`,
+`MoveRules.Apply`, `MoveRules.Areas` und `SightRules.Areas` als interne Bausteine mit bestehenden
+Vertragsergebnissen. Keine unvollständige IRulesEngine, neuen Wirefelder oder Privatschemafelder.
+Waffenreichweiten, LegalActions, vollständige Simulatorbindung und sämtliche anderen Befehle bleiben ihren
+Folgepaketen zugeordnet. Dies ist keine vollständige Gameplay-/Session-/UI-/Browserabnahme.
+
+`Traversal` liest den aktuellen Zustand, die gebundene Eintrittskostenmatrix und aktuelle lebende Belegung;
+auch eigene oder deaktivierte Einheiten und einzelne Notaussteiger blockieren. Getragene und zerstörte
+Einheiten belegen keinen eigenen Kartenplatz. Eine Straße kostet1 nur auf passierbarem Untergrund: sie ist
+keine Ersatzbrücke. Straßen heben Untergrundgefahr/-stopp auf, weder Objektstopp noch Sichtblocker.
+Wracks/Ruinen stoppen Fahrzeuge, Skimmer und Systeme ohne Zusatzkosten oder Entfernung. Infanterie
+verwendet normale Eintrittskosten. Ein bestehender Startstopp verhindert das Herausgehen nicht.
+Notaussteiger dürfen ihre Mehrbelegung verlassen; die gespeicherte Mitgliederliste folgt dabei ihren realen
+Positionen, der Ursprungsrest bleibt erhalten. Andere lebende Startmitglieder blockieren eine Rückkehr.
+
+Move nimmt ausschließlich den vollständig gewählten nichtleeren Nachbarweg ohne vorangestellten Ursprung
+an: kein automatisches Umleiten, Kürzen oder Weitergehen hinter dem ersten zwingenden Stopp. Der reine
+Validator und Apply liefern dieselbe Rejection nach C1-CODE, einschließlich unabhängig unzulässigem Ziel
+vor Weg-/Budgetfehlern. Erst die ganze bekannte zusammenhängende Kostenfolge erlaubt eine Kostenablehnung.
+Bei verbrauchter Bewegungsaktion beschreibt BudgetCase das Aktionsrecht0/1, andernfalls Eintrittskosten
+gegen nominales Stufenbudget. Kein garantierter Mindestschritt, keine Mikrobewegungen. Ein akzeptierter Move
+verbraucht die eine aktuelle Movement-/Gev-Aktion mit tatsächlichen Kosten; andere Phasenrechte, Munition,
+Material, Readiness und Passagierzustände bleiben dabei erhalten. Getragene Einheiten bewegen nicht selbst.
+
+Gefahren stammen aus MOV-REST: gewöhnliche Kettenfahrzeuge (auch U07) in Sumpf/Trümmern, Skimmer
+(auch U26) in Wald/Sumpf/Trümmern. Stadt stoppt Skimmer ohne Wurf. Infanterie/Systeme haben keine
+Untergrundgefahr. Jede tatsächliche Gefahr erzeugt genau einen logischen W6, 1–2 deaktiviert, 3–6 aktiv;
+die Bewegung endet in beiden Fällen. Übereinstimmende Objekt-/Untergrundstopps erzeugen keine zweite
+Ziehung. TerrainHazardChecked enthält den echten Eintrittswurf; UnitDisabled erhält die fortgeführte
+Effekt-ID und den gebundenen Geländeregelbezug. Erholung frühestens am nächsten eigenen Beginn über
+den bestehenden Ursachenpfad; niemals bei Vorschau/Load/Stehen/Verlassen. Der Trägerwurf trifft keine Ladung.
+
+Ereignisfolge: UnitMoved, gegebenenfalls TerrainHazardChecked und UnitDisabled, danach die vollständige
+bestehende Once-/Gelände-/Folgenkette im neutralen Kontext und normale Zielprüfung. Kein Begin-/End-Latch
+und kein neues Wellenfenster. Erst danach boundaryComplete=true und exakt ein Versionsschritt; Rejections
+wirken auf keinen Zähler/RNG/Zustand. Geprüfte Überläufe werfen technisch ohne Teilpublikation.
+
+Die reine Movement-Area verwendet ausdrücklich die angefragte Stufe und das nominale Typ-/Treadbudget,
+auch im Gegnerzug, nach Verbrauch, bei Disabled oder Finished. Das verleiht keine Aktionsrechte.
+NoMove/immobile Treads liefern leere Felder; unerlaubte GEV-Stufe ist ProfileActionUnsupported erst nach
+zulässiger lebender eigener MapCell-Referenz. Belegung/Kosten/Stopps gelten weiter. Ein gemeinsamer
+C1-PATH-Dijkstra liefert alle erreichbaren Nichtursprungsfelder; keine neue Suche je Zielfeld. Reihenfolge
+der Felder (r,q), je Feld ein Weg nach (Kosten,lexikographischer Nachbarindexfolge). Risiken zeigen nur die
+deaktivierenden Würfelergebnisse1–2, keinen zukünftigen Würfel. Eine andere legale manuelle Route bleibt zulässig.
+
+SightRules verwendet denselben exakten Supercover wie C1-GEOM: aktuelle Terrain.BlocksLos, lebende
+Gebäude einschließlich Disabled sowie Ruinen blockieren Zwischenfelder. Mobile Truppen und Fahrzeugwracks
+nicht; Straßen heben Blocker nicht auf. Start/Ziel allein blockieren nicht, auch beide Randnachbarn zählen.
+Die reine Sicht-Area liefert (r,q)-geordnete Felder für einen lebenden eigenen anwendbaren Ursprung, ohne
+Phasen-/Verbrauchs-/Terminalitätssperre. Eigene Bordinfanterie nutzt das Feld ihres lebenden Trägers,
+auch bei dessen Disabled; getragene Drohnen haben keinen Ursprung. Geometrie verleiht kein Bordfeuer,
+Beobachtungs- oder sonstiges Aktionsrecht. Der technische IsClear-Baustein verlangt echte Kartenendpunkte.
+
+Nachweise: alle26 Typen ×12 Grundgelände ×Straße ja/nein als unabhängige Kosten-/Gefahrenmatrix;
+alle W6-Folgen, freie manuelle Route, C1-CODE-Mehrfehler, GEV separat und auch ohne Hauptbewegung,
+Treadbänder, Rechte beider Sitze, Save/Load bis zur echten Erholung, Objekt-/Untergrundstopps,
+Notausstiegsbelegung, nominale Areas und konkrete Validate-Gleichheit; Sichtblocker/Endpunkte/Kanten/Bordursprünge.
+Die erweiterte Mehrzielsuchfunktion wird zusätzlich gegen unabhängige exhaustive Kleinpfade verglichen.
