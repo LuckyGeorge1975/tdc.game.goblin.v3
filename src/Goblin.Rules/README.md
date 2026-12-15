@@ -317,3 +317,54 @@ Nachweise86: alle Zielarten/Startseiten, Ablehnung, deterministische Anfangsfolg
 vollständige Belegung, Cargo, drei Versuche, Erholungsreihenfolge und Sperren, gezielte Geländeaktionen, besetzter Einsturz
 aller26 Modelle, versinkende Reste und Laden ohne Refire. Zusätzlich Claudes P3-Gegenfälle aus107: Formatpriorität,
 Limitabweichung/Cargokapazität/lebende Drohne in verlorener Bucht/Wasserreste mit unabhängig neu berechnetem Hash.
+
+
+## Phasen, Aktivierungsende und Rundenlimit (#87)
+
+[Auftrag87](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/87) ergänzt `TurnFlow.EndPhase` und
+`TurnFlow.TimeExpired` als reine interne Operationen über die bestehenden ApplyResult-/RuleStep-Formen.
+Das ist weiterhin kein IRulesEngine-Shell mit unimplementierten Operationsmethoden. Die übrigen Befehle/Abfragen,
+produktive Registry/Runtime/Host und öffentliche Updatefilter folgen in ihren eigenen Paketen.
+
+EndPhase ist in jeder der drei gewählten Phasen erlaubt, auch bei ungenutzten Aktionen und ohne GEV-Einheit.
+Finished wird vor falschem Akteur und ausgeschlossenem EndPhase ausgewertet (C1-CODE/CT101).
+Movement→Fire→Gev erhöht weder sitzeigene Aktivierung noch volle Runden und setzt keine Rechte oder Munition zurück.
+Nur der nächste eigene Beginn setzt die zugehörigen Verbrauchsrechte zurück; historische Sperrmarken/Readiness
+und verbrauchte Missionsmunition bleiben erhalten. Abgelehnte Aufrufe erzeugen keinen Schritt oder Verbrauch.
+
+TimeExpired verwendet ausschließlich das vorhandene TurnToken=(Sitz,eigene Aktivierung), ohne Phasen- oder Zeitfeld.
+CT110: Finished→MatchEnded; bei Running falscher Token→ExpiredTurnToken; danach NoClock→ProfileActionUnsupported.
+Ein passender PerActivation-Token schließt jede aktuelle Phase über denselben normalen ganzen Aktivierungsabschluss
+ab. Kein Client-EndPhase-Ersatz, kein Durchlaufen künstlicher Zwischenphasen, keine Uhr-/Pause-/Deadlineberechnung
+in Rules. Runtime muss den autoritativen Ablaufzeitpunkt später selbst bestimmen. Ein alter Timeout kann weder neue
+Seite noch Rechte oder Version fortschreiben. Technische Überläufe werfen ohne Wraparound; der Eingabezustand bleibt
+unverändert, es entsteht kein teilweise veröffentlichter Schritt.
+
+**Ein atomarer Abschluss:** End-Kontext → ganze Once-/Gelände-/Folgenkette → ggf. volle Runde zählen → normales Ziel →
+noch aktives Limit → nur wenn Running nächster eigener Beginn über `ActivationBegin.Run`. Die volle Runde entsteht
+nach dem zweiten Sitz relativ zur ausdrücklich gewählten Startseite, nicht relativ zur Arrayposition. Das Limit greift
+vor BeginnN+1: Core/CAD Verteidigersieg, Elimination Draw. Normales Ziel hat Vorrang, ein End-Ereignis darf das Limit
+vorher entfernen. Pending-Reserve verzögert weder Sieg noch Limit. Ein terminales Ergebnis öffnet keinen weiteren Beginn
+oder Wellenversuch. Beendet erst der nächste Beginn die Partie, ist auch das vollständig Teil desselben akzeptierten
+Schritts; davor gibt es keine öffentliche Running-Zwischensicht.
+
+Der bestehende call-lokale `BoundaryWork` wird innerhalb dieses einen Schritts weiterverwendet; er kann einen neutralen,
+End- oder Begin-Kontext tragen. Beim nächsten Beginn wird der End-Kontext ausdrücklich verworfen und ein neues einziges
+Wellenfenster eröffnet. Keine gespeicherte Zeit-Latch und keine zweite Triggerengine. Die nach einem Teilkontext zuletzt
+beobachtete GoalView wird fortgeführt, damit Endverlust und Wiederverstärkung im nächsten Beginn beide historisch korrekt
+in den geordneten GameEvents bleiben, auch wenn der Endzustand wieder dieselbe Truppzahl hat.
+
+**Ereignisse und Version:** reine Phasenwechsel beginnen mit einem PhaseChanged; bei Aktivierungswechsel stehen erst
+die End-Folgen, dann ein PhaseChanged und die vollständigen Beginn-Folgen. PhaseChanged.After beschreibt den finalen
+TurnState, gegebenenfalls bereits Finished im neuen Beginn. Ein terminales altes Ende öffnet keine neue Phase und
+erzeugt dort kein zusätzliches PhaseChanged. Rundenlimitfortschritt liefert TurnLimitChanged nur bei noch aktivem Limit,
+Ziel-/Endergebnis folgt danach; entfernte Limits werden nicht erneut eingesetzt. Jeder akzeptierte EndPhase-/Timeoutaufruf
+erhöht StateVersion genau einmal, einschließlich aller End-/Beginnereignisse und RNG-Ziehungen. Create bleibt Version0.
+Die historischen GameEvents sind keine zusätzliche Veröffentlichung eines Zwischenzustands; Project/Serialize erlauben
+weiterhin ausschließlich `boundaryComplete=true`. Es gibt keine zusätzlichen Receipt-/Cursor-/Recordschritte in Rules.
+
+Nachweise: beide Startseiten/Arrayreihenfolgen und volle Phasenfolge; Verbrauch/Ammo/Readiness über eigenen und fremden
+Beginn; Finished-/Sitz-/Profil-/Tokenpriorität und unveränderte Rejections; passender Timeout in allen drei Phasen;
+identische GEV-Ende-/Timeoutfolgen; alle drei Zielarten/Rundenlimits und deren Priorität; Limitentfernung im End-Kontext,
+Reserve/Wellenfenster, genaue End-/Begin-Zeitbedingungen, terminaler nächster Beginn, Save/Load-RNG-/Ereignisfortsetzung
+und technischer Versionsüberlauf. Diese Fälle sind M1-Regelabläufe, keine Abnahme von Kampf, Runtimeuhr, Replay oder UI.
