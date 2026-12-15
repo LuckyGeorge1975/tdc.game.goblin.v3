@@ -93,14 +93,15 @@ public sealed class LoadTests
     }
 
     [Fact]
-    public async Task Data_is_not_judged_by_rules_roster_catalogue_or_engine_availability()
+    public async Task Rule_catalogue_profile_and_engine_availability_are_not_judged_by_content()
     {
-        // Illegal for Rules (attacker without troops, unknown rule ids) but well-formed and referentially complete: Content loads it.
+        // A profile naming rules the loader has never heard of is still well-formed, referentially complete data.
         var s = Valid();
-        var unarmed = Mission(s, m => m with { InitialUnits = new(m.InitialUnits.Where(u => u.Owner != A)) });
-        Assert.IsType<ContentResult.LoadedCase>(await Load(unarmed));
         var odd = Seal(s with { Profile = s.Profile with { Rules = S(Rule("no.such.rule")), Id = new ProfileId("other.profile") } });
         Assert.IsType<ContentResult.LoadedCase>(await Load(odd));
+        // Placement/cargo/budget legality stays with Rules: a unit standing on impassable water still loads.
+        var wet = Mission(s, m => m with { Cells = new(m.Cells.Select(c => c.Hex.Equals(new Hex(0, 0)) ? c with { TerrainId = new TerrainId("River") } : c)) });
+        Assert.IsType<ContentResult.LoadedCase>(await Load(wet));
     }
 
     [Fact]

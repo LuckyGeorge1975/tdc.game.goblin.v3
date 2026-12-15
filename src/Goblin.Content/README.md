@@ -17,7 +17,16 @@ Keine Rules-Abhängigkeit, kein Regelkatalog, keine Engine-Zulassung. Die fachli
 5. Deklarierte Versionen: `versions.contract/content/replay` → `UnsupportedSchemaVersion`, `rules` → `UnsupportedRulesVersion`,
    `engine` → `UnsupportedEngineVersion`, je am eigenen Feldpfad (CT-114). Das prüft nur die deklarierte Kennung, nicht, ob eine Engine ausführbar ist.
 6. Referenzen und IDs im Snapshot (`UnknownDefinition`, `DuplicateId` über Startaufstellung und Wellen, `InvalidMap` für Hexe außerhalb der
-   Karte) sowie `EntryCost.value ≥ 1` (CT-69, `InvalidValue`, kein Aufrunden).
+   Karte; alle Sitzkanten einschließlich `waves[i].earliest.seatId`) sowie die drei ausdrücklich auch dem Content-Eingang zugewiesenen
+   Datenminima, mit demselben Soll wie `Rules.ValidateStart`:
+   - `EntryCost.value ≥ 1` (CT-69, `InvalidValue`, kein Aufrunden);
+   - Mindestbestand (C1-START, CT-90): Elimination braucht für jeden Missionssitz, Core/CoreAndDefenders für den Angreifer mindestens eine
+     tatsächliche Anfangstruppe in `mission.initialUnits` (getragen zählt, Gebäude und Wellen/Reserve nicht). Verletzung: `InvalidRoster` am Pfad
+     `mission/initialUnits`, `inputId` = betroffener Sitz;
+   - WeaponSlot↔AbilityId-Bindung je Einheit mit Systemreferenz (CT-38/52): jede Fähigkeit der Einheit wird von genau einem Slot mit gleicher
+     AbilityId und gleichem WeaponType gebunden und umgekehrt. Verletzung: `InvalidValue` am Pfad `unitDefinitions/i/weapons` bzw.
+     `unitDefinitions/i/damage`, `inputId` = AbilityId.
+   Folgebefunde bereits gemeldeter unaufgelöster Referenzen (unbekannter Typ, Sitz oder Waffe) werden nicht doppelt ausgegeben.
 7. Digest `goblin.start.v1` nur, wenn alles andere sauber ist: behauptet ≠ berechnet → `DigestMismatch` am Pfad `digest`; `ExpectedDigest`
    ≠ berechnet → `DigestMismatch` am Pfad `expectedDigest`.
 
@@ -29,7 +38,9 @@ keinen veränderlichen Zustand; Eingaben (Request, Limits, registrierte Bytes) b
 
 ## Bewusst nicht im Loader
 
-Platzierungs-/Roster-/Zielbedingungen, Mindestbestand, Regel-IDs gegen einen Katalog, Profilzulassung, Engine-Admission, Hex-/Pfadregeln.
-Das gehört in Rules. Die Digestformel ist die kurze Vertragsformel aus C1-CANON (Domäne + LF + kanonischer Body ohne `digest`) und wird hier
+Platzierungs-, Cargo-, Budget- und Zielbedingungen (außer den oben genannten Datenminima), Regel-IDs gegen einen Katalog, Profilzulassung,
+Engine-Admission, Hex-/Pfadregeln. Das gehört in Rules. Die drei Datenminima gelten nach der Baseline für beide Eingänge und sind hier nach dem Vertragstext umgesetzt, weil Content nicht auf Rules
+verweisen darf; Gleichlauf mit Rules ist per Differentialprobe belegt (siehe PR), eine dauerhafte gemeinsame Anbindung ist mit Codex abzustimmen.
+Die Digestformel ist die kurze Vertragsformel aus C1-CANON (Domäne + LF + kanonischer Body ohne `digest`) und wird hier
 eigenständig umgesetzt, weil Rules sie nur `internal` hält und Content nicht auf Rules verweisen darf. Die Tests prüfen sie gegen eine
 unabhängige Text-Referenz.

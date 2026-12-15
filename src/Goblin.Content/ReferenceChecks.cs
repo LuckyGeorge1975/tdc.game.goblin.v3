@@ -3,9 +3,11 @@ using Goblin.Contracts;
 namespace Goblin.Content;
 
 /// <summary>
-/// Identifier and reference integrity inside one snapshot, plus the explicit data minimum EntryCost.value >= 1 (CT-69).
-/// Deliberately not here: placement legality, rosters, objectives, rule catalogue binding and engine admission.
-/// Those stay with Rules.ValidateStart. Everything is call-local and works on immutable input.
+/// Identifier and reference integrity inside one snapshot, plus the data minima the baseline assigns explicitly to
+/// Content.Load as well: EntryCost.value >= 1 (CT-69), the minimum initial roster (C1-START, CT-90) and the
+/// WeaponSlot/AbilityId binding (CT-38/52). Deliberately not here: placement legality, cargo/budget rules, objective
+/// legality, rule catalogue binding and engine admission. Those stay with Rules.ValidateStart.
+/// Everything is call-local and works on immutable input.
 /// </summary>
 internal static class ReferenceChecks
 {
@@ -45,8 +47,11 @@ internal static class ReferenceChecks
             for (var j = 0; j < u.Weapons.Count; j++)
                 if (!weapons.Contains(u.Weapons[j].WeaponTypeId)) Unknown(issues, At(p, "weapons", j, "weaponTypeId"), u.Weapons[j].WeaponTypeId.Value);
             SystemDefinition? system = null;
-            if (u.Damage is DamageDefinition.SystemCase d && !systems.TryGetValue(d.SystemTypeId, out system))
-                Unknown(issues, At(p, "damage", "systemTypeId"), d.SystemTypeId.Value);
+            if (u.Damage is DamageDefinition.SystemCase d)
+            {
+                if (!systems.TryGetValue(d.SystemTypeId, out system)) Unknown(issues, At(p, "damage", "systemTypeId"), d.SystemTypeId.Value);
+                else SlotBinding(u, system, weapons, p, issues);
+            }
             if (u.CargoPolicy is Option<CargoDefinition>.SomeCase cargo)
                 for (var j = 0; j < cargo.Value.AllowedTypes.Count; j++)
                     if (!units.Contains(cargo.Value.AllowedTypes[j])) Unknown(issues, At(p, "cargoPolicy", "value", "allowedTypes", j), cargo.Value.AllowedTypes[j].Value);
@@ -67,6 +72,22 @@ internal static class ReferenceChecks
             for (var j = 0; j < t.Defense.Count; j++)
                 if (!units.Contains(t.Defense[j].UnitTypeId)) Unknown(issues, At(p, "defense", j, "unitTypeId"), t.Defense[j].UnitTypeId.Value);
         }
+    }
+
+    /// <summary>
+    /// Baseline "Verbindungs- und Konsistenzbedingungen": every WeaponSlot names exactly one own AbilityId of the unit using the
+    /// system, and every ability of that unit is bound by exactly one slot with the same weapon type. Pure identifier binding.
+    /// </summary>
+    private static void SlotBinding(UnitDefinition unit, SystemDefinition system, HashSet<WeaponTypeId> weapons, object[] p, IssueList issues)
+    {
+        var slots = system.Components.OfType<ComponentDefinition.WeaponCase>().Select(c => c.Slot).ToArray();
+        if (slots.Any(slot => !weapons.Contains(slot.WeaponTypeId))) return; // already reported as UnknownDefinition; no derived diagnostic
+        foreach (var ability in unit.Weapons)
+            if (slots.Count(slot => slot.AbilityId == ability.Id && slot.WeaponTypeId == ability.WeaponTypeId) != 1)
+                issues.Add(ValidationCode.InvalidValue, At(p, "weapons"), ability.Id.Value);
+        foreach (var slot in slots)
+            if (unit.Weapons.Count(ability => ability.Id == slot.AbilityId && ability.WeaponTypeId == slot.WeaponTypeId) != 1)
+                issues.Add(ValidationCode.InvalidValue, At(p, "damage"), slot.AbilityId.Value);
     }
 
     private static void Mission(StartSnapshot s, HashSet<UnitTypeId> units, HashSet<TerrainId> terrain, HashSet<SeatId> seats, HashSet<Hex> cells, IssueList issues)
@@ -90,6 +111,7 @@ internal static class ReferenceChecks
         {
             var wave = mission.Waves[i]; object[] p = ["mission", "waves", i];
             if (!seats.Contains(wave.Owner)) Unknown(issues, At(p, "owner"), wave.Owner.Value);
+            if (!seats.Contains(wave.Earliest.SeatId)) Unknown(issues, At(p, "earliest", "seatId"), wave.Earliest.SeatId.Value);
             for (var j = 0; j < wave.Units.Count; j++)
             {
                 object[] wp = At(p, "units", j);
@@ -124,6 +146,8 @@ internal static class ReferenceChecks
         for (var i = 0; i < mission.ForceBudgets.Count; i++)
             if (!seats.Contains(mission.ForceBudgets[i].SeatId)) Unknown(issues, ["mission", "forceBudgets", i, "seatId"], mission.ForceBudgets[i].SeatId.Value);
 
+        MinimumRoster(s, units, issues);
+
         var waves = mission.Waves.Select(w => w.Id).ToHashSet();
         for (var i = 0; i < mission.Triggers.Count; i++)
         {
@@ -147,6 +171,32 @@ internal static class ReferenceChecks
                     case TriggerAction.ChangeTerrainCase change when !cells.Contains(change.Hex): issues.Add(ValidationCode.InvalidMap, At(a, "hex")); break;
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Baseline C1-START "Startvalidierung vor Wirkung": the same minimum roster as Rules.ValidateStart. Elimination needs an
+    /// actual initial troop for every mission seat, Core/CoreAndDefenders for the attacker. Carried units count; buildings,
+    /// waves and reserve do not. Violation: InvalidRoster at mission.initialUnits with the affected seat as input id.
+    /// </summary>
+    private static void MinimumRoster(StartSnapshot s, HashSet<UnitTypeId> unitTypes, IssueList issues)
+    {
+        var mission = s.Mission;
+        IEnumerable<SeatId> required = mission.Goal switch
+        {
+            GoalDefinition.EliminationCase => mission.Seats.Select(x => x.Id),
+            GoalDefinition.CoreCase c => [c.Attacker],
+            GoalDefinition.CoreAndDefendersCase c => [c.Attacker],
+            _ => []
+        };
+        var category = s.UnitDefinitions.ToDictionary(d => d.Id, d => d.Category);
+        var seats = mission.Seats.Select(x => x.Id).ToHashSet();
+        foreach (var seat in required.Distinct())
+        {
+            if (!seats.Contains(seat)) continue; // unresolved seat is already reported
+            var owned = mission.InitialUnits.Where(u => u.Owner == seat).ToArray();
+            if (owned.Any(u => !unitTypes.Contains(u.TypeId))) continue; // unresolved types are already reported; no derived diagnostic
+            if (!owned.Any(u => category[u.TypeId] != UnitCategory.Building)) issues.Add(ValidationCode.InvalidRoster, ["mission", "initialUnits"], seat.Value);
         }
     }
 }
