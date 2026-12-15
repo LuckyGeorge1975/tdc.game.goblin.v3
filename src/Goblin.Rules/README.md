@@ -170,6 +170,7 @@ StartSnapshot und Referenzkatalog werden separat gebunden; der Startdigest binde
 | data-Feld | Inhalt / Ordnung |
 |---|---|
 | activations | Eigene zuletzt begonnene Nummer je Sitz, einschließlich Vergleichswert 0; Sorted nach SeatId |
+| boundaryComplete | Explizite abgeschlossene Regelschritt-/Aktivierungsgrenze; nur true ist speicher-/lad-/projizierbar |
 | cells | Aktuelles Terrain und Straßenoverlay, Sorted nach (r,q) |
 | completedRounds | Volle abgeschlossene Runden, U64-Dezimalstring |
 | counters | attack/effect/wreck/ruin sowie rohe Ziehungen/logische Würfe, jeweils U64; keine Warmups |
@@ -231,3 +232,88 @@ Projektion. Resource-Limits gehören weiterhin an die Host-/Contentgrenze; nur e
 Die reservierte Enginekennung ist eine Datenbindung dieses internen Bausteins und noch keine Behauptung vollständiger
 Engine-/Save-/Replay-/WASM-Konformität. Änderungen am später tatsächlich zugelassenen Privatschema müssen die
 Engine-/Rulesversionsbindung beachten; keine parallele Legacy-Repräsentation wird eingeführt.
+
+
+## Vollständiger erster Beginn (#86)
+
+[Auftrag86](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/86) verbindet die vorhandene unabhängige
+Startvalidierung und PCG-Parameterprüfung mit `MatchFactory.CreateMatch`. Sein Ergebnis verwendet die bestehende
+StartResult-Union. Erst nach gültigen Startdaten wird der Generator initialisiert; Fehler ergeben StartRejected,
+keinen Teilzustand und keine Anfangswirkung. Das ist eine interne tatsächliche Startoperation, noch keine vollständige
+IRulesEngine oder Produktregistrierung. Host-/Content-/Clientadapter und übrige Engineoperationen bleiben Folgepakete.
+
+Die Startseite erhält Aktivierung1, der andere Sitz behält Vergleichszähler0. `ActivationBegin.Resolve` setzt Rechte,
+verarbeitet zuerst fällige automatische Erholung und dann Geländeerholung nach UnitId. Ammo, historische Transfer-/
+Engineeringmarken sowie Readiness-/Recoverybezüge werden nicht zurückgesetzt. Fehlgeschlagene Geländeerholung setzt
+den nächsten eigenen Check; Rohziehungen und logische Würfe werden getrennt fortgeführt. Ein bereits begonnener
+Zug kann nicht nochmals geöffnet werden. Der äußere Phasen-/Versionswechsel bleibt beim späteren Aufrufer87.
+
+Danach läuft die einmalige Missionskette: erster aktuell passender Trigger in Missionsarrayfolge, seine vollständige
+Aktionsfolge und Folgen, danach erneute Auswahl ab Arrayanfang. Once wird vor den Aktionen markiert. Der Zeitkontext
+ist nur ein Aufrufwert, kein gespeicherter Latch; verschwundene, noch nicht eingetretene Units gelten nicht als zerstört.
+Der Beginnkontext gilt für die gesamte Kette. `BoundaryWork` kann für den späteren Endkontext denselben Mechanismus
+verwenden; die EndPhase-/TimeExpired-Ausführung selbst und Rundenlimits liefert87.
+
+Das Wellenfenster hält seine Teilnehmer genau einmal fest. Vorherige Freigabe erlaubt Eintritt jetzt, eine erst während
+des Fensters freigegebene Welle wartet mindestens bis zum nächsten eigenen Beginn. Doppelte Freigaben ändern weder
+Versuche noch Termin. Die Belegungssuche liefert den ersten vollständigen Kandidatenindex-Vektor in Definitionsfolge;
+kein Greedy-Teilbeitritt. Frühere Wellen reservieren Felder, spätere prüfen die inzwischen geänderte Karte. Erst wenn die
+ganze Welle passt, entstehen alle Units einschließlich Ladung mit Standardrechten. Andernfalls nächster eigener Versuch,
+nach drei tatsächlichen Versuchen Discarded. WaveDiscarded.rule bindet die vorhandene Profile.triggerOrder, ohne neue
+Produkt-RuleId zu erfinden. Suche und Eintritt erzeugen keinen Geländewurf.
+
+Die Auswahl ist bereits in der freigegebenen Baseline8ac297c, §4, Absatz „Wellen in Missionsreihenfolge“ festgelegt:
+erster vollständiger Kandidatenindex-Vektor; kein Greedy-Fehlversuch bei anderer vollständiger Belegung. Das ist
+keine neue Fachentscheidung109. Zur Laufzeit werden keine Kandidatenpermutationen mehr aufgezählt: `WavePlacement`
+prüft vollständige bipartite Matchings mit iterativen augmentierenden Wegen. Jeder Präfix behält den ersten Kandidaten,
+für den der Rest noch vollständig zuordenbar ist. Die konkrete Zuordnung der Machbarkeitsprüfung entscheidet keinen
+Gleichstand. Bei U ausgeschifften Einheiten und E Kandidateneinträgen genügen höchstens E+1 Machbarkeitsprüfungen
+mit jeweils O(U·E) Arbeit; kein exponentieller Backtrackingbaum und keine rekursive Aufruftiefe. Große ungültig belegbare
+Wellen werden ohne neue Spiel-/Zeitlimits als Pending behandelt; erreichbare vollständige Vektoren bleiben gleich.
+Der Testvergleich umfasst alle512 kleinen 3×3-Graphen in zwei Kandidatenordnungen, jeweils mit/ohne belegtem Feld,
+gegen eine unabhängige vollständige Referenzsuche. Große Gegenfälle prüfen blockierten letzten Platz, eine echte
+Hall-Engstelle trotz ausreichender Gesamtfeldzahl und eine dicht verbundene erfolgreiche Welle.
+
+**Objekte und Belegung beim Eintritt:** Lebende ausgeschiffte Einheiten belegen Felder; dies umfasst jeden einzelnen
+lebenden Notaussteiger. Ein EmergencyStack ist nur die vorhandene Belegungsausnahme, kein Ersatz für diese Units:
+eine weitere Welle darf dort nicht hinzukommen. Wracks/Ruinen sind nach §4 keine lebenden Einheiten und ersetzen
+den Untergrund nicht. Nach DP-12 hindern sie die Bewegung durch Stoppwirkung, verbieten das Feld aber nicht.
+Wellenaufstellung ist keine Bewegung; deshalb sind freie passierbare Restefelder als Eintritt erlaubt, ohne zusätzlichen
+Verbrauch, Geländewurf oder Entfernen der Reste. Das ist die explizite Anwendung der vorhandenen Regeln, kein neuer
+Objekttyp oder Bonus. Gegenfälle prüfen Wrack, Ruine und lebenden Notausstiegsstapel getrennt.
+
+
+Startaufstellung und laufender Eintritt teilen `PlacementRules.CanStand`. Missionstransitionen haben feste Grundtypen;
+die vertrauenswürdige Komposition bindet diese eindeutig über GroundKind, mehrdeutige Kataloge scheitern dort statt an
+einem impliziten ID-Gleichstand. Der Startvalidator prüft das verfügbare Zielgelände. Falsches From überspringt nur die
+betroffene Aktion mit Index/Grund. Die übrigen Aktionen laufen, Once bleibt verbraucht. Straße, Material und RNG bleiben
+bei Nichtbrückenwechseln unverändert. Ein Brückeneinsturz verarbeitet Gelände, ausgeschiffte Umweltverluste, Ladungsfolgen
+und versinkende Reste vollständig vor weiterem Trigger/Wellenversuch und Zielprüfung. U15/Skimmer und Ladung eines
+lebenden U12 bleiben, verlorener Forge verliert seine Drohnen. System-Ganzverlust setzt EnvironmentLoss, keine fingierten
+Slot-X/Tread-Verluste. Kein Wurf, keine neuen Wasserreste oder Materialbelohnung. Effekt-IDs kommen aus dem fortgeführten
+Effektzähler, mit geprüfter Addition statt Überlauf-Wraparound.
+
+Die drei normalen Ziele werden erst nach der ganzen Beginnkette ausgewertet: Pending-Reserve zählt nicht, eigener
+Totalverlust hat bei Kernzielen Vorrang, beidseitige Vernichtung ergibt Draw. Anfangsereignisse bleiben geordnete
+historische GameEvents; keine erfundene PhaseChanged-Vorpartie, kein PlayerEvent/Filter/ViewUpdate bei Version0.
+Checkpoint und erste Projektion beziehen sich auf das vollständige Resultat einschließlich initial Finished.
+
+**Publikationsgrenze:** Prepare trägt `boundaryComplete=false`. Serialize, Deserialize und Project lehnen das ab;
+nur nach Abschluss aller Folgen und Zielprüfung wird true gesetzt. Ein veröffentlichter Pending-Wellentermin muss
+auch vor seinem ersten Versuch künftig sein. Die alten StateFixtures markieren rein technische Schemazustände bewusst
+selbst als vollständig; diese sind kein Beweis einer legalen Historie. Kein bestehender produktiver Savebestand wird
+konvertiert: die Enginekennung ist weiterhin nur intern gebunden. Geschlossene Felder werden nicht still ergänzt.
+
+**Laden und Grenzen der Prüfbarkeit:** MatchFactory.Deserialize übernimmt nur ein vollständig geprüftes Bild und liefert
+Created.initialEvents leer, ohne Beginn/RNG/Trigger erneut auszuführen. Ein eindeutiger unbekannter Formatwert hat Vorrang
+vor einem anderen zukünftigen Headersatz; bei bekanntem Format gelten exakte Felder, Kopien, Hash und Privatschema.
+Die Ladegrenze fängt gezielte JSON-/Eingabe-/Referenzfehler. Arrayformen werden ausdrücklich geprüft; NullReferenceException,
+OverflowException und pauschale InvalidOperationException werden nicht mehr als ungültige Daten versteckt.
+Diagnosezähler rawDraws/logicalRolls werden erhalten und auf Wertebeziehungen geprüft, ohne RngStart/Seed nicht gegen eine
+vollständige Ziehhistorie bewiesen. Ebenso ist ein gespeicherter Finished-Ausgang hier nicht historisch gegen jede mögliche
+Missions-/Limitfolge bewiesen. Der Zustand ist keine Replay-Verifikation; die spätere Record-/Checkpointprüfung bleibt nötig.
+
+Nachweise86: alle Zielarten/Startseiten, Ablehnung, deterministische Anfangsfolge/Version0/RNG, Once-Zeit-/Wellenfenster,
+vollständige Belegung, Cargo, drei Versuche, Erholungsreihenfolge und Sperren, gezielte Geländeaktionen, besetzter Einsturz
+aller26 Modelle, versinkende Reste und Laden ohne Refire. Zusätzlich Claudes P3-Gegenfälle aus107: Formatpriorität,
+Limitabweichung/Cargokapazität/lebende Drohne in verlorener Bucht/Wasserreste mit unabhängig neu berechnetem Hash.

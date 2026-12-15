@@ -18,6 +18,8 @@ internal sealed class StartRulesBinding
         Weapons = approvedReference.Weapons.ToFrozenDictionary(d => d.Id);
         Systems = approvedReference.Systems.ToFrozenDictionary(d => d.Id);
         Terrain = approvedReference.Terrain.ToFrozenDictionary(d => d.Id);
+        // Closed mission transitions name a ground, not an arbitrary TerrainId. Reject ambiguous trusted composition.
+        TerrainByGround = approvedReference.Terrain.ToFrozenDictionary(d => d.Ground);
         Rules = Profile.Rules.ToFrozenDictionary(r => r.Id);
         CoreType = coreType; DroneType = droneType;
         if (!Units.ContainsKey(coreType) || !Units.ContainsKey(droneType))
@@ -30,6 +32,7 @@ internal sealed class StartRulesBinding
     internal IReadOnlyDictionary<WeaponTypeId, WeaponDefinition> Weapons { get; }
     internal IReadOnlyDictionary<SystemTypeId, SystemDefinition> Systems { get; }
     internal IReadOnlyDictionary<TerrainId, TerrainDefinition> Terrain { get; }
+    internal IReadOnlyDictionary<GroundKind, TerrainDefinition> TerrainByGround { get; }
     internal IReadOnlyDictionary<RuleId, RuleRef> Rules { get; }
     internal UnitTypeId CoreType { get; }
     internal UnitTypeId DroneType { get; }

@@ -10,18 +10,24 @@ internal static class StateProjection
     private static Fact<T> Na<T>() => new Fact<T>.NotApplicableCase();
     internal static PlayerView Project(RulesState state, MatchId match, SeatId seat)
     {
+        if (!state.Data.BoundaryComplete) throw new InvalidStateException("boundaryComplete");
         if (!state.Start.Mission.Seats.Any(s => s.Id == seat)) throw new ArgumentException("Unknown seat.", nameof(seat));
         var d = state.Data;
         var waves = d.Waves.OrderBy(w => w.Id.Value, StringComparer.Ordinal).Select(w => { var definition = state.Start.Mission.Waves.Single(m => m.Id == w.Id); return new WaveView(w.Id, Known(definition.Owner), Known(w.Status), Known(definition.Earliest), Known(w.Released), Known(w.Attempts), Known(w.NextAttempt), Known(definition.Units)); });
         var limit = d.Limit is Option<MissionTurnLimit>.SomeCase l ? Option<TurnLimitView>.Some(new(l.Value.MaximumRounds, d.CompletedRounds, l.Value.MaximumRounds - d.CompletedRounds)) : Option<TurnLimitView>.None;
+        return new(match, seat, state.Version, state.Start.Profile.Id, d.Turn, d.Cells, new(d.Units.Select(u => Unit(state, u))),
+            new(d.Wrecks.Select(w => new WreckView(w.Id, w.Hex, w.SourceUnitId, Known(w.SourceType)))), new(waves), Known(limit),
+            Goal(state),
+            new(d.Ruins.Select(r => new RuinView(r.Id, r.Hex, r.SourceUnitId, Known(r.SourceType)))));
+    }
+    internal static GoalView Goal(RulesState state)
+    {
+        var d = state.Data;
         var coreId = state.Start.Mission.Goal switch { GoalDefinition.CoreCase c => Option<UnitId>.Some(c.CoreId), GoalDefinition.CoreAndDefendersCase c => Option<UnitId>.Some(c.CoreId), _ => Option<UnitId>.None };
         var coreAlive = coreId is Option<UnitId>.SomeCase id ? Option<bool>.Some(d.Units.Any(u => u.Id == id.Value && state.Activity(u) != UnitActivity.Destroyed)) : Option<bool>.None;
         var troops = state.Start.Mission.Seats.OrderBy(s => s.Id.Value, StringComparer.Ordinal).Select(s => new SeatTroopCount(s.Id, checked((uint)d.Units.Count(u => u.Owner == s.Id && state.Activity(u) != UnitActivity.Destroyed && state.Definition(u).Category != UnitCategory.Building))));
         var outcome = d.Turn is TurnState.FinishedCase finished ? Option<MatchOutcome>.Some(finished.Outcome) : Option<MatchOutcome>.None;
-        return new(match, seat, state.Version, state.Start.Profile.Id, d.Turn, d.Cells, new(d.Units.Select(u => Unit(state, u))),
-            new(d.Wrecks.Select(w => new WreckView(w.Id, w.Hex, w.SourceUnitId, Known(w.SourceType)))), new(waves), Known(limit),
-            new(Known(ContractJson.DeserializeHost<GoalDefinition>(ContractJson.SerializeHost(state.Start.Mission.Goal))), Known(new GoalProgress(coreAlive, new(troops), outcome))),
-            new(d.Ruins.Select(r => new RuinView(r.Id, r.Hex, r.SourceUnitId, Known(r.SourceType)))));
+        return new(Known(ContractJson.DeserializeHost<GoalDefinition>(ContractJson.SerializeHost(state.Start.Mission.Goal))), Known(new GoalProgress(coreAlive, new(troops), outcome)));
     }
     internal static Digest Hash(PlayerView view)
     {

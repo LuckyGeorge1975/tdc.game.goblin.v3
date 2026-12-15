@@ -54,7 +54,7 @@ internal sealed record StateCounters(ulong Attack, ulong Effect, ulong Wreck, ul
 internal sealed record StateData(TurnState Turn, Seq<SeatActivation> Activations, Seq<TerrainCell> Cells, Seq<RuleUnit> Units,
     Seq<RuleWave> Waves, Seq<TriggerMark> Triggers, Option<MissionTurnLimit> Limit, ulong CompletedRounds,
     Seq<RuleWreck> Wrecks, Seq<RuleRuin> Ruins, Seq<EmergencyStack> EmergencyStacks,
-    RngState Rng, ulong StreamId, StateCounters Counters);
+    RngState Rng, ulong StreamId, StateCounters Counters, bool BoundaryComplete);
 
 internal static class StateInitializer
 {
@@ -70,8 +70,8 @@ internal static class StateInitializer
             new(start.Mission.Waves.Select(w => new RuleWave(w.Id, WaveStatus.Pending, w.Release is WaveRelease.AutomaticCase, 0,
                 w.Release is WaveRelease.AutomaticCase ? Option<ActivationRef>.Some(w.Earliest) : Option<ActivationRef>.None))),
             new(start.Mission.Triggers.Select(t => new TriggerMark(t.Id, false))), start.Mission.TurnLimit, 0,
-            Seq<RuleWreck>.Empty, Seq<RuleRuin>.Empty, Seq<EmergencyStack>.Empty, rng.Capture(), streamId, new(0, 0, 0, 0, 0, 0));
-        var state = new RulesState(binding, start, 0, data); StateIntegrity.Ensure(state); return state;
+            Seq<RuleWreck>.Empty, Seq<RuleRuin>.Empty, Seq<EmergencyStack>.Empty, rng.Capture(), streamId, new(0, 0, 0, 0, 0, 0), false);
+        var state = new RulesState(binding, start, 0, data); StateIntegrity.Ensure(state, allowUnsettled: true); return state;
     }
 
     internal static RuleUnit PrepareUnit(StartSnapshot start, InitialUnit unit, ulong activation)

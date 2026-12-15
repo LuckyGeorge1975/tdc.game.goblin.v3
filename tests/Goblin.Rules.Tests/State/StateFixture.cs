@@ -22,6 +22,9 @@ internal static class StateFixture
         return rng;
     }
     internal static RulesState Prepare(StartSnapshot? s = null, ulong draws = 0)
-    { s ??= Start(); return StateInitializer.Prepare(StartFixture.Bind(s), s, Rng(draws), 54); }
+    { s ??= Start(); var prepared = StateInitializer.Prepare(StartFixture.Bind(s), s, Rng(draws), 54);
+        // Technical private-schema fixtures intentionally supply their own stable snapshot.
+        // Product code must use MatchFactory and finish the full boundary before serialization/projection.
+        return prepared.With(prepared.Data with { BoundaryComplete = true }); }
     internal static StateCodec Codec(RulesState s) => new(s.Binding);
 }
