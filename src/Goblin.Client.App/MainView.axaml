@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:app="using:Goblin.Client.App"
+             x:Class="Goblin.Client.App.MainView">
+  <Grid RowDefinitions="Auto,*">
+    <TextBlock x:Name="Header" Margin="8" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+    <Grid x:Name="Body" Grid.Row="1" ColumnDefinitions="*,320" RowDefinitions="*">
+      <app:HexMap x:Name="Map" />
+      <ScrollViewer x:Name="Side">
+        <StackPanel Margin="8" Spacing="8">
+          <TextBlock x:Name="UnitInfo" TextWrapping="Wrap" />
+          <TextBlock x:Name="PreviewInfo" TextWrapping="Wrap" />
+          <TextBlock x:Name="NoticeInfo" Foreground="Orange" TextWrapping="Wrap" />
+          <Button x:Name="PrimaryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="44" />
+          <Button x:Name="CancelButton" Content="Abbrechen" HorizontalAlignment="Stretch" MinHeight="44" />
+          <Button x:Name="EndPhaseButton" HorizontalAlignment="Stretch" MinHeight="44" />
+          <WrapPanel>
+            <Button x:Name="ZoomInButton" Content="+" MinWidth="44" MinHeight="44" />
+            <Button x:Name="ZoomOutButton" Content="−" MinWidth="44" MinHeight="44" />
+            <Button x:Name="FitButton" Content="Einpassen" MinHeight="44" />
+            <Button x:Name="RestartButton" Content="Neu starten" MinHeight="44" />
+          </WrapPanel>
+          <Expander Header="Protokoll" HorizontalAlignment="Stretch">
+            <TextBlock x:Name="LogText" TextWrapping="Wrap" />
+          </Expander>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

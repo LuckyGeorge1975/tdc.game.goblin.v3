@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- First Contact loads embedded mission and catalog data through reflection-based JSON deserialization. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <WasmMainJSPath>wwwroot/main.js</WasmMainJSPath>
+    <WasmBuildNative>true</WasmBuildNative>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Goblin.Client.Desktop/FirstContactLocalMatch.cs" Link="FirstContactLocalMatch.cs" />
+    <PackageReference Include="Avalonia.Browser" VersionOverride="12.2.2" />
+    <ProjectReference Include="../Goblin.Contracts/Goblin.Contracts.csproj" />
+    <ProjectReference Include="../Goblin.Client.App/Goblin.Client.App.csproj" />
+    <ProjectReference Include="../Goblin.Host.Standalone/Goblin.Host.Standalone.csproj" />
+  </ItemGroup>
+</Project>
