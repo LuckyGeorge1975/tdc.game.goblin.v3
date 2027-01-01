@@ -1,4 +1,4 @@
-﻿# First Contact spielen
+# First Contact spielen
 
 Bedienvorschlag für [#119](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/119).
 Die Belegung und die Beispiele sind noch im Client zu prüfen. Aus dem
@@ -31,7 +31,7 @@ Für kleine Felder vor der Bestätigung vergrößern. Fokus, Auswahl und Ziel er
 ## Vom ersten Zug zum Ergebnis
 
 1. **Auswählen.** Eigene Einheit wählen. Ausrüstung und Status zeigen. Die Flächen aus `Areas` kennzeichnen
-   die nominelle Reichweite. Nur `LegalActions` bietet aktuell mögliche Aktionen an.
+   die nominelle Reichweite. `LegalActions` liefert bei `AtomicAndValidateCombinations` nur die legalen Grundbefehle. Konkrete Wege und Kombinationen vor der Bestätigung über `ValidateMove` bzw. `ValidateAttack` prüfen.
 2. **Bewegen.** Ziel wählen. Weg, Kosten, Budget, erzwungenen Stopp und bekannte Gefahren aus der Vorschau zeigen.
    Bei manueller Route jeden geänderten Weg erneut mit `ValidateMove` prüfen. Erst „Bewegen“ sendet den Befehl.
    Bei zu hohen Kosten bleibt der Weg sichtbar, damit der Spieler das letzte Feld entfernen kann.
@@ -40,7 +40,7 @@ Für kleine Felder vor der Bestätigung vergrößern. Fokus, Auswahl und Ziel er
    `ValidateAttack` Angriff, Verteidigung, Verhältnis oder Automatik. Nur bekannte Werte anzeigen.
    Bei Kettenzielen die spezielle Auswertung verwenden. „Feuern“ sendet genau einen Befehl.
 5. **Gemeinsam angreifen**, sobald das Profil diese Aktion anbietet. Weitere Beiträge an- oder abwählen.
-   Die Vorschau nach jeder Änderung erneut abfragen. Einen ungültigen Beitrag mit Grund markieren und die
+   Die Vorschau nach jeder Änderung erneut abfragen. Nur einen eindeutig zugeordneten Fehler am Beitrag markieren. Bei `InvalidContributionSet` oder unklarer Zuordnung den Grund an der Gesamtauswahl zeigen. Die
    Bestätigung sperren, bis die Kombination gültig ist. „Gemeinsam feuern“ bestätigt alle Beiträge zusammen.
 6. **Ergebnis lesen.** Nach dem bestätigten Ereignis Wurf oder „automatisch“, Ergebnis und konkrete Folge
    mit Symbol und Text ausgeben, etwa „D – deaktiviert“. Truppverluste und Komponentenschäden am Ziel und im
@@ -48,6 +48,7 @@ Für kleine Felder vor der Bestätigung vergrößern. Fokus, Auswahl und Ziel er
 
 Bei Ablehnung den Grund am betroffenen Objekt anzeigen und die weiterhin gültige Auswahl erhalten.
 Bei veralteter Version die Sicht aktualisieren und die Vorschau neu anfordern. Erneute Bestätigung verlangen.
+Bei `StaleRuntime`, `MatchPaused` oder geändertem `RuntimeStamp` aktuelle Aktionsangebote und Vorschauen verwerfen. Nach Freigabe mit frischem Stamp erneut prüfen, auch bei gleicher `StateVersion`. Reine Bereichsanzeigen bleiben von Aktionsangeboten getrennt.
 Während einer Anfrage die Ausführung sperren. Abbrechen verwirft nur eine unbestätigte Auswahl.
 
 ## Prüffälle für die spätere Abnahme
@@ -61,6 +62,7 @@ Während einer Anfrage die Ausführung sperren. Abbrechen verwirft nur eine unbe
 | Zwei zulässige Beiträge mit je A3 gegen effektive D2 im normalen CRT-Fall | 3:1, genau ein Wurf nach Bestätigung |
 | Normaler CRT-Fall unter 1:2 bzw. ab 5:1 | Automatische Auswertung ohne Wurf |
 | Sicht blockiert, Reichweite oder Budget überschritten | Eigene verständliche Meldung je Fall, keine Zustandsänderung |
+| Pause und Freigabe bei gleicher Spielversion | Frühere Aktionsvorschau bleibt gesperrt, neue Abfrage mit aktuellem Stamp erforderlich |
 | Zweimal bestätigen oder veraltete Vorschau | Höchstens eine Wirkung, bei veralteter Vorschau keine automatische Wiederholung |
 
 Die konkrete Besetzung hängt von der [Mission #121](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/121) ab.
