@@ -33,8 +33,8 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         && _synchronized && !_rejoinRequired;
 
     /// <summary>
-    /// Changes with every join. Read it when subscribing and pass it to <see cref="Apply"/> with each item of
-    /// that subscription.
+    /// Changes when a join invalidates the previous stream or a new subscription begins. Pass the value
+    /// returned by <see cref="BeginSubscription"/> with each item of that subscription.
     /// </summary>
     public int Subscription { get; private set; }
 
@@ -84,6 +84,22 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         finally { IsJoining = false; }
     }
 
+    /// <summary>Invalidates the previous stream and waits for the new subscription barrier.</summary>
+    public int BeginSubscription()
+    {
+        if (View is null || IsJoining)
+            throw new InvalidOperationException("Join before starting a subscription.");
+        InvalidateSubscription();
+        return Subscription;
+    }
+
+    private void InvalidateSubscription()
+    {
+        _synchronized = false;
+        DropPreview();
+        Subscription++;
+    }
+
     public void Apply(int subscription, StreamItem item)
     {
         if (subscription != Subscription) return;
@@ -109,6 +125,9 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
                 _writer = false;
                 DropPreview();
                 Notice = new Notice.Refused(RequestRefusalCode.WriterReplaced);
+                break;
+            case StreamItem.EndCase { Reason: StreamEndReason.ResyncRequired or StreamEndReason.TransportLost }:
+                InvalidateSubscription();
                 break;
             case StreamItem.EndCase:
                 RequireRejoin();

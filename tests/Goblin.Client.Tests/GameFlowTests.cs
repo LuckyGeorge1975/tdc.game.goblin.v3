@@ -350,6 +350,24 @@ public sealed class GameFlowTests
         Assert.True(flow.CanAct);
     }
 
+    [Fact]
+    public async Task ResubscribeAfterResyncRejectsOldItemsWithoutJoiningAgain()
+    {
+        var (flow, _) = await Joined();
+        var old = flow.Subscription;
+        flow.Apply(old, new StreamItem.EndCase(StreamEndReason.ResyncRequired));
+        flow.Apply(old, Synchronized(7));
+        Assert.False(flow.CanAct);
+
+        var current = flow.BeginSubscription();
+        flow.Apply(current, new StreamItem.SnapshotCase(Snapshot(7)));
+        flow.Apply(old, Synchronized(7));
+        Assert.False(flow.CanAct);
+
+        flow.Apply(current, Synchronized(7));
+        Assert.True(flow.CanAct);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
