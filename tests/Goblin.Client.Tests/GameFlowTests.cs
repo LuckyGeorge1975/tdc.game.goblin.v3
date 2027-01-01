@@ -1,0 +1,236 @@
+using Goblin.Client.Core;
+using Goblin.Contracts;
+using Xunit;
+using static Goblin.Client.Tests.FakeSession;
+
+namespace Goblin.Client.Tests;
+
+public sealed class GameFlowTests
+{
+    private static readonly Seq<Hex> Path = new([new Hex(0, 0), new Hex(1, 0)]);
+
+    private static async Task<(GameFlow Flow, FakeSession Session)> Joined()
+    {
+        var session = new FakeSession();
+        var flow = new GameFlow(session, Match, Seat);
+        await flow.JoinAsync();
+        flow.Select(Tank);
+        return (flow, session);
+    }
+
+    [Fact]
+    public async Task ConfirmedMoveSendsExactlyThePreviewedCommandAndWaitsForTheView()
+    {
+        var (flow, session) = await Joined();
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        var sent = Assert.Single(session.Submitted);
+        Assert.Equal((3UL, 7UL, new Command.MoveCase(Tank, Path)), (sent.ClientSeq, sent.ExpectedStateVersion, sent.Command));
+        Assert.False(flow.CanAct);
+        flow.Apply(Update(7));
+        Assert.True(flow.CanAct);
+        Assert.Equal(Tank, flow.SelectedUnit);
+    }
+
+    [Fact]
+    public async Task ConfirmedShotCarriesOneDirectContribution()
+    {
+        var (flow, session) = await Joined();
+        await flow.PreviewShotAsync(new AbilityId("gun"), Enemy);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        var attack = Assert.IsType<Command.AttackCase>(Assert.Single(session.Submitted).Command);
+        Assert.Equal(new Contribution(Tank, new AbilityId("gun"), new FireMethod.DirectCase()), Assert.Single(attack.Contributions));
+        Assert.Equal(new TargetRef.UnitCase(Enemy), attack.Target);
+    }
+
+    [Fact]
+    public async Task ForeignUnitsCannotBeSelected()
+    {
+        var (flow, _) = await Joined();
+        flow.Select(Enemy);
+        Assert.Equal(Tank, flow.SelectedUnit);
+    }
+
+    [Fact]
+    public async Task CancelDropsThePreviewBeforeTheSelectionAndSendsNothing()
+    {
+        var (flow, session) = await Joined();
+        await flow.PreviewMoveAsync(Path);
+        flow.Cancel();
+        Assert.Null(flow.Preview);
+        Assert.Equal(Tank, flow.SelectedUnit);
+        flow.Cancel();
+        Assert.Null(flow.SelectedUnit);
+        Assert.Empty(session.Submitted);
+    }
+
+    [Fact]
+    public async Task DoubleConfirmSendsOnce()
+    {
+        var (flow, session) = await Joined();
+        var answer = new TaskCompletionSource<SubmitResult>();
+        session.OnSubmit = _ => answer.Task;
+        await flow.PreviewMoveAsync(Path);
+        var shown = flow.Preview!;
+
+        var first = flow.ConfirmAsync(shown);
+        await flow.ConfirmAsync(shown);
+        Assert.True(flow.IsSubmitting);
+        answer.SetResult(Accepted(session.Submitted[0]));
+        await first;
+        await flow.ConfirmAsync(shown);
+
+        Assert.Single(session.Submitted);
+    }
+
+    [Fact]
+    public async Task PhaseChangeDiscardsThePreviewAndIgnoresOldButtons()
+    {
+        var (flow, session) = await Joined();
+        var movement = ((TurnState.RunningCase)flow.View!.Turn).Stamp;
+        await flow.PreviewMoveAsync(Path);
+        var shown = flow.Preview!;
+
+        flow.Apply(Update(7, Phase.Fire));
+        Assert.Null(flow.Preview);
+        await flow.ConfirmAsync(shown);
+        await flow.EndPhaseAsync(movement);
+        Assert.Empty(session.Submitted);
+
+        await flow.EndPhaseAsync(((TurnState.RunningCase)flow.View!.Turn).Stamp);
+        Assert.IsType<Command.EndPhaseCase>(Assert.Single(session.Submitted).Command);
+    }
+
+    [Fact]
+    public async Task LateQueryAnswerForAnOlderViewIsDiscarded()
+    {
+        var (flow, session) = await Joined();
+        var answer = new TaskCompletionSource<QueryResult>();
+        session.OnQuery = _ => answer.Task;
+
+        var pending = flow.PreviewMoveAsync(Path);
+        flow.Apply(Update(7));
+        answer.SetResult(Legal(session.Queried[0]));
+        await pending;
+
+        Assert.Null(flow.Preview);
+    }
+
+    [Fact]
+    public async Task PauseAndReleaseAtTheSameVersionRequireANewPreview()
+    {
+        var (flow, _) = await Joined();
+        await flow.PreviewMoveAsync(Path);
+
+        flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 1, paused: true)));
+        Assert.False(flow.CanAct);
+        flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 2)));
+
+        Assert.True(flow.CanAct);
+        Assert.Null(flow.Preview);
+    }
+
+    [Fact]
+    public async Task IllegalPreviewStaysVisibleButCannotBeConfirmed()
+    {
+        var (flow, session) = await Joined();
+        session.OnQuery = query => Task.FromResult<QueryResult>(new QueryResult.SuccessCase(query.StateVersion,
+            Hash(query.StateVersion), new QueryPayload.MovementLegalityCase(
+                new MovementLegality.IllegalCase(Reject(RuleFailureCode.BudgetExceeded))), query.Runtime));
+
+        await flow.PreviewMoveAsync(Path);
+        Assert.NotNull(flow.Preview);
+        Assert.False(flow.CanConfirm);
+        await flow.ConfirmAsync(flow.Preview);
+
+        Assert.Empty(session.Submitted);
+    }
+
+    [Fact]
+    public async Task RejectionKeepsTheSelectionAndUsesUpTheSequence()
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = envelope => Task.FromResult<SubmitResult>(new SubmitResult.ReceiptCase(
+            new SubmitReceipt.RejectedCase(Ref(envelope), 7, Reject(RuleFailureCode.PathUnavailable))));
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        Assert.IsType<Notice.Rejected>(flow.Notice);
+        Assert.Equal(Tank, flow.SelectedUnit);
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+        Assert.Equal([3UL, 4UL], session.Submitted.Select(e => e.ClientSeq));
+    }
+
+    [Fact]
+    public async Task StaleReceiptLocksUntilTheViewCatchesUpWithoutResending()
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = envelope => Task.FromResult<SubmitResult>(new SubmitResult.ReceiptCase(
+            new SubmitReceipt.StaleCase(Ref(envelope), 7, 8)));
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        Assert.IsType<Notice.Outdated>(flow.Notice);
+        Assert.False(flow.CanAct);
+        flow.Apply(Update(7));
+        Assert.True(flow.CanAct);
+        Assert.Null(flow.Preview);
+        Assert.Single(session.Submitted);
+    }
+
+    [Fact]
+    public async Task UnansweredSubmitIsRetriedUnchanged()
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = _ => Task.FromException<SubmitResult>(new IOException());
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+        Assert.IsType<Notice.SubmitUnclear>(flow.Notice);
+        Assert.False(flow.CanAct);
+
+        session.OnSubmit = envelope => Task.FromResult(Accepted(envelope));
+        await flow.RetryAsync();
+
+        Assert.Equal(2, session.Submitted.Count);
+        Assert.Same(session.Submitted[0], session.Submitted[1]);
+        Assert.False(flow.CanRetry);
+    }
+
+    [Fact]
+    public async Task NewHostHistoryDropsTheUnansweredSubmit()
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = _ => Task.FromException<SubmitResult>(new IOException());
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        flow.Apply(new StreamItem.SnapshotCase(Snapshot(5, nextSeq: 2, epoch: Runtime2)));
+
+        Assert.IsType<Notice.IntentLost>(flow.Notice);
+        Assert.False(flow.CanRetry);
+        Assert.Equal(5UL, flow.View!.StateVersion);
+        Assert.True(flow.CanAct);
+    }
+
+    [Fact]
+    public async Task SequenceConflictLocksUntilRejoin()
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = _ => Task.FromResult<SubmitResult>(new SubmitResult.OutOfOrderCase(9));
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+        Assert.IsType<Notice.RejoinRequired>(flow.Notice);
+        Assert.False(flow.CanAct);
+
+        session.Joined = Snapshot(7, nextSeq: 9);
+        session.OnSubmit = envelope => Task.FromResult(Accepted(envelope));
+        await flow.JoinAsync();
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        Assert.Equal(9UL, session.Submitted[^1].ClientSeq);
+    }
+}
