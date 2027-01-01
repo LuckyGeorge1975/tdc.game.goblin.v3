@@ -47,7 +47,7 @@ unabhängige Text-Referenz.
 
 ## Missionsdaten first-contact (#121, Entwurf)
 
-`FirstContact/FirstContactMission.cs` setzt [docs/first-contact.md](../../docs/first-contact.md) als C#-Daten um: Einheiten beider Seiten
+`FirstContact/FirstContactMission.cs` lädt die Missionsdaten aus [first-contact.json](../../content/levels/first-contact.json) als eingebettete Ressource: Einheiten beider Seiten
 (Seite B per 180°-Drehung und Präfix-Regel), Gelände und Budget. Kein `goblin.content.v1`-Snapshot: Schadensmodelle, Waffen und das
 Regelprofil sind noch nicht an einen Produktkatalog gebunden, daher kann kein digestgesichertes `StartSnapshot` entstehen.
 Budget, Koordinaten und Abstand prüft `tests/Goblin.Content.Tests/FirstContactMissionTests.cs`. Sicht, Bewegung und Engine-Replay fehlen hier bewusst.
