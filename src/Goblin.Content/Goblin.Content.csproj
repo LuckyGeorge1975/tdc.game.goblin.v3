@@ -3,6 +3,8 @@
     <ProjectReference Include="../Goblin.Contracts/Goblin.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../../content/rules/first-contact.json"
+                      LogicalName="Goblin.Content.Rules.first-contact.json" />
     <EmbeddedResource Include="../../content/levels/first-contact.json"
                       LogicalName="Goblin.Content.Levels.first-contact.json" />
   </ItemGroup>
