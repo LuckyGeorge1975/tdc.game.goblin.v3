@@ -429,3 +429,16 @@ alle W6-Folgen, freie manuelle Route, C1-CODE-Mehrfehler, GEV separat und auch o
 Treadbänder, Rechte beider Sitze, Save/Load bis zur echten Erholung, Objekt-/Untergrundstopps,
 Notausstiegsbelegung, nominale Areas und konkrete Validate-Gleichheit; Sichtblocker/Endpunkte/Kanten/Bordursprünge.
 Die erweiterte Mehrzielsuchfunktion wird zusätzlich gegen unabhängige exhaustive Kleinpfade verglichen.
+
+## Direkter Fahrzeugbeschuss (#120)
+
+`Combat.DirectFire` prüft in der Feuerphase einen Einzelschuss mit einer unbegrenzt versorgten
+Direktwaffe auf ein gegnerisches Fahrzeug ohne Ladung. Die Referenzmission verwendet U03, U05,
+U06, U10 und U11. Die Vorschau liest Reichweite, Sicht und Deckung aus dem gebundenen Zustand.
+Stadt und Ruine stapeln sich nicht. Die Ausführung verwendet dieselbe Prüfung und gibt das
+Feuerrecht auch bei automatischem NE aus. Nur Tabellenwürfe verändern den Zufallszustand.
+
+Der interne Baustein setzt dieses Waffen- und Schadensmodell voraus. Andere Modelle können
+`NotSupportedException` auslösen. Der allgemeine Attack-Dispatcher, kombinierte Angriffe und
+Sonderfälle bleiben in #89. Die Tests unter `Combat` decken die Tabelle aus R-DMG-001,
+Ablehnungen, Deaktivierung, Erholung, Wrack und das bestehende Eliminationsziel ab.
