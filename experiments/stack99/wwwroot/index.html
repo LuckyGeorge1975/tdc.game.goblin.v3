@@ -1,4 +1,10 @@
 <!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>body{margin:0}#app{width:100vw;height:100vh;touch-action:none;overflow:hidden}</style>
-<div id="app"></div><script type="module" src="./main.js"></script>
-<script>globalThis.reportDraw=f=>{window.frame=f;window.ready??=performance.now()}</script>
+<div id="app"></div>
+<script>
+globalThis.reportDraw = (seq,kind,col,row,zoom,panX,panY,frame) => requestAnimationFrame(()=>{
+    window.draw = {seq,kind,col,row,zoom,panX,panY,frame};
+    window.ready ??= performance.now();
+});
+</script>
+<script type="module" src="./main.js"></script>
