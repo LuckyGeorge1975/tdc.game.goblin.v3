@@ -23,7 +23,7 @@ public sealed class HexMap : Panel
     private Seq<TerrainCell>? _shownCells;
     private double _zoom = 1;
     private Vector _offset;
-    private SeatId? _focusSeat;
+    private GameFlow? _focusFlow;
     private bool _fitted;
     private bool _dragged;
     private Point _pressed;
@@ -71,11 +71,11 @@ public sealed class HexMap : Panel
             _cells = view.Cells.ToDictionary(c => c.Hex);
             Invalidate();
         }
-        if (controller.Flow.View is { } current && (_focusSeat != current.SeatId || FocusedHex is null))
+        if (controller.Flow.View is { } current && (!ReferenceEquals(_focusFlow, controller.Flow) || FocusedHex is null))
         {
-            _focusSeat = current.SeatId;
+            _focusFlow = controller.Flow;
             FocusedHex = current.Units
-                .Where(unit => unit.Owner is Fact<SeatId>.KnownCase(var owner) && owner == current.SeatId)
+                .Where(unit => unit.Owner is Fact<SeatId>.KnownCase(var owner) && owner == current.SeatId && !Units.IsDestroyed(unit))
                 .OrderBy(unit => unit.Id.Value, StringComparer.Ordinal)
                 .Select(unit => unit.Location is Fact<UnitLocation>.KnownCase(UnitLocation.MapCellCase(var hex)) ? (Hex?)hex : null)
                 .FirstOrDefault(hex => hex is not null);
