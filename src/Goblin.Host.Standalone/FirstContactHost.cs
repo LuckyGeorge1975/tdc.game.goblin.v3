@@ -6,6 +6,7 @@ using Goblin.Runtime;
 namespace Goblin.Host.Standalone;
 
 /// <summary>Trusted local composition root for a two-human, no-clock First Contact match.</summary>
+/// <remarks>Offers seat binding and fresh matches through <see cref="Restart"/> for local hotseat play.</remarks>
 public sealed class FirstContactHost : HostHandle, IDisposable
 {
     private readonly LocalMatch match;

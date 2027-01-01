@@ -68,7 +68,7 @@ public sealed partial class LocalMatch
             lock (gate)
             {
                 if (!closed)
-                    Close();
+                    End(StreamEndReason.Disposed);
             }
             return ValueTask.CompletedTask;
         }

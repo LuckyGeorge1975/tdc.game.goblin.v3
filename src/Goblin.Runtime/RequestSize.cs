@@ -6,6 +6,22 @@ namespace Goblin.Runtime;
 
 internal static class RequestSize
 {
+    public static RequestRefusalCode? CheckPublic<T>(T request, RequestLimits limits)
+    {
+        try
+        {
+            return Exceeds(request, limits) ? RequestRefusalCode.RequestLimitExceeded : null;
+        }
+        catch (Exception ex) when (IsInvalidShape(ex) || ex is ContractValidationException)
+        {
+            return RequestRefusalCode.InvalidFrame;
+        }
+    }
+
+    // The typed codec can encounter null members, default IDs and invalid enum values.
+    public static bool IsInvalidShape(Exception ex) =>
+        ex is JsonException or ArgumentException or InvalidOperationException or NullReferenceException;
+
     public static bool Exceeds<T>(T request, RequestLimits limits, bool host = false)
     {
         var frame = host ? ContractJson.SerializeHost(request) : ContractJson.SerializePublic(request);

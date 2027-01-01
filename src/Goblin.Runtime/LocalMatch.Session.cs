@@ -19,8 +19,8 @@ public sealed partial class LocalMatch
 
         private JoinResult Join(JoinRequest request)
         {
-            if (RequestSize.Exceeds(request, match.limits))
-                return new JoinResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded);
+            if (RequestSize.CheckPublic(request, match.limits) is { } refusal)
+                return new JoinResult.RequestRefusedCase(refusal);
             if (request.ContractVersion != ContractVersion)
                 return new JoinResult.RequestRefusedCase(RequestRefusalCode.UnsupportedContractVersion);
             if (match.closed || request.MatchId != match.MatchId)
@@ -53,8 +53,8 @@ public sealed partial class LocalMatch
 
         private SubmitResult Submit(CommandEnvelope request)
         {
-            if (RequestSize.Exceeds(request, match.limits))
-                return new SubmitResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded);
+            if (RequestSize.CheckPublic(request, match.limits) is { } refusal)
+                return new SubmitResult.RequestRefusedCase(refusal);
             if (writer is null)
                 return new SubmitResult.RequestRefusedCase(RequestRefusalCode.Unauthorized);
             if (writer != seat.Writer)
@@ -103,8 +103,8 @@ public sealed partial class LocalMatch
 
         private QueryResult ExecuteQuery(QueryEnvelope request)
         {
-            if (RequestSize.Exceeds(request, match.limits))
-                return new QueryResult.RequestRefusedCase(RequestRefusalCode.RequestLimitExceeded);
+            if (RequestSize.CheckPublic(request, match.limits) is { } refusal)
+                return new QueryResult.RequestRefusedCase(refusal);
             if (match.closed || request.MatchId != match.MatchId)
                 return new QueryResult.MatchUnavailableCase();
             if (request.SeatId != seat.Id)
@@ -153,6 +153,11 @@ public sealed partial class LocalMatch
             lock (match.gate)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (afterCursor is null)
+                    return new(new SubscribeResult.RequestRefusedCase(RequestRefusalCode.InvalidFrame));
+                if (afterCursor is Option<Cursor>.SomeCase requested &&
+                    RequestSize.CheckPublic(requested.Value, match.limits) is { } refusal)
+                    return new(new SubscribeResult.RequestRefusedCase(refusal));
                 if (match.closed)
                     return new(new SubscribeResult.MatchUnavailableCase());
 

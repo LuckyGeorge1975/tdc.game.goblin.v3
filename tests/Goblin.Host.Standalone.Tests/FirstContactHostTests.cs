@@ -17,6 +17,105 @@ public sealed class FirstContactHostTests
     private static readonly Query.LegalActionsCase LegalActions = new(Option<UnitId>.None);
 
     [Fact]
+    public void Start_reports_duplicate_ids_and_unsupported_clock_as_validation_issues()
+    {
+        var start = FirstContactMission.CreateSnapshot(FirstContactCatalog.Reference);
+        var rng = FirstContactComposition.CreateRng(42, 54);
+        var duplicate = start with
+        {
+            Mission = start.Mission with { InitialUnits = new(start.Mission.InitialUnits.Append(start.Mission.InitialUnits[0])) }
+        };
+        var duplicateId = Assert.Single(Assert.IsType<HostStartResult.InvalidCase>(
+            FirstContactHost.Start(duplicate, rng, Limits)).Issues);
+        Assert.Equal(ValidationCode.DuplicateId, duplicateId.Code);
+        Assert.Equal(new PathPart.FieldCase("initialUnits"), duplicateId.Path[1]);
+
+        var timed = Rehash(start with
+        {
+            Profile = start.Profile with { Clock = new ClockPolicy.PerActivationCase(new(120_000), DisconnectPolicy.KeepClockRunning) }
+        });
+        var clock = Assert.Single(Assert.IsType<HostStartResult.InvalidCase>(
+            FirstContactHost.Start(timed, rng, Limits)).Issues);
+        Assert.Equal(ValidationCode.UnsupportedProfile, clock.Code);
+        Assert.Equal(new Seq<PathPart>([new PathPart.FieldCase("profile"), new PathPart.FieldCase("clock")]), clock.Path);
+    }
+
+    [Fact]
+    public async Task Invalid_requests_leave_the_writer_sequence_and_subscription_available()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = Created(FirstContactHost.Start(Limits));
+        var session = host.BindSeat(A);
+        var snapshot = await Join(host, session, A);
+        var envelope = new CommandEnvelope(host.MatchId, snapshot.Runtime.Stamp.Epoch, A, Sequence(snapshot),
+            snapshot.View.StateVersion, EndPhase);
+        Assert.Equal(new SubmitResult.RequestRefusedCase(RequestRefusalCode.InvalidFrame),
+            await session.SubmitAsync(envelope with { Command = new Command.MoveCase(default, Seq<Hex>.Empty) }, token));
+        Assert.Equal(new QueryResult.RequestRefusedCase(RequestRefusalCode.InvalidFrame),
+            await session.QueryAsync(new(host.MatchId, A, snapshot.View.StateVersion, snapshot.Runtime.Stamp,
+                new Query.LegalActionsCase(Option<UnitId>.Some(default))), token));
+        Assert.Equal(new SubscribeResult.RequestRefusedCase(RequestRefusalCode.InvalidFrame),
+            await session.SubscribeAsync(Option<Cursor>.Some(new(default, 0)), token));
+
+        await using var updates = Assert.IsType<SubscribeResult.SubscribedCase>(
+            await session.SubscribeAsync(Option<Cursor>.Some(snapshot.Cursor), token)).Handle;
+        await using var reader = updates.ReadAllAsync(token).GetAsyncEnumerator(token);
+        Assert.IsType<StreamItem.SynchronizedCase>(await Next(reader));
+        Assert.IsType<SubmitReceipt.AcceptedCase>(Assert.IsType<SubmitResult.ReceiptCase>(
+            await session.SubmitAsync(envelope, token)).Receipt);
+        Assert.IsType<StreamItem.UpdateCase>(await Next(reader));
+
+        host.Dispose();
+        Assert.Equal(StreamEndReason.Disposed, Assert.IsType<StreamItem.EndCase>(await Next(reader)).Reason);
+        Assert.False(await reader.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task Destruction_projects_the_visible_loss_wreck_and_goal_change()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var start = FirstContactMission.CreateSnapshot(FirstContactCatalog.Reference);
+        var shooter = new UnitId("a-assault-1");
+        var target = new UnitId("b-light-skimmer-1");
+        var units = start.Mission.InitialUnits.Select(unit => unit.Id == shooter
+            ? unit with { Placement = new InitialPlacement.MapCellCase(new(8, 0)) }
+            : unit.Id == target ? unit with { Placement = new InitialPlacement.MapCellCase(new(9, 0)) } : unit);
+        start = Rehash(start with { Mission = start.Mission with { InitialUnits = new(units) } });
+        using var host = Created(FirstContactHost.Start(start, FirstContactComposition.CreateRng(42, 54), Limits));
+        var session = host.BindSeat(A);
+        var snapshot = await Join(host, session, A);
+        Assert.Contains(snapshot.View.Units, unit => unit.Id == target);
+        await using var updates = Assert.IsType<SubscribeResult.SubscribedCase>(
+            await session.SubscribeAsync(Option<Cursor>.Some(snapshot.Cursor), token)).Handle;
+        await using var reader = updates.ReadAllAsync(token).GetAsyncEnumerator(token);
+        Assert.IsType<StreamItem.SynchronizedCase>(await Next(reader));
+
+        var envelope = new CommandEnvelope(host.MatchId, snapshot.Runtime.Stamp.Epoch, A, Sequence(snapshot),
+            snapshot.View.StateVersion, EndPhase);
+        Assert.IsType<SubmitReceipt.AcceptedCase>(Assert.IsType<SubmitResult.ReceiptCase>(
+            await session.SubmitAsync(envelope, token)).Receipt);
+        var fire = Assert.IsType<StreamItem.UpdateCase>(await Next(reader)).Update;
+        var actions = Assert.IsType<QueryPayload.LegalActionsCase>(Assert.IsType<QueryResult.SuccessCase>(
+            await session.QueryAsync(new(host.MatchId, A, fire.ToVersion, snapshot.Runtime.Stamp,
+                new Query.LegalActionsCase(Option<UnitId>.Some(shooter))), token)).Payload);
+        var shot = Assert.Single(actions.Result.Actions.OfType<Command.AttackCase>(),
+            attack => attack.Target == new TargetRef.UnitCase(target));
+        Assert.IsType<SubmitReceipt.AcceptedCase>(Assert.IsType<SubmitResult.ReceiptCase>(
+            await session.SubmitAsync(envelope with
+            {
+                ClientSeq = envelope.ClientSeq + 1, ExpectedStateVersion = fire.ToVersion, Command = shot
+            }, token)).Receipt);
+        var loss = Assert.IsType<StreamItem.UpdateCase>(await Next(reader)).Update;
+
+        Assert.DoesNotContain(loss.ViewAfter.Units, unit => unit.Id == target);
+        Assert.Contains(loss.Events, item => item is PlayerEvent.UnitShownCase shown && shown.Unit.Id == target &&
+            shown.Unit.Activity == new Fact<UnitActivity>.KnownCase(UnitActivity.Destroyed));
+        Assert.Contains(new PlayerEvent.WreckShownCase(Assert.Single(loss.ViewAfter.Wrecks)), loss.Events);
+        Assert.Contains(new PlayerEvent.GoalShownCase(loss.ViewAfter.Goal), loss.Events);
+        Assert.Equal(loss.ViewAfter, (await Join(host, session, A)).View);
+    }
+
+    [Fact]
     public async Task Published_mission_queries_moves_and_hands_control_to_the_other_seat()
     {
         using var host = Created(FirstContactHost.Start(Limits));
@@ -113,7 +212,10 @@ public sealed class FirstContactHostTests
             view = update.ViewAfter;
             cursor = update.Cursor;
             if (view.Turn is TurnState.FinishedCase finished)
+            {
                 Assert.Contains(new PlayerEvent.MatchShownCase(finished.Outcome), update.Events);
+                Assert.Contains(new PlayerEvent.TurnLimitShownCase(view.TurnLimit), update.Events);
+            }
         }
 
         Assert.IsType<TurnState.FinishedCase>(view.Turn);

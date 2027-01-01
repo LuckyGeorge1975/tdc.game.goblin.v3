@@ -23,14 +23,23 @@ public static class FirstContactComposition
     private sealed class OpenProjector(StartRulesBinding binding) : IViewProjector
     {
         public PlayerView Project(MatchState state, MatchId matchId, SeatId seat) =>
+            VisibleUnits(ProjectOpen(state, matchId, seat));
+
+        private PlayerView ProjectOpen(MatchState state, MatchId matchId, SeatId seat) =>
             state is RulesState rules && ReferenceEquals(rules.Binding, binding)
                 ? StateProjection.Project(rules, matchId, seat)
                 : throw new ArgumentException("Expected a state from the bound rules package.", nameof(state));
 
+        private static PlayerView VisibleUnits(PlayerView view) =>
+            view with { Units = new(view.Units.Where(unit => unit.Activity is not Fact<UnitActivity>.KnownCase
+                { Value: UnitActivity.Destroyed })) };
+
         public ProjectedStep Filter(MatchState before, RuleStep step, MatchId matchId, SeatId seat)
         {
             var previous = Project(before, matchId, seat);
-            var view = Project(step.Next, matchId, seat);
+            var after = ProjectOpen(step.Next, matchId, seat);
+            var view = VisibleUnits(after);
+            var previousUnits = previous.Units.ToDictionary(unit => unit.Id);
             var events = new List<PlayerEvent>();
             foreach (var effect in step.Events)
             {
@@ -47,12 +56,22 @@ public static class FirstContactComposition
                     case GameEvent.MatchEndedCase(var outcome):
                         events.Add(new PlayerEvent.MatchShownCase(outcome));
                         break;
+                    case GameEvent.WreckCreatedCase(var wreck):
+                        events.Add(new PlayerEvent.WreckShownCase(wreck));
+                        break;
+                    case GameEvent.GoalChangedCase(var goal):
+                        events.Add(new PlayerEvent.GoalShownCase(goal));
+                        break;
+                    case GameEvent.TurnLimitChangedCase(var limit):
+                        events.Add(new PlayerEvent.TurnLimitShownCase(new Fact<Option<TurnLimitView>>.KnownCase(limit)));
+                        break;
                 }
             }
 
-            var previousUnits = previous.Units.ToDictionary(unit => unit.Id);
-            foreach (var unit in view.Units)
-                if (!previousUnits.TryGetValue(unit.Id, out var prior) || prior != unit)
+            // Still report destruction of a previously visible unit before the client replaces its view.
+            foreach (var unit in after.Units)
+                if (previousUnits.TryGetValue(unit.Id, out var prior) ? prior != unit :
+                    unit.Activity is not Fact<UnitActivity>.KnownCase { Value: UnitActivity.Destroyed })
                     events.Add(new PlayerEvent.UnitShownCase(unit));
 
             return new(previous.StateVersion, view.StateVersion, view, HashView(view), new(events));

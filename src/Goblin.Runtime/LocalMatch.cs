@@ -41,22 +41,41 @@ public sealed partial class LocalMatch : HostHandle, IDisposable
     public static HostStartResult Start(IRulesEngine rules, IViewProjector projector, Func<PlayerView, Digest> hashView,
         StartSnapshot start, RngStart rng, RequestLimits limits)
     {
-        if (RequestSize.Exceeds(start, limits, host: true) || RequestSize.Exceeds(rng, limits, host: true))
-            return new HostStartResult.RefusedCase(HostControlRefusalCode.HostLimitExceeded);
+        try
+        {
+            if (RequestSize.Exceeds(start, limits, host: true) || RequestSize.Exceeds(rng, limits, host: true))
+                return new HostStartResult.RefusedCase(HostControlRefusalCode.HostLimitExceeded);
+        }
+        catch (ContractValidationException ex)
+        {
+            return Invalid(limits, new Seq<ValidationIssue>([ex.Issue]));
+        }
+        catch (Exception ex) when (RequestSize.IsInvalidShape(ex))
+        {
+            return Invalid(limits, new Seq<ValidationIssue>([
+                new(ValidationCode.InvalidValue, Seq<PathPart>.Empty, Option<IdText>.None, Option<RuleRef>.None)
+            ]));
+        }
+
+        if (start.Profile.Clock is ClockPolicy.PerActivationCase)
+            return Invalid(limits, new Seq<ValidationIssue>([
+                new(ValidationCode.UnsupportedProfile, new([new PathPart.FieldCase("profile"), new PathPart.FieldCase("clock")]),
+                    Option<IdText>.None, Option<RuleRef>.None)
+            ]));
 
         var result = rules.CreateMatch(start, rng);
         if (result is StartResult.StartRejectedCase invalid)
-            return invalid.Issues.Count > limits.MaximumValidationIssues
-                ? new HostStartResult.RefusedCase(HostControlRefusalCode.HostLimitExceeded)
-                : new HostStartResult.InvalidCase(invalid.Issues);
-
-        if (start.Profile.Clock is not ClockPolicy.NoClockCase)
-            return new HostStartResult.RefusedCase(HostControlRefusalCode.HostLimitExceeded);
+            return Invalid(limits, invalid.Issues);
 
         var created = (StartResult.CreatedCase)result;
         var match = new LocalMatch(rules, projector, hashView, start, rng, limits, created.State);
         return new HostStartResult.CreatedCase(match, match.Status);
     }
+
+    private static HostStartResult Invalid(RequestLimits limits, Seq<ValidationIssue> issues) =>
+        issues.Count > limits.MaximumValidationIssues
+            ? new HostStartResult.RefusedCase(HostControlRefusalCode.HostLimitExceeded)
+            : new HostStartResult.InvalidCase(issues);
 
     /// <summary>Called by the trusted local owner to grant one seat context.</summary>
     public IGameSession BindSeat(SeatId id)
@@ -78,7 +97,7 @@ public sealed partial class LocalMatch : HostHandle, IDisposable
 
             var result = Start(rules, projector, hashView, start, rng, limits);
             if (result is HostStartResult.CreatedCase)
-                Dispose();
+                Close(StreamEndReason.MatchUnavailable);
             return result;
         }
     }
@@ -86,12 +105,15 @@ public sealed partial class LocalMatch : HostHandle, IDisposable
     public void Dispose()
     {
         lock (gate)
-        {
-            closed = true;
-            foreach (var seat in seats)
-                foreach (var subscriber in seat.Subscribers.ToArray())
-                    subscriber.End(StreamEndReason.MatchUnavailable);
-        }
+            Close(StreamEndReason.Disposed);
+    }
+
+    private void Close(StreamEndReason reason)
+    {
+        closed = true;
+        foreach (var seat in seats)
+            foreach (var subscriber in seat.Subscribers.ToArray())
+                subscriber.End(reason);
     }
 
     private ulong Version => rules.Summarize(state).StateVersion;
