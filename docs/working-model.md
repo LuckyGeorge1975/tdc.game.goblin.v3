@@ -1,7 +1,7 @@
 # Arbeitsmodell
 
-Stand: 2026-12-08. PLAN-C2 / [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
-Konsolidierter Ablauf zur Prüfung; aktuelle Nutzeraufträge gelten, Produktfreigaben entstehen dadurch nicht.
+Planungsstand 01.01.2027 · [#4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4). Eine Featurefreigabe umfasst die ausdrücklich benannten technischen Teilschritte. Bei Änderungen an Umfang, Regeln, Architektur oder wesentlichen Risiken erneut bewerten und die geänderten Teile freigeben lassen.
+
 Gemeinsame Kurzfassung: [AGENTS.md](../AGENTS.md).
 
 ## Projektgedächtnis und Führung
@@ -57,7 +57,9 @@ erledigt. Ein zur Übergabe vorbereiteter Auftrag ist noch keine Bestätigung, d
 Labels/Unter-Issues sind optional. Verlinkte Checklisten reichen; keine Workflow-Engine oder eigene Task-Schemasoftware.
 Die versionierten Dokumente beschreiben Zuständigkeiten und Ablauf, nicht eine zweite Liste laufender Statusmeldungen.
 
-## Zwei parallele Schreibaufgaben
+## Drei Rollen und zwei parallele Schreibaufgaben
+
+[Startprompts und Reviewablauf](agent-prompts.md) trennen Implementierung, Test und Content. Die aktive Paarung wechselt nach Aufgabe. Jede Prüfung beginnt in einem frischen Kontext.
 
 Am Anfang maximal zwei, je eine pro Agent. Konkrete Pfade des Issues haben Vorrang vor den folgenden Rollenbereichen.
 Globale Wildcards sind kein Auftrag. Dasselbe Projekt darf in zwei Paketen nur mit tatsächlich disjunkten Dateien und
@@ -71,17 +73,15 @@ ausdrücklich geklärter Verantwortung geteilt werden; im ersten Kern ist das ni
 | Testing | erster Kern Claude | `src/Goblin.Testing/**`, eigene Tests; Integrationstests nur nach konkret zugewiesenen Dateien |
 | Runtime / Host | erster Kern Codex | `src/Goblin.Runtime/**`, lokaler Host, zugehörige Tests |
 | Content | erster Kern Claude | Loader/Schemas/Leveldaten und eigene Tests; `content/rules/**` nur bei ausdrücklicher Zuweisung |
-| AI | nach gesondertem Auftrag, zunächst Claude vorgeschlagen | `src/Goblin.Ai/**`, `content/ai/**`, eigene Tests |
-| Client / Integration | zunächst Codex vorgeschlagen | Clientprojekte und konkret zugewiesene Integrationsdateien |
+| AI | Codex | `src/Goblin.Ai/**`, `content/ai/**`, eigene Tests |
+| Client / Integration | Claude für Client und Stack, Codex für Integration | Clientprojekte und konkret zugewiesene Integrationsdateien |
 | Reviewer | jeweils anderer Bearbeiter/Anbieter | Reviewkommentare; keine konkurrierende Korrektur fremder Schreibdateien |
 
 Gemeinsame Hotspots (Contracts, Solution, Paketversionen, Entscheidungsregister) integriert Codex. Vorschläge dazu
 ins Issue/Review, keine ungeplanten Änderungen. `tools/**` und `content/rules/**` sind keine pauschalen Mehrfach-Schreibbereiche.
 Konkrete Paketfolge: [work-packages.md](work-packages.md).
 
-**Disjunkte Aufteilung nach BOOT-0:** Claude behält die konkret beauftragten Bereichsdateien von SPEC-B / Issue #9
-bzw. SPEC-C / Issue #15. Codex bearbeitet CONTRACT-1 / Issue #17 in gemeinsamen Vertrags-/Planungsdokumenten.
-Keine parallelen Änderungen an FIR/DMG/MOV/TER/LOS; aktiven Status ausschließlich in den Issues nachschlagen.
+Aktive Schreibbereiche aus den Einzelaufträgen in [#4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4) prüfen.
 
 ## Contracts, Fakes und Konsumenten
 
@@ -90,7 +90,7 @@ Review/Nutzerfreigabe beziehen sich auf einen benannten Commit und Umfang. Fakes
 Ersatzfreigabe. Vertragsänderungen über Codex mit Folgenabschätzung und gemeinsam migrierten Konsumenten.
 Kein Paket beginnt eigenmächtig gegen „irgendeinen verfügbaren Fake“.
 
-Der [CONTRACT-1-Kandidat](contract-baseline.md) trennt fachliche Auswahl, konkretisierte technische Semantik und
+Der [CONTRACT-1-Baselinestand](contract-baseline.md) trennt fachliche Auswahl, konkretisierte technische Semantik und
 erwartete technische/fachliche Prüffälle. Ausarbeitung und späterer produktiver Freeze sind verschiedene Abnahmeschritte.
 Fehlende FIR/DMG-/UNT-/WPN-/Profilgrundlagen werden nicht durch spekulative APIs oder untypisierte Payloads ersetzt.
 
@@ -109,12 +109,12 @@ Codex prüft übertragene Texte ebenso wie einen Code-Diff.
 ## Durchsetzung und Grenzen
 
 Geschützte Pfade (AGENTS, CLAUDE, Entscheidungs-/Ownershipdateien und `.github/**`) brauchen einen ausdrücklich
-zuständigen Auftrag; PLAN-C2 ist zur Dokumentenkonsolidierung beauftragt. Branchregeln/Repository-Einstellungen
+zuständigen Auftrag; der jeweilige Auftrag benennt die betroffenen Dokumente. Branchregeln/Repository-Einstellungen
 werden dadurch nicht geändert. CODEOWNERS allein ist kein Schreibverbot.
 
 Geplante CI: Diff gegen den vom Auftraggeber freigegebenen Umfang prüfen; Freigabequelle und Prüflogik dürfen nicht
 vom Arbeitsbranch selbst beliebig geändert werden. Quelle des genehmigten Stands, Bindung an einen Commit und Umgang
-mit Scopeänderungen vor BOOT-0 konkretisieren. Solange das nicht eingerichtet/nachgewiesen ist, gilt es als manueller
+mit Umfangsänderungen vor Automatisierung konkretisieren. Solange das nicht eingerichtet/nachgewiesen ist, gilt es als manueller
 Reviewprozess, nicht als technisch garantierte Sperre. Das abschließende Gate `Verify` läuft bei jedem gestarteten Workflow;
 die Umfangsermittlung wählt die intern erforderlichen Prüfungen. Kein vollständiger Workflow-Pfadfilter, der künftig
 konfigurierte Pflichtchecks bei Dokumentationsänderungen auf wartend lassen könnte.

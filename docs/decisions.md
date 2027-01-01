@@ -1,9 +1,8 @@
 # Entscheidungsregister
 
-Stand: 2026-12-10. Pfleger für die aktuelle Konsolidierung: Codex.
-**CONTRACT-1 konkretisiert den Entwurf; offene Spiel-/Architekturentscheidungen werden nicht eigenmächtig bestätigt.**
-Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
-Freigabe einer Architektur-/Vertragsbaseline erfolgt später mit konkret benanntem Umfang/Commit.
+Die freigegebene Baseline `goblin.contracts.v1` ist in [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am Stand `8ac297cb` belegt. [#62](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/62) liefert die C#-Verträge.
+
+Am 01.01.2027 hat der Auftraggeber die Umplanung mit früher spielbarer Mission, Aktualisierung der Dokumentation und GitHub-Issues sowie Bereinigung überholter Artefakte beauftragt ([#116](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/116)). Die [Roadmap](plan.md) hält die Reihenfolge fest. Produktänderungen bleiben gesondert freizugeben.
 
 ## Quellen und Status
 
@@ -187,7 +186,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-23 | Kritische Prüfung aller Änderungen, Aufwand skalieren; persönliche Freigabe gemäß B-6 | Kleinfix gegen bestätigtes Soll, kein heimliches Regeldesign |
 | V-24 | Bezeichner Englisch, Dokumentation Deutsch | Stilempfehlung, Nutzerbestätigung offen |
 | V-25 | Planungsübernahme mit erreichbarer Historie; Einstieg auf Standardbranch | PLAN-C2/SPEC-A/B/BOOT-0 integriert; abgeschlossene vollständig integrierte Branches geprüft bereinigt, Historie erhalten; Nachweise #4 |
-| V-26 | Allgemeine KI-/Trainingsbibliotheken im Monorepo | separater unfreigegebener Vorschlag in ai-platform.md; Empfehlung: nach WALK-1 neu bewerten |
+| V-26 | Allgemeine KI-/Trainingsbibliotheken im Monorepo | separater unfreigegebener Vorschlag in ai-platform.md; Empfehlung: nach der vollständigen Integration in M5 (WALK-1, #102) neu bewerten |
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |

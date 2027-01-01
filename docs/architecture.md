@@ -1,7 +1,7 @@
 # Architektur
 
-Stand: 2026-12-08. **Konsolidierter Entwurf zur Prüfung (PLAN-C2, Issue #4).**
-Keine Architektur-Baseline freigegeben oder technisch umgesetzt. Beschlussstatus: [decisions.md](decisions.md).
+Die freigegebene Baseline `goblin.contracts.v1` ist in [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am Stand `8ac297cb` belegt. [#62](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/62) liefert die C#-Verträge.
+
 Schnittstellendetails: [contracts.md](contracts.md). Reihenfolge: [plan.md](plan.md).
 
 ## Leitprinzipien
@@ -33,7 +33,7 @@ später: Host.Server -> Runtime + Rules + Ai + Content
 
 Die genaue Tabelle direkter Projektreferenzen steht ausschließlich in `contracts.md`, Abschnitt 1. Composition Roots
 dürfen konkrete Implementierungen verdrahten; ViewModels und Runtime arbeiten über Interfaces. Kein Infrastructure-Sammelmodul.
-Jedes Projekt entsteht erst mit seinem ersten freigegebenen Auftrag. Architekturprüfungen sind geplant, noch nicht vorhanden.
+Jedes Projekt entsteht erst mit seinem ersten freigegebenen Auftrag. Die Architekturtests prüfen zulässige Projektreferenzen anhand der Vertragstabelle.
 
 ## Produktumfang nach Betrieb
 
@@ -55,7 +55,7 @@ Regelspezifikationskern -> fachliche Prüfung -> Vertragsentwurf -> Review und N
 Fakes/Vertragstests und ausdrücklich zugewiesene Implementierungen. Fakes implementieren eine freigegebene Baseline und
 geben sie nicht selbst frei. Details und Zustände der Baseline: `contracts.md`, Abschnitt 0.
 
-Vorab dokumentierte Ids, Koordinaten und Hostprotokolle sind Entwürfe. Definitionen, Befehle, Ereignisse, Sicht,
+Für IDs, Koordinaten und Hostprotokolle gilt der in #56 freigegebene Umfang. Definitionen, Befehle, Ereignisse, Sicht,
 Simulationsannahmen und regelwirksame Policies werden nicht als spezifikationsunabhängig eingefroren.
 
 ## KI und spätere Wiederverwendbarkeit
@@ -66,7 +66,7 @@ Ein regelbasierter Teacher ist nicht ohne Evaluation als Trainingsgrundlage geei
 
 Die allgemeine Plattform `Tdc.Ai.*`, MCTS, eigene Experience-/Modellformate und eigene Netzinferenz aus
 [ai-platform.md](ai-platform.md) sind **gesonderte Vorschläge**, keine Abhängigkeiten des ersten Kerns.
-Empfehlung aus Issue #4: nach WALK-1 erneut bewerten. Eine frühere Priorisierung braucht einen gesonderten Auftrag;
+Empfehlung aus Issue #4: nach der vollständigen Integration in M5 (WALK-1, #102) erneut bewerten. Eine frühere Priorisierung braucht einen gesonderten Auftrag;
 Wiederverwendbarkeit wird damit nicht als Produktziel verworfen.
 
 ## Zielstruktur und Dokumentation

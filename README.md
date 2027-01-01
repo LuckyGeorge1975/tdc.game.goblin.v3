@@ -1,27 +1,15 @@
-# G.O.B.L.I.N. – Neuaufbau
+# G.O.B.L.I.N. – Taktik auf Hexfeldern
 
-Planung für ein Taktikspiel auf Hexkarte mit eigenständigem Regelkern, KI, Client und späterem Server.
-Browser-Standalone mit Mensch–KI, KI–KI und Level-Editor bleibt Ziel; Training gehört nicht in den Browser.
+Der .NET-Neuaufbau hat M0 und M1 erreicht. Der Regelkern kann eine Partie anlegen und Aktivierungen und Phasen wechseln.
+Für die erste spielbare Partie fehlen noch Teile der Regeln, die lokale Session und der Client.
 
-**Stand: Regelspezifikation und BOOT-0-Baugerüst. Architektur und Verträge sind Entwürfe; noch keine spielbare .NET-Implementierung.**
+- [Roadmap](docs/plan.md), [Arbeitspakete](docs/work-packages.md) und [Agentenprompts](docs/agent-prompts.md) beschreiben die Abnahmen.
+- [#4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4) und das [Projektboard](https://github.com/users/LuckyGeorge1975/projects/4) zeigen Stand, Abhängigkeiten und Zuständigkeiten.
+- M2 ([#113](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/113)) prüft früh den Browser und den Grundkampf. M3 ([#114](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/114)) verbindet echte Regeln und Oberfläche in einer Mission.
+- [Entscheidungen](docs/decisions.md), [Regelspezifikation](docs/spec/README.md), [Architektur](docs/architecture.md) und [Verträge](docs/contracts.md) begründen das Verhalten.
+- Vor Änderungen [AGENTS.md](AGENTS.md) und den konkreten Auftrag lesen. Das [Original](https://github.com/LuckyGeorge1975/tdc.game.goblin) dient als lesende Referenz.
 
-- Einstieg für Agenten: [AGENTS.md](AGENTS.md).
-- [Entscheidungen](docs/decisions.md), [Architektur](docs/architecture.md), [Verträge](docs/contracts.md).
-- [CONTRACT-1: Baseline-Kandidat und fachliche Auswahl](docs/contract-baseline.md) mit konkreten erwarteten Prüffällen;
-  keine bereits freigegebene API-/Regelbaseline.
-- [Arbeitsmodell](docs/working-model.md), [Reihenfolge](docs/plan.md), [Arbeitspakete](docs/work-packages.md).
-- [Regelspezifikation und Prüfverfahren](docs/spec/README.md).
-- Vorliegende Ist-Kandidaten: [Züge/Phasen](docs/spec/trn.md), [Ziele/Sieg](docs/spec/obj.md); keine Soll-Freigabe.
-- [Koordination / PLAN-C2](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4),
-  [SPEC-A](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/5),
-  [Claude-Auftrag SPEC-B](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9),
-  [Claude-Auftrag SPEC-C](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/15),
-  [BOOT-0](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10),
-  [Codex-Auftrag CONTRACT-1](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17).
-
-Aufgaben und Übergaben werden in GitHub Issues/PRs geführt. **Kein Beads.**
-Das [Originalrepository](https://github.com/LuckyGeorge1975/tdc.game.goblin) bleibt ausschließlich lesende Referenz.
-Historische Diskussion unter `planning/` bleibt erhalten; maßgeblich sind der aktuelle Auftrag und die oben verlinkten Dokumente.
+Die freigegebene Baseline `goblin.contracts.v1` ist in [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am Stand `8ac297cb` belegt. [#62](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/62) liefert die C#-Verträge.
 
 ## Build und Tests
 
@@ -45,14 +33,13 @@ dotnet test Goblin.slnx --no-build --no-restore --configuration Release
 ```
 
 [NuGet.Config](NuGet.Config) beschränkt die Paketquelle auf nuget.org. Direkte Versionen stehen zentral in
-[Directory.Packages.props](Directory.Packages.props); die beiden versionierten Lockdateien binden auch transitive Pakete.
+[Directory.Packages.props](Directory.Packages.props); die versionierten Lockdateien binden auch transitive Pakete.
 Eine beabsichtigte Paketänderung erfordert Review, aktualisierte Lockdateien (`dotnet restore Goblin.slnx --force-evaluate`)
 und anschließend wieder Locked-Restore, Build und Tests. Lockdateien nicht zur Umgehung eines Restorefehlers entfernen.
 
-Die Solution enthält genau zwei Projekte: eine noch typfreie `Goblin.Contracts`-Assembly und Architekturtests mit xUnit
-über VSTest. Die Tests lesen die Referenztabelle aus `docs/contracts.md`, prüfen vorhandene Produktprojekte sowie ihre
-von MSBuild ausgewerteten direkten Projektreferenzen für Debug/Release und lehnen unbekannte Projekte ab. Erlaubte und
-verbotene XML-Fixtures prüfen dieselbe Policy. Das prüft keine Spielregeln, Paketgrenzen, äußeren Effekte oder Laufzeit-APIs.
+Die Solution umfasst Contracts, Content, Rules und Testing sowie zugehörige Tests. Die Architekturtests lesen die
+Referenztabelle aus `docs/contracts.md` und prüfen die ausgewerteten Projektverweise. Regeltests prüfen unter
+anderem Zufallsfolgen, Geometrie, Startvalidierung und Phasenwechsel.
 
 [Verify](.github/workflows/verify.yml) startet für Pull Requests, Pushes auf `main` und manuell. Pushes auf Aufgabenbranches
 starten keinen zusätzlichen Lauf; neue PR-Stände ersetzen noch laufende ältere PR-Prüfungen. Ein günstiger Job ermittelt

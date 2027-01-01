@@ -2,7 +2,7 @@
 
 Stand: ursprünglicher Claude-Vorschlag vom 2026-12-08, Statushinweis konsolidiert in PLAN-C2.
 **Optionaler, nicht freigegebener Architektur-/Featurevorschlag. Keine Abhängigkeit des ersten spielbaren Kerns.**
-Empfehlung aus [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4): nach WALK-1 neu bewerten;
+Empfehlung aus [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4): nach der vollständigen Integration in M5 (WALK-1, #102) neu bewerten;
 eine frühere Umsetzung benötigt einen gesonderten priorisierten Auftrag. Wiederverwendbarkeit wird nicht verworfen.
 Maßgeblicher aktueller Entwurf: [architecture.md](architecture.md), [contracts.md](contracts.md),
 [work-packages.md](work-packages.md). Die nachfolgenden ursprünglichen Signaturen, Paketnamen und Architekturtests sind
