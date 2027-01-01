@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Goblin.Client/Goblin.Client.Core.csproj" />
+    <Project Path="src/Goblin.Client.App/Goblin.Client.App.csproj" />
+    <Project Path="src/Goblin.Client.Desktop/Goblin.Client.Desktop.csproj" />
     <Project Path="src/Goblin.Content/Goblin.Content.csproj" />
     <Project Path="src/Goblin.Contracts/Goblin.Contracts.csproj" />
     <Project Path="src/Goblin.Host.Standalone/Goblin.Host.Standalone.csproj" />

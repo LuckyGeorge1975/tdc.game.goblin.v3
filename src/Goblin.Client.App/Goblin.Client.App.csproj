@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- App and view need their dependencies injected; the runtime XAML loader is not used. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" VersionOverride="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" VersionOverride="12.2.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Goblin.Contracts/Goblin.Contracts.csproj" />
+    <ProjectReference Include="../Goblin.Client/Goblin.Client.Core.csproj" />
+  </ItemGroup>
+</Project>

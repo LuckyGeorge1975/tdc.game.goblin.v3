@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" VersionOverride="12.2.2" />
+    <ProjectReference Include="../Goblin.Contracts/Goblin.Contracts.csproj" />
+    <ProjectReference Include="../Goblin.Client.App/Goblin.Client.App.csproj" />
+    <ProjectReference Include="../Goblin.Host.Standalone/Goblin.Host.Standalone.csproj" />
+  </ItemGroup>
+</Project>
