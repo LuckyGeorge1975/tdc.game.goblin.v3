@@ -369,6 +369,50 @@ public sealed class GameFlowTests
     }
 
     [Theory]
+    [InlineData(StreamEndReason.TransportLost, false)]
+    [InlineData(StreamEndReason.ResyncRequired, false)]
+    [InlineData(StreamEndReason.ResyncRequired, true)]
+    public async Task ReplacedSnapshotKeepsWriterLockedAfterBarrier(StreamEndReason reason, bool hasPendingSubmit)
+    {
+        var (flow, session) = await Joined();
+        if (hasPendingSubmit)
+        {
+            session.OnSubmit = _ => Task.FromException<SubmitResult>(new IOException());
+            await flow.EndPhaseAsync(flow.PhaseEnd!);
+            Assert.True(flow.CanRetry);
+        }
+
+        flow.Apply(new StreamItem.EndCase(reason));
+        var current = flow.BeginSubscription();
+        flow.Apply(current, new StreamItem.SnapshotCase(ReplacedSnapshot(7)));
+        flow.Apply(current, Synchronized(7));
+
+        Assert.False(flow.CanAct);
+        Assert.False(flow.CanRetry);
+        Assert.Null(flow.PhaseEnd);
+        Assert.Equal(new Notice.Refused(RequestRefusalCode.WriterReplaced), flow.Notice);
+    }
+
+    [Fact]
+    public async Task StaleReplacedSnapshotsDoNotLockTheCurrentWriter()
+    {
+        var (flow, _) = await Joined();
+        flow.Apply(new StreamItem.SnapshotCase(Snapshot(7) with { Cursor = new Cursor(FakeSession.Stream, 2) }));
+        flow.Apply(Synchronized(7));
+        flow.Apply(new StreamItem.SnapshotCase(ReplacedSnapshot(6) with { Cursor = new Cursor(FakeSession.Stream, 3) }));
+        flow.Apply(new StreamItem.SnapshotCase(ReplacedSnapshot(7) with { Cursor = new Cursor(FakeSession.Stream, 1) }));
+
+        Assert.True(flow.CanAct);
+        Assert.Null(flow.Notice);
+    }
+
+    private static Snapshot ReplacedSnapshot(ulong version) => Snapshot(version) with
+    {
+        WriterResume = Option<WriterResumeInfo>.None,
+        SessionStatus = new([new SessionStatus(Seat, SeatConnection.Connected, WriterStatus.Replaced)])
+    };
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task RetryWaitsForTheCurrentBarrier(bool afterStreamEnd)

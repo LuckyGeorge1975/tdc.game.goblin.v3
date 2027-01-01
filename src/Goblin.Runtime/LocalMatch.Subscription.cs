@@ -6,7 +6,7 @@ namespace Goblin.Runtime;
 
 public sealed partial class LocalMatch
 {
-    private sealed class Subscription(object gate, Seat seat, WriterBindingId? writer) : SubscriptionHandle
+    private sealed class Subscription(object gate, Seat seat, Session session) : SubscriptionHandle
     {
         // Reserve one slot for the terminal item, including when the subscriber has fallen behind.
         private readonly Channel<StreamItem> channel = Channel.CreateBounded<StreamItem>(SubscriberCapacity + 1);
@@ -14,7 +14,7 @@ public sealed partial class LocalMatch
         private int reading;
         private bool closed;
 
-        public void Push(StreamItem item, WriterBindingId? replacedWriter = null)
+        public void Push(StreamItem item)
         {
             if (pending == SubscriberCapacity)
             {
@@ -22,8 +22,9 @@ public sealed partial class LocalMatch
                 return;
             }
 
-            if (replacedWriter is not null && replacedWriter == writer && item is StreamItem.StatusCase(var update))
-                item = new StreamItem.StatusCase(update with { Status = update.Status with { Writer = WriterStatus.Replaced } });
+            // Both live publication and replay enqueue under the match lock.
+            if (item is StreamItem.StatusCase(var update))
+                item = new StreamItem.StatusCase(update with { Status = session.ProjectStatus(update.Status) });
 
             channel.Writer.TryWrite(item);
             pending++;

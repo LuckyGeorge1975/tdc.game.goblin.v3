@@ -8,7 +8,7 @@ namespace Goblin.Client.Core;
 /// </summary>
 public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
 {
-    private EpochId _streamEpoch;
+    private Cursor? _cursor;
     private Digest _viewHash;
     private RuntimeStatus? _runtime;
     private ulong _nextClientSeq;
@@ -66,12 +66,9 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
             switch (await session.JoinAsync(request, cancellationToken))
             {
                 case JoinResult.JoinedCase joined:
-                    _rejoinRequired = false;
-                    Notice = null;
                     _synchronized = false;
                     Subscription++;
-                    _writer = joined.Snapshot.WriterResume is Option<WriterResumeInfo>.SomeCase;
-                    ApplySnapshot(joined.Snapshot);
+                    ApplySnapshot(joined.Snapshot, isJoin: true);
                     break;
                 case JoinResult.RequestRefusedCase refused:
                     Notice = new Notice.Refused(refused.Code);
@@ -108,7 +105,8 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
             case StreamItem.SnapshotCase snapshot:
                 ApplySnapshot(snapshot.Snapshot);
                 break;
-            case StreamItem.UpdateCase { Update: var update } when View is not null && update.Cursor.Epoch == _streamEpoch:
+            case StreamItem.UpdateCase { Update: var update } when View is not null && update.Cursor.Epoch == _cursor?.Epoch:
+                TrackCursor(update.Cursor);
                 if (update.ToVersion <= View.StateVersion) break;
                 if (update.FromVersion > View.StateVersion) RequireRejoin();
                 else ReplaceView(update.ViewAfter, update.ViewHash);
@@ -116,15 +114,17 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
             case StreamItem.RuntimeCase runtime:
                 ApplyRuntime(runtime.Status);
                 break;
-            case StreamItem.SynchronizedCase barrier when View is not null && barrier.Cursor.Epoch == _streamEpoch
+            case StreamItem.SynchronizedCase barrier when View is not null && barrier.Cursor.Epoch == _cursor?.Epoch
                 && barrier.Runtime.Stamp.Epoch == _runtime!.Stamp.Epoch:
+                TrackCursor(barrier.Cursor);
                 _synchronized = true;
                 ApplyRuntime(barrier.Runtime);
                 break;
-            case StreamItem.StatusCase { Update.Status: var status } when status.SeatId == seat && status.Writer == WriterStatus.Replaced:
-                _writer = false;
-                DropPreview();
-                Notice = new Notice.Refused(RequestRefusalCode.WriterReplaced);
+            case StreamItem.StatusCase(var update) when _cursor is { } cursor && update.Cursor.Epoch == cursor.Epoch
+                && update.Cursor.Position >= cursor.Position:
+                TrackCursor(update.Cursor);
+                if (update.Status.SeatId == seat && update.Status.Writer == WriterStatus.Replaced)
+                    ReplaceWriter();
                 break;
             case StreamItem.EndCase { Reason: StreamEndReason.ResyncRequired or StreamEndReason.TransportLost }:
                 InvalidateSubscription();
@@ -319,11 +319,32 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         DropPreview();
     }
 
-    private void ApplySnapshot(Snapshot snapshot)
+    private void TrackCursor(Cursor cursor)
+    {
+        if (_cursor is { } current && cursor.Position > current.Position) _cursor = cursor;
+    }
+
+    private void ReplaceWriter()
+    {
+        _writer = false;
+        _rejoinRequired = true;
+        DropPreview();
+        Notice = new Notice.Refused(RequestRefusalCode.WriterReplaced);
+    }
+
+    private void ApplySnapshot(Snapshot snapshot, bool isJoin = false)
     {
         var stamp = snapshot.Runtime.Stamp;
         var sameHistory = _runtime?.Stamp.Epoch == stamp.Epoch;
-        if (sameHistory && (stamp.Revision < _runtime!.Stamp.Revision || snapshot.View.StateVersion < View!.StateVersion)) return;
+        if (sameHistory && (stamp.Revision < _runtime!.Stamp.Revision || snapshot.View.StateVersion < View!.StateVersion
+            || (_cursor is { } cursor && snapshot.Cursor.Epoch == cursor.Epoch && snapshot.Cursor.Position < cursor.Position))) return;
+
+        if (isJoin)
+        {
+            _rejoinRequired = false;
+            Notice = null;
+            _writer = snapshot.WriterResume is Option<WriterResumeInfo>.SomeCase;
+        }
 
         if (!sameHistory)
         {
@@ -336,7 +357,10 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         if (snapshot.WriterResume is Option<WriterResumeInfo>.SomeCase resume)
             _nextClientSeq = Math.Max(_nextClientSeq, resume.Value.NextClientSeq);
 
-        _streamEpoch = snapshot.Cursor.Epoch;
+        if (snapshot.SessionStatus.Any(status => status.SeatId == seat && status.Writer == WriterStatus.Replaced))
+            ReplaceWriter();
+
+        _cursor = snapshot.Cursor;
         _synchronized = false;
         _aheadRuntime = null;
         _runtime = snapshot.Runtime;

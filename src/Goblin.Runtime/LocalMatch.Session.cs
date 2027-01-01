@@ -29,18 +29,18 @@ public sealed partial class LocalMatch
                 return new JoinResult.RequestRefusedCase(RequestRefusalCode.Unauthorized);
 
             var previous = seat.Status;
-            var wantsWriter = request.Mode is JoinMode.WriterCase;
-            var replacedWriter = wantsWriter ? seat.Writer : null;
-            if (wantsWriter)
+            var previousWriter = seat.Writer;
+            // A read-only join observes this session without changing its existing binding.
+            if (request.Mode is JoinMode.WriterCase)
             {
                 writer = new WriterBindingId(Guid.NewGuid());
                 seat.Writer = writer;
             }
             seat.Connected = true;
-            if (seat.Status != previous || replacedWriter is not null)
-                match.PublishStatus(seat, replacedWriter);
+            if (seat.Status != previous || seat.Writer != previousWriter)
+                match.PublishStatus(seat);
 
-            return new JoinResult.JoinedCase(match.SnapshotFor(seat, wantsWriter ? writer : null), ContractVersion);
+            return new JoinResult.JoinedCase(match.SnapshotFor(seat, writer), ContractVersion);
         }
 
         public ValueTask<SubmitResult> SubmitAsync(CommandEnvelope envelope, CancellationToken cancellationToken = default)
@@ -149,6 +149,8 @@ public sealed partial class LocalMatch
             return new QueryResult.SuccessCase(view.StateVersion, match.hashView(view), payload, match.stamp);
         }
 
+        public SessionStatus ProjectStatus(SessionStatus status) => LocalMatch.ProjectStatus(status, seat, writer);
+
         public ValueTask<SubscribeResult> SubscribeAsync(Option<Cursor> afterCursor, CancellationToken cancellationToken = default)
         {
             lock (match.gate)
@@ -162,14 +164,14 @@ public sealed partial class LocalMatch
                 if (match.closed)
                     return new(new SubscribeResult.MatchUnavailableCase());
 
-                var subscription = new Subscription(match.gate, seat, writer);
+                var subscription = new Subscription(match.gate, seat, this);
                 var cut = seat.Cursor;
                 if (afterCursor is Option<Cursor>.SomeCase { Value: var cursor } && cursor.Epoch == cut.Epoch &&
                     cursor.Position <= cut.Position && cut.Position - cursor.Position <= (ulong)seat.Replay.Count)
                 {
-                    foreach (var (position, item, replacedWriter) in seat.Replay)
+                    foreach (var (position, item) in seat.Replay)
                         if (position > cursor.Position)
-                            subscription.Push(item, replacedWriter);
+                            subscription.Push(item);
                 }
                 else
                 {
