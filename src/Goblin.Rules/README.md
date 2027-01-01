@@ -442,3 +442,23 @@ Der interne Baustein setzt dieses Waffen- und Schadensmodell voraus. Andere Mode
 `NotSupportedException` auslösen. Der allgemeine Attack-Dispatcher, kombinierte Angriffe und
 Sonderfälle bleiben in #89. Die Tests unter `Combat` decken die Tabelle aus R-DMG-001,
 Ablehnungen, Deaktivierung, Erholung, Wrack und das bestehende Eliminationsziel ab.
+
+## First Contact (#122)
+
+`FirstContactRules` verbindet die vorhandenen Rules-Operationen hinter `IRulesEngine`
+mit einer vertrauenswürdigen `StartRulesBinding`. Der Missionsablauf verwendet
+`Move`, direkte Einzelschüsse regulärer Fahrzeuge und `EndPhase`. Trefferfolgen
+und Elimination laufen über dieselbe Missionskette wie in den Einzelbausteinen.
+Spezialfeuer und weitere Angriffsformen bleiben #89 zugeordnet.
+
+`LegalActions` bietet mit `AtomicAndValidateCombinations` je erreichbarem Feld
+einen legalen Bewegungsvorschlag und je gültiger Paarung einen Einzelschuss an.
+Ohne Einheitenfilter enthält die Liste auch `EndPhase`. Konkrete andere Wege
+lassen sich über `ValidateMove` prüfen. Sicht, Waffenreichweite und nominale
+Bewegungsflächen bleiben geometrische Abfragen. Die eigentliche Angriffsprüfung
+bestimmt Feuerrecht, Sicht, Reichweite und Quote über denselben Pfad wie Apply.
+
+Die Rules-Fixtures prüfen beide Sieger, die sofortige Sperre weiterer Aktionen
+nach Elimination, unveränderte Zustandsbilder nach Vorschau und Ablehnung sowie
+Ereignisse, Wurfzähler und Zustandshash bei zweimaliger Wiedergabe. Die
+Produktmission und ihr vollständiger Referenzlauf werden über #121 gebunden.
