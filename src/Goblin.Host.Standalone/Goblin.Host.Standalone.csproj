@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Goblin.Contracts/Goblin.Contracts.csproj" />
+    <ProjectReference Include="../Goblin.Content/Goblin.Content.csproj" />
+    <ProjectReference Include="../Goblin.Rules/Goblin.Rules.csproj" />
+    <ProjectReference Include="../Goblin.Runtime/Goblin.Runtime.csproj" />
+  </ItemGroup>
+</Project>
