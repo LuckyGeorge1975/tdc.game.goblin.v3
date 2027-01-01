@@ -438,8 +438,7 @@ U06, U10 und U11. Die Vorschau liest Reichweite, Sicht und Deckung aus dem gebun
 Stadt und Ruine stapeln sich nicht. Die Ausführung verwendet dieselbe Prüfung und gibt das
 Feuerrecht auch bei automatischem NE aus. Nur Tabellenwürfe verändern den Zufallszustand.
 
-Der interne Baustein setzt dieses Waffen- und Schadensmodell voraus. Andere Modelle können
-`NotSupportedException` auslösen. Der allgemeine Attack-Dispatcher, kombinierte Angriffe und
+Der interne Baustein setzt dieses Waffen- und Schadensmodell voraus. Andere Waffen- und Deckungsmodelle werden mit `ProfileActionUnsupported` abgewiesen. Der allgemeine Attack-Dispatcher, kombinierte Angriffe und
 Sonderfälle bleiben in #89. Die Tests unter `Combat` decken die Tabelle aus R-DMG-001,
 Ablehnungen, Deaktivierung, Erholung, Wrack und das bestehende Eliminationsziel ab.
 
@@ -462,3 +461,5 @@ Die Rules-Fixtures prüfen beide Sieger, die sofortige Sperre weiterer Aktionen
 nach Elimination, unveränderte Zustandsbilder nach Vorschau und Ablehnung sowie
 Ereignisse, Wurfzähler und Zustandshash bei zweimaliger Wiedergabe. Die
 Produktmission und ihr vollständiger Referenzlauf werden über #121 gebunden.
+
+Die öffentliche Komposition von Rules und Content für den Host folgt mit #123.

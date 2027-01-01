@@ -54,12 +54,9 @@ internal static class DirectFire
             return No(RuleFailureCode.LineOfSightBlocked, new FailureDetails.TargetCase(recipient));
 
         var adjustment = Terrain(state, to.Hex).Defense.Single(d => d.UnitTypeId == victim.TypeId).Adjustment;
-        var defense = adjustment switch
-        {
-            DefenseAdjustment.UnchangedCase => armor.Value,
-            DefenseAdjustment.MultiplyCase { Factor: { Numerator: 2, Denominator: 1 } } => Covered(armor.Value),
-            _ => throw new NotSupportedException("Outside the direct vehicle defense model.")
-        };
+        if (adjustment is not (DefenseAdjustment.UnchangedCase or DefenseAdjustment.MultiplyCase { Factor: { Numerator: 2, Denominator: 1 } }))
+            return No(RuleFailureCode.ProfileActionUnsupported);
+        var defense = adjustment is DefenseAdjustment.UnchangedCase ? armor.Value : Covered(armor.Value);
         if (state.Data.Ruins.Any(r => r.Hex == to.Hex)) defense = Math.Max(defense, Covered(armor.Value));
         var preview = CombatTable.Preview(power.Value, defense);
         var entry = new AttackPreviewTarget(new Fact<TargetRef>.KnownCase(recipient), new Fact<PreviewEvaluation>.KnownCase(preview));
