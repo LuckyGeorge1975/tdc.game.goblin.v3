@@ -42,11 +42,12 @@ public sealed class FirstContactAppTests
         var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(FirstContactAppTests).Assembly);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         _cancellation = timeout.Token;
+        // The scenario cancels cooperatively. Cancelling Dispatch can stop the UI pump before cleanup runs.
         await session.Dispatch(async () =>
         {
             try { await Play(); return true; }
             finally { _window?.Close(); }
-        }, _cancellation);
+        }, CancellationToken.None);
     }
 
 
@@ -102,7 +103,6 @@ public sealed class FirstContactAppTests
 
         // The fresh match accepts input again.
         Assert.True(await Advance() > 0, "no move after restart");
-
     }
 
     private async Task<int> Advance()
