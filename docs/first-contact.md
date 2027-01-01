@@ -56,20 +56,21 @@ Jeweils auch rückwärts und um 180° gedreht prüfen.
 1. Der Start ist gültig. Gegenproben: Budget 32, doppelte ID, doppelt belegtes Feld.
 2. U05 gegen U06 auf Offen: 2:1. In der Stadt (D4): 1:1.
 3. U11 gegen U05: automatisch NE, Feuerrecht verbraucht, kein Wurf.
-4. D deaktiviert, ein zweites D zerstört. Sonst entfällt genau die nächste eigene Aktivierung.
+4. D deaktiviert für die nächste eigene Aktivierung. Ein weiteres D zerstört das noch deaktivierte Fahrzeug. Nach der Erholung deaktiviert D erneut.
 5. Ein abgelehnter Schuss (Sicht, Reichweite, Phase, verbrauchtes Recht) ändert weder Zustand noch RNG.
 6. U10 bewegt sich auch in der GEV-Phase. Wald (Skimmer) und Sumpf (Ketten) stoppen und würfeln.
 7. Wracks stoppen Fahrzeuge, blockieren aber keine Sicht.
 8. Die letzte gegnerische Truppe fällt: sofort Sieg, weitere Befehle `MatchEnded`.
 
-Automatisches X ist hier unerreichbar (maximal 4:1) und gehört in einen Rules-Test.
+Ein Einzelschuss erreicht höchstens 4:1. Kombiniertes Feuer kann automatisch X ergeben, etwa U05 und U06 gegen U11 auf offenem Gelände mit 6:1.
 
 ## Reproduzierbares Ende
 Für das Testskript die aktiven Einheiten je Phase nach ID in ordinaler Reihenfolge durchlaufen.
 Nur legale Aktionen berücksichtigen. Fehlen Kandidaten, die Einheit überspringen.
-Das Skript dient allein der Reproduktion.
-- **Bewegung:** Stehen bleiben, wenn ein Ziel mit mindestens 1:2 beschießbar ist. Sonst das Feld mit kleinstem Gegnerabstand wählen, dann geringste Kosten, r und q aufsteigend. Gefahren- und Stoppgelände meiden.
-- **Feuer:** höchste Quotenklasse, dann kleinste Ziel-ID; unter 1:2 nicht feuern.
+Das Skript dient allein der Reproduktion und verwendet ausschließlich direkte Einzelschüsse.
+
+- **Bewegung:** Stehen bleiben, wenn ein Ziel mit mindestens 1:2 beschießbar ist. Sonst das Feld mit kleinstem Gegnerabstand wählen, dann geringste Kosten, r und q aufsteigend. Pfade mit Gefahr oder erzwungenem Stopp ausschließen. Bei Gleichstand den lexikografisch kleinsten Pfad nach (r,q) wählen.
+- **Feuer** entfällt unter 1:2. Ansonsten entscheidet die höchste Quotenklasse, dann die kleinste Ziel-ID.
 - **GEV:** auslassen.
 
 Beim ersten Enginelauf alle Befehle einschließlich Phasenwechsel aufzeichnen. Unabhängig prüfen
