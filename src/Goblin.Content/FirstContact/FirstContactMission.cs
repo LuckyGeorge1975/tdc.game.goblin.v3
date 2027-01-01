@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Goblin.Contracts;
 
 namespace Goblin.Content.FirstContact;
 
@@ -25,8 +26,7 @@ public sealed record FirstContactUnit(string Id, string CatalogId, string Seat, 
 /// <summary>
 /// Mission data for <c>first-contact</c> as specified in docs/first-contact.md (draft on 1c2a0c9, issue #121).
 /// Seat B is derived from the seat A list by the 180° rotation and the prefix rule from the document.
-/// This is not a goblin.content.v1 snapshot: unit damage models, weapon definitions and the rule profile
-/// are not bound to a product catalog yet, so no digest-sealed StartSnapshot can be produced here.
+/// Contract start data requires a separately supplied trusted catalogue.
 /// </summary>
 public static class FirstContactMission
 {
@@ -47,14 +47,14 @@ public static class FirstContactMission
 
     /// <summary>Seat B units: same list as seat A, with the prefix replaced and the position rotated by 180°.</summary>
     public static IReadOnlyList<FirstContactUnit> SeatB { get; } =
-        [.. SeatA.Select(unit => unit with
+        Array.AsReadOnly(SeatA.Select(unit => unit with
         {
             Id = "b-" + unit.Id["a-".Length..],
             Seat = "B",
             Cell = unit.Cell.Rotated180,
-        })];
+        }).ToArray());
 
-    public static IReadOnlyList<FirstContactUnit> Units { get; } = [.. SeatA, .. SeatB];
+    public static IReadOnlyList<FirstContactUnit> Units { get; } = Array.AsReadOnly(SeatA.Concat(SeatB).ToArray());
 
     /// <summary>Seat A terrain. Every entry also applies to its 180°-rotated cell.</summary>
     public static IReadOnlyDictionary<FirstContactCell, FirstContactTerrain> SeatATerrain { get; } =
@@ -65,6 +65,50 @@ public static class FirstContactMission
 
     public static FirstContactTerrain TerrainAt(FirstContactCell cell) =>
         Terrain.TryGetValue(cell, out var terrain) ? terrain : FirstContactTerrain.Open;
+
+    /// <summary>Projects the embedded layout using the trusted catalogue's terrain IDs.</summary>
+    public static MissionDefinition CreateDefinition(Seq<TerrainDefinition> terrain)
+    {
+        ArgumentNullException.ThrowIfNull(terrain);
+        var terrainIds = terrain.ToDictionary(definition => definition.Ground, definition => definition.Id);
+        var a = new SeatId("A");
+        var b = new SeatId("B");
+        var cells = from row in Enumerable.Range(0, Rows)
+                    from column in Enumerable.Range(0, Columns)
+                    let cell = new FirstContactCell(column, row)
+                    select new TerrainCell(new Hex(cell.Q, cell.Row), terrainIds[Ground(TerrainAt(cell))], false);
+        var units = Units.Select(unit => new InitialUnit(
+            new UnitId(unit.Id), new UnitTypeId(unit.CatalogId), new SeatId(unit.Seat),
+            new InitialPlacement.MapCellCase(new Hex(unit.Cell.Q, unit.Cell.Row)), Option<uint>.None));
+
+        return new MissionDefinition(new MissionId("first-contact"),
+            new([new(a, new RoleId("attacker")), new(b, new RoleId("defender"))]), a,
+            new(cells), new(units), new GoalDefinition.EliminationCase(new GoalId(Goal), new([a, b])),
+            Option<MissionTurnLimit>.None, Seq<ReinforcementWave>.Empty, Seq<MissionTrigger>.Empty,
+            new([new(a, BudgetPerSeat), new(b, BudgetPerSeat)]));
+    }
+
+    /// <summary>
+    /// Uses the versions, profile and definitions from a trusted reference supplied by composition.
+    /// The reference mission and digest are replaced. The result still requires loader and rules validation.
+    /// </summary>
+    public static StartSnapshot CreateSnapshot(StartSnapshot trustedReference)
+    {
+        ArgumentNullException.ThrowIfNull(trustedReference);
+        var candidate = trustedReference with { Mission = CreateDefinition(trustedReference.Terrain) };
+        return candidate with { Digest = ContentDigest.Compute(candidate) };
+    }
+
+    private static GroundKind Ground(FirstContactTerrain terrain) => terrain switch
+    {
+        FirstContactTerrain.Open => GroundKind.Open,
+        FirstContactTerrain.Forest => GroundKind.Forest,
+        FirstContactTerrain.Ridge => GroundKind.Ridge,
+        FirstContactTerrain.City => GroundKind.Urban,
+        FirstContactTerrain.Swamp => GroundKind.Marsh,
+        _ => throw new ArgumentOutOfRangeException(nameof(terrain)),
+    };
+
 
     private static MissionData LoadData()
     {

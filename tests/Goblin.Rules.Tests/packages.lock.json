@@ -116,6 +116,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "goblin.content": {
+        "type": "Project",
+        "dependencies": {
+          "Goblin.Contracts": "[1.0.0, )"
+        }
+      },
       "goblin.contracts": {
         "type": "Project"
       },
