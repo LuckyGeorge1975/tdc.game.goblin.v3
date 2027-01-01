@@ -1,3 +1,7 @@
+using System.Collections.Frozen;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Goblin.Content.FirstContact;
 
 /// <summary>Terrain named by docs/first-contact.md. Sight and movement effects are decided by Rules, not here.</summary>
@@ -33,20 +37,13 @@ public static class FirstContactMission
     public const int StreamValue = 54;
     public const string Goal = "eliminate-opponent";
 
+    private static readonly MissionData Data = LoadData();
+
     /// <summary>First six W6 results of the reference run (seed 42, stream 54). Consumed by the later engine replay only.</summary>
-    public static IReadOnlyList<int> ReferenceDice { get; } = [4, 4, 3, 2, 2, 5];
+    public static IReadOnlyList<int> ReferenceDice { get; } = Array.AsReadOnly(Data.ReferenceDice);
 
     /// <summary>Seat A units as printed in the document. Seat B is not listed here.</summary>
-    public static IReadOnlyList<FirstContactUnit> SeatA { get; } =
-    [
-        new("a-assault-1", "U05", "A", new(4, 2, 3, 3), 6, new(3, 6)),
-        new("a-assault-2", "U05", "A", new(4, 2, 3, 3), 6, new(3, 9)),
-        new("a-combat-skimmer-1", "U10", "A", new(2, 2, 2, 4, 3), 6, new(2, 12)),
-        new("a-light-skimmer-1", "U11", "A", new(1, 2, 1, 4, 3), 3, new(2, 2)),
-        new("a-recon-1", "U06", "A", new(2, 2, 2, 3), 3, new(4, 4)),
-        new("a-recon-2", "U06", "A", new(2, 2, 2, 3), 3, new(4, 11)),
-        new("a-rocket-1", "U03", "A", new(3, 4, 2, 2), 6, new(1, 7)),
-    ];
+    public static IReadOnlyList<FirstContactUnit> SeatA { get; } = Array.AsReadOnly(Data.SeatA);
 
     /// <summary>Seat B units: same list as seat A, with the prefix replaced and the position rotated by 180°.</summary>
     public static IReadOnlyList<FirstContactUnit> SeatB { get; } =
@@ -60,23 +57,51 @@ public static class FirstContactMission
     public static IReadOnlyList<FirstContactUnit> Units { get; } = [.. SeatA, .. SeatB];
 
     /// <summary>Seat A terrain. Every entry also applies to its 180°-rotated cell.</summary>
-    public static IReadOnlyDictionary<FirstContactCell, FirstContactTerrain> SeatATerrain { get; } = new Dictionary<FirstContactCell, FirstContactTerrain>
-    {
-        [new(5, 1)] = FirstContactTerrain.Forest, [new(6, 1)] = FirstContactTerrain.Forest, [new(5, 2)] = FirstContactTerrain.Forest,
-        [new(8, 5)] = FirstContactTerrain.Forest, [new(9, 5)] = FirstContactTerrain.Forest, [new(4, 6)] = FirstContactTerrain.Forest,
-        [new(4, 7)] = FirstContactTerrain.Forest, [new(14, 3)] = FirstContactTerrain.Forest, [new(15, 3)] = FirstContactTerrain.Forest,
-        [new(9, 7)] = FirstContactTerrain.Ridge, [new(10, 7)] = FirstContactTerrain.Ridge, [new(10, 6)] = FirstContactTerrain.Ridge,
-        [new(11, 3)] = FirstContactTerrain.Ridge, [new(11, 2)] = FirstContactTerrain.Ridge,
-        [new(7, 3)] = FirstContactTerrain.City, [new(8, 3)] = FirstContactTerrain.City, [new(7, 4)] = FirstContactTerrain.City,
-        [new(13, 6)] = FirstContactTerrain.Swamp, [new(14, 6)] = FirstContactTerrain.Swamp, [new(13, 7)] = FirstContactTerrain.Swamp,
-        [new(2, 3)] = FirstContactTerrain.Swamp, [new(3, 3)] = FirstContactTerrain.Swamp,
-    };
+    public static IReadOnlyDictionary<FirstContactCell, FirstContactTerrain> SeatATerrain { get; } =
+        Data.SeatATerrain.ToFrozenDictionary(entry => entry.Cell, entry => entry.Terrain);
 
     /// <summary>Full board: the seat A terrain plus its rotated mirror. Every other cell is open.</summary>
     public static IReadOnlyDictionary<FirstContactCell, FirstContactTerrain> Terrain { get; } = BuildTerrain();
 
     public static FirstContactTerrain TerrainAt(FirstContactCell cell) =>
         Terrain.TryGetValue(cell, out var terrain) ? terrain : FirstContactTerrain.Open;
+
+    private static MissionData LoadData()
+    {
+        const string resourceName = "Goblin.Content.Levels.first-contact.json";
+        using var resource = typeof(FirstContactMission).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Missing mission resource '{resourceName}'.");
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Converters = { new JsonStringEnumConverter<FirstContactTerrain>(JsonNamingPolicy.CamelCase) },
+            RespectRequiredConstructorParameters = true,
+        };
+        var data = JsonSerializer.Deserialize<MissionData>(resource, options)
+            ?? throw new InvalidOperationException($"Empty mission resource '{resourceName}'.");
+
+        // Keep the public compile-time constants compatible with existing consumers.
+        if (data.Columns != Columns || data.Rows != Rows || data.BudgetPerSeat != BudgetPerSeat ||
+            data.SeedValue != SeedValue || data.StreamValue != StreamValue || data.Goal != Goal)
+        {
+            throw new InvalidOperationException($"Mission resource '{resourceName}' disagrees with public mission constants.");
+        }
+
+        return data;
+    }
+
+    private sealed record MissionData(
+        int Columns,
+        int Rows,
+        int BudgetPerSeat,
+        int SeedValue,
+        int StreamValue,
+        string Goal,
+        int[] ReferenceDice,
+        FirstContactUnit[] SeatA,
+        TerrainEntry[] SeatATerrain);
+
+    private sealed record TerrainEntry(FirstContactCell Cell, FirstContactTerrain Terrain);
 
     private static IReadOnlyDictionary<FirstContactCell, FirstContactTerrain> BuildTerrain()
     {
@@ -86,6 +111,6 @@ public static class FirstContactMission
             board.Add(cell, terrain);
             board.Add(cell.Rotated180, terrain);
         }
-        return board;
+        return board.ToFrozenDictionary();
     }
 }

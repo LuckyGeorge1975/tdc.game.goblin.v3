@@ -1,0 +1,288 @@
+{
+  "columns": 20,
+  "rows": 16,
+  "budgetPerSeat": 33,
+  "seedValue": 42,
+  "streamValue": 54,
+  "goal": "eliminate-opponent",
+  "referenceDice": [
+    4,
+    4,
+    3,
+    2,
+    2,
+    5
+  ],
+  "seatA": [
+    {
+      "id": "a-assault-1",
+      "catalogId": "U05",
+      "seat": "A",
+      "stats": {
+        "attack": 4,
+        "range": 2,
+        "defense": 3,
+        "movement": 3
+      },
+      "cost": 6,
+      "cell": {
+        "column": 3,
+        "row": 6
+      }
+    },
+    {
+      "id": "a-assault-2",
+      "catalogId": "U05",
+      "seat": "A",
+      "stats": {
+        "attack": 4,
+        "range": 2,
+        "defense": 3,
+        "movement": 3
+      },
+      "cost": 6,
+      "cell": {
+        "column": 3,
+        "row": 9
+      }
+    },
+    {
+      "id": "a-combat-skimmer-1",
+      "catalogId": "U10",
+      "seat": "A",
+      "stats": {
+        "attack": 2,
+        "range": 2,
+        "defense": 2,
+        "movement": 4,
+        "gevMovement": 3
+      },
+      "cost": 6,
+      "cell": {
+        "column": 2,
+        "row": 12
+      }
+    },
+    {
+      "id": "a-light-skimmer-1",
+      "catalogId": "U11",
+      "seat": "A",
+      "stats": {
+        "attack": 1,
+        "range": 2,
+        "defense": 1,
+        "movement": 4,
+        "gevMovement": 3
+      },
+      "cost": 3,
+      "cell": {
+        "column": 2,
+        "row": 2
+      }
+    },
+    {
+      "id": "a-recon-1",
+      "catalogId": "U06",
+      "seat": "A",
+      "stats": {
+        "attack": 2,
+        "range": 2,
+        "defense": 2,
+        "movement": 3
+      },
+      "cost": 3,
+      "cell": {
+        "column": 4,
+        "row": 4
+      }
+    },
+    {
+      "id": "a-recon-2",
+      "catalogId": "U06",
+      "seat": "A",
+      "stats": {
+        "attack": 2,
+        "range": 2,
+        "defense": 2,
+        "movement": 3
+      },
+      "cost": 3,
+      "cell": {
+        "column": 4,
+        "row": 11
+      }
+    },
+    {
+      "id": "a-rocket-1",
+      "catalogId": "U03",
+      "seat": "A",
+      "stats": {
+        "attack": 3,
+        "range": 4,
+        "defense": 2,
+        "movement": 2
+      },
+      "cost": 6,
+      "cell": {
+        "column": 1,
+        "row": 7
+      }
+    }
+  ],
+  "seatATerrain": [
+    {
+      "cell": {
+        "column": 5,
+        "row": 1
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 6,
+        "row": 1
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 5,
+        "row": 2
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 8,
+        "row": 5
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 9,
+        "row": 5
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 4,
+        "row": 6
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 4,
+        "row": 7
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 14,
+        "row": 3
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 15,
+        "row": 3
+      },
+      "terrain": "forest"
+    },
+    {
+      "cell": {
+        "column": 9,
+        "row": 7
+      },
+      "terrain": "ridge"
+    },
+    {
+      "cell": {
+        "column": 10,
+        "row": 7
+      },
+      "terrain": "ridge"
+    },
+    {
+      "cell": {
+        "column": 10,
+        "row": 6
+      },
+      "terrain": "ridge"
+    },
+    {
+      "cell": {
+        "column": 11,
+        "row": 3
+      },
+      "terrain": "ridge"
+    },
+    {
+      "cell": {
+        "column": 11,
+        "row": 2
+      },
+      "terrain": "ridge"
+    },
+    {
+      "cell": {
+        "column": 7,
+        "row": 3
+      },
+      "terrain": "city"
+    },
+    {
+      "cell": {
+        "column": 8,
+        "row": 3
+      },
+      "terrain": "city"
+    },
+    {
+      "cell": {
+        "column": 7,
+        "row": 4
+      },
+      "terrain": "city"
+    },
+    {
+      "cell": {
+        "column": 13,
+        "row": 6
+      },
+      "terrain": "swamp"
+    },
+    {
+      "cell": {
+        "column": 14,
+        "row": 6
+      },
+      "terrain": "swamp"
+    },
+    {
+      "cell": {
+        "column": 13,
+        "row": 7
+      },
+      "terrain": "swamp"
+    },
+    {
+      "cell": {
+        "column": 2,
+        "row": 3
+      },
+      "terrain": "swamp"
+    },
+    {
+      "cell": {
+        "column": 3,
+        "row": 3
+      },
+      "terrain": "swamp"
+    }
+  ]
+}
