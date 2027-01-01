@@ -151,7 +151,7 @@ async function mobile(page,size) {
   await touch('touchMove',pair(100));
   await page.waitForFunction(()=>window.draw.kind==='pinch' && window.draw.zoom>1.8,null,{timeout:4000});
   await touch('touchEnd',[]);
-  await page.waitForFunction(()=>window.draw.kind==='pinch');
+  await page.waitForFunction(()=>window.draw.kind==='pinchEnd',null,{timeout:4000});
   await touch('touchStart',[{x:195,y:422,id:1}]);
   await touch('touchMove',[{x:280,y:422,id:1}]);
   await touch('touchEnd',[]);

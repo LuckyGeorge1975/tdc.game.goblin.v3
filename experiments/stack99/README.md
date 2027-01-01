@@ -37,3 +37,4 @@ Differenz der Rendernummern. ai misst die synthetische 4-ms-Last je Callback.
 Danach prüft ein separater Hochformatlauf (390 × 844) beide Eckfelder, Pinch und horizontales Ziehen mit
 emulierten Touchpunkten. Die vollständige Messreihe unter Netzprofil, auf realer Hardware mit Touch und
 mit echter KI bleibt offen. Der alte Pilot verwendete andere Eingaben und Messendpunkte.
+Der Cache nutzt einen Bildpunkt je logischer Einheit. Hohe Gerätepixeldichten sind damit noch nicht optimiert.

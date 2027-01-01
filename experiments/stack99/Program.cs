@@ -83,13 +83,15 @@ sealed class Map : Control
                 ClampPan();
                 Change("drag", selected);
             }
-            else return;
+            else if (touches.Count <= 2) return;
             touches[e.Pointer] = p;
         };
         PointerReleased += (_, e) =>
         {
-            if (touches.Remove(e.Pointer) && !moved)
+            if (!touches.Remove(e.Pointer)) return;
+            if (!moved)
                 Change("tap", Pick(e.GetPosition(this)));
+            if (touches.Count == 0 && kind == "pinch") Change("pinchEnd", selected);
             e.Pointer.Capture(null);
         };
         PointerWheelChanged += (_, e) =>
