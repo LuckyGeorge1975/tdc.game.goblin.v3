@@ -12,7 +12,7 @@ public class DirectFireTests
     private static readonly AbilityId Fire = new("fire");
     private static readonly UnitId Defender = new("defender"), Support = new("support");
 
-    private static RulesState Setup(int type = 5, GroundKind ground = GroundKind.Open, int distance = 1)
+    private static RulesState Setup(int type = 5, GroundKind ground = GroundKind.Open, int distance = 1, int defender = 5)
     {
         var s = Start(type, ground);
         return Create(StartFixture.Mission(s, s.Mission with
@@ -20,7 +20,7 @@ public class DirectFireTests
             Goal = new GoalDefinition.EliminationCase(new("goal"), StartFixture.S(StartFixture.A, StartFixture.B)),
             InitialUnits = StartFixture.S(StartFixture.Unit("mover", type, StartFixture.A, 0),
                 StartFixture.Unit("support", 5, StartFixture.A, 1, 1),
-                StartFixture.Unit("defender", 5, StartFixture.B, distance))
+                StartFixture.Unit("defender", defender, StartFixture.B, distance))
         }));
     }
 
@@ -36,6 +36,42 @@ public class DirectFireTests
         Assert.Equal(code, rejection.Code);
         Assert.Equal(rejection, Assert.IsType<ApplyResult.RejectedCase>(result).Rejection);
         Assert.Equal(before, Image(state));
+    }
+
+    [Theory]
+    [InlineData(3, 10, 4, 3, 2)]
+    [InlineData(5, 6, 2, 4, 2)]
+    [InlineData(6, 11, 2, 2, 1)]
+    [InlineData(10, 3, 2, 2, 2)]
+    [InlineData(11, 5, 2, 1, 3)]
+    public void Mission_vehicles_at_and_beyond_range(int shooter, int target, int range, int attack, int defense)
+    {
+        var state = End(Setup(shooter, distance: range, defender: target));
+        var check = DirectFire.Validate(state, StartFixture.A, Mover, Fire, Defender);
+        var entry = Assert.IsType<AttackLegality.LegalCase>(check).Preview.Targets.Single();
+        Assert.Equal(CombatTable.Preview((ulong)attack, (uint)defense), Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(entry.Evaluation).Value);
+        Assert.Equal(1u, Unit(Next(Shoot(state))).WeaponUse.Single().UsesConsumed);
+        Reject(End(Setup(shooter, distance: range + 1, defender: target)), RuleFailureCode.OutOfRange);
+    }
+
+    [Fact]
+    public void Seeded_shots_reproduce_events_counters_and_state_without_reseeding()
+    {
+        var left = End(Setup());
+        var right = End(Setup());
+        foreach (var actor in new[] { Mover, Support })
+        {
+            var a = Shoot(left, actor);
+            var b = Shoot(right, actor);
+            Assert.Equal(a.Events, b.Events);
+            left = Next(a);
+            right = Next(b);
+            Assert.Equal(left.Data.Counters, right.Data.Counters);
+            Assert.Equal(Image(left), Image(right));
+        }
+        Assert.Equal(2UL, left.Data.Counters.LogicalRolls);
+        Assert.Equal(2UL, left.Data.Counters.RawDraws);
+        Assert.Single(left.Data.Wrecks);
     }
 
     [Theory]
