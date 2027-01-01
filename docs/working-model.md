@@ -59,7 +59,7 @@ Die versionierten Dokumente beschreiben Zuständigkeiten und Ablauf, nicht eine 
 
 ## Drei Rollen und zwei parallele Schreibaufgaben
 
-[Startprompts und Reviewablauf](agent-prompts.md) trennen Implementierung, Test und Content. Die aktive Paarung wechselt nach Aufgabe. Jede Pr?fung beginnt in einem frischen Kontext.
+[Startprompts und Reviewablauf](agent-prompts.md) trennen Implementierung, Test und Content. Die aktive Paarung wechselt nach Aufgabe. Jede Prüfung beginnt in einem frischen Kontext.
 
 Am Anfang maximal zwei, je eine pro Agent. Konkrete Pfade des Issues haben Vorrang vor den folgenden Rollenbereichen.
 Globale Wildcards sind kein Auftrag. Dasselbe Projekt darf in zwei Paketen nur mit tatsächlich disjunkten Dateien und
