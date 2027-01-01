@@ -127,18 +127,18 @@ public sealed partial class LocalMatch : HostHandle, IDisposable
         public bool Connected { get; set; }
         public ulong NextSequence { get; set; } = 1;
         public Dictionary<ulong, ReceiptLogEntry> Receipts { get; } = [];
-        public Queue<(ulong Position, StreamItem Item)> Replay { get; } = [];
+        public Queue<(ulong Position, StreamItem Item, WriterBindingId? ReplacedWriter)> Replay { get; } = [];
         public List<Subscription> Subscribers { get; } = [];
         public SessionStatus Status => new(Id, Connected ? SeatConnection.Connected : SeatConnection.Disconnected,
             Writer is null ? WriterStatus.ReadOnly : WriterStatus.ActiveWriter);
 
-        public void Publish(StreamItem item)
+        public void Publish(StreamItem item, WriterBindingId? replacedWriter = null)
         {
-            Replay.Enqueue((Cursor.Position, item));
+            Replay.Enqueue((Cursor.Position, item, replacedWriter));
             if (Replay.Count > ReplayCapacity)
                 Replay.Dequeue();
             foreach (var subscriber in Subscribers.ToArray())
-                subscriber.Push(item);
+                subscriber.Push(item, replacedWriter);
         }
     }
 
@@ -154,15 +154,18 @@ public sealed partial class LocalMatch : HostHandle, IDisposable
         }
 
         return new(seat.Cursor, view, hashView(view), NoClock, resume,
-            new(seats.Select(entry => entry.Status)), Status);
+            new(seats.Select(entry => entry == seat && writer is not null && writer != seat.Writer
+                ? entry.Status with { Writer = WriterStatus.Replaced }
+                : entry.Status)), Status);
     }
 
-    private void PublishStatus(Seat changed)
+    private void PublishStatus(Seat changed, WriterBindingId? replacedWriter)
     {
         foreach (var recipient in seats)
         {
             recipient.Cursor = recipient.Cursor with { Position = checked(recipient.Cursor.Position + 1) };
-            recipient.Publish(new StreamItem.StatusCase(new(recipient.Cursor, changed.Status)));
+            recipient.Publish(new StreamItem.StatusCase(new(recipient.Cursor, changed.Status)),
+                recipient == changed ? replacedWriter : null);
         }
     }
 

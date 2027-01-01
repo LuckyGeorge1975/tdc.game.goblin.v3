@@ -30,14 +30,15 @@ public sealed partial class LocalMatch
 
             var previous = seat.Status;
             var wantsWriter = request.Mode is JoinMode.WriterCase;
+            var replacedWriter = wantsWriter ? seat.Writer : null;
             if (wantsWriter)
             {
                 writer = new WriterBindingId(Guid.NewGuid());
                 seat.Writer = writer;
             }
             seat.Connected = true;
-            if (seat.Status != previous)
-                match.PublishStatus(seat);
+            if (seat.Status != previous || replacedWriter is not null)
+                match.PublishStatus(seat, replacedWriter);
 
             return new JoinResult.JoinedCase(match.SnapshotFor(seat, wantsWriter ? writer : null), ContractVersion);
         }
@@ -161,14 +162,14 @@ public sealed partial class LocalMatch
                 if (match.closed)
                     return new(new SubscribeResult.MatchUnavailableCase());
 
-                var subscription = new Subscription(match.gate, seat);
+                var subscription = new Subscription(match.gate, seat, writer);
                 var cut = seat.Cursor;
                 if (afterCursor is Option<Cursor>.SomeCase { Value: var cursor } && cursor.Epoch == cut.Epoch &&
                     cursor.Position <= cut.Position && cut.Position - cursor.Position <= (ulong)seat.Replay.Count)
                 {
-                    foreach (var (position, item) in seat.Replay)
+                    foreach (var (position, item, replacedWriter) in seat.Replay)
                         if (position > cursor.Position)
-                            subscription.Push(item);
+                            subscription.Push(item, replacedWriter);
                 }
                 else
                 {

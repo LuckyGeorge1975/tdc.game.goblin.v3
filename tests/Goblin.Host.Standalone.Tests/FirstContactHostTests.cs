@@ -270,6 +270,56 @@ public sealed class FirstContactHostTests
         Assert.Equal(result, await newWriter.SubmitAsync(request, token));
     }
 
+    [Fact]
+    public async Task Writer_replacement_is_visible_only_to_the_replaced_binding_live_and_on_resubscribe()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var host = Created(FirstContactHost.Start(Limits));
+        var otherSeat = host.BindSeat(B);
+        await otherSeat.JoinAsync(new(host.MatchId, B, Contract, new JoinMode.ReadOnlyCase()), token);
+        var oldWriter = host.BindSeat(A);
+        var original = await Join(host, oldWriter, A);
+
+        await using var oldLive = await Subscribe(oldWriter, Option<Cursor>.Some(original.Cursor));
+        Assert.IsType<StreamItem.SynchronizedCase>(await Next(oldLive));
+        await using var otherLive = await Subscribe(otherSeat, Option<Cursor>.None);
+        var otherSnapshot = Assert.IsType<StreamItem.SnapshotCase>(await Next(otherLive)).Snapshot;
+        Assert.IsType<Option<WriterResumeInfo>.NoneCase>(otherSnapshot.WriterResume);
+        Assert.IsType<StreamItem.SynchronizedCase>(await Next(otherLive));
+
+        var newWriter = host.BindSeat(A);
+        var resumed = await Join(host, newWriter, A);
+        Assert.Equal(WriterStatus.ActiveWriter, resumed.SessionStatus.Single(status => status.SeatId == A).Writer);
+        Assert.IsType<Option<WriterResumeInfo>.SomeCase>(resumed.WriterResume);
+
+        var replacement = Assert.IsType<StreamItem.StatusCase>(await Next(oldLive));
+        Assert.Equal(resumed.Cursor, replacement.Update.Cursor);
+        Assert.Equal(new SessionStatus(A, SeatConnection.Connected, WriterStatus.Replaced), replacement.Update.Status);
+        Assert.Equal(new SessionStatus(A, SeatConnection.Connected, WriterStatus.ActiveWriter),
+            Assert.IsType<StreamItem.StatusCase>(await Next(otherLive)).Update.Status);
+
+        await using var oldReplay = await Subscribe(oldWriter, Option<Cursor>.Some(original.Cursor));
+        Assert.Equal(replacement, await Next(oldReplay));
+        Assert.Equal(resumed.Cursor, Assert.IsType<StreamItem.SynchronizedCase>(await Next(oldReplay)).Cursor);
+
+        await using var oldResync = await Subscribe(oldWriter, Option<Cursor>.None);
+        var oldSnapshot = Assert.IsType<StreamItem.SnapshotCase>(await Next(oldResync)).Snapshot;
+        Assert.Equal(WriterStatus.Replaced, oldSnapshot.SessionStatus.Single(status => status.SeatId == A).Writer);
+        Assert.IsType<Option<WriterResumeInfo>.NoneCase>(oldSnapshot.WriterResume);
+        Assert.Equal(resumed.Cursor, Assert.IsType<StreamItem.SynchronizedCase>(await Next(oldResync)).Cursor);
+
+        await using var newReplay = await Subscribe(newWriter, Option<Cursor>.Some(original.Cursor));
+        Assert.Equal(new SessionStatus(A, SeatConnection.Connected, WriterStatus.ActiveWriter),
+            Assert.IsType<StreamItem.StatusCase>(await Next(newReplay)).Update.Status);
+        Assert.Equal(resumed.Cursor, Assert.IsType<StreamItem.SynchronizedCase>(await Next(newReplay)).Cursor);
+
+        async Task<IAsyncEnumerator<StreamItem>> Subscribe(IGameSession session, Option<Cursor> cursor)
+        {
+            var handle = Assert.IsType<SubscribeResult.SubscribedCase>(await session.SubscribeAsync(cursor, token)).Handle;
+            return handle.ReadAllAsync(token).GetAsyncEnumerator(token);
+        }
+    }
+
     private static FirstContactHost Created(HostStartResult start) =>
         Assert.IsType<FirstContactHost>(Assert.IsType<HostStartResult.CreatedCase>(start).Host);
 
