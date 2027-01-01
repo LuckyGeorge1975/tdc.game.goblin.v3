@@ -11,7 +11,17 @@ internal static class PathFinder
 {
     internal static PathSuggestion? Suggest(IEnumerable<PathCell> cells, Hex start, Hex target, ulong budget)
     {
-        ArgumentNullException.ThrowIfNull(cells); ArgumentNullException.ThrowIfNull(start); ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(target);
+        return Search(cells, start, budget, target).GetValueOrDefault(target);
+    }
+
+    /// <summary>One search for a complete nominal movement area, using the same cost/index ordering.</summary>
+    internal static IReadOnlyDictionary<Hex, PathSuggestion> Reachable(IEnumerable<PathCell> cells, Hex start, ulong budget) =>
+        Search(cells, start, budget, null);
+
+    private static Dictionary<Hex, PathSuggestion> Search(IEnumerable<PathCell> cells, Hex start, ulong budget, Hex? target)
+    {
+        ArgumentNullException.ThrowIfNull(cells); ArgumentNullException.ThrowIfNull(start);
         var map = new Dictionary<Hex, PathCell>();
         foreach (var cell in cells)
         {
@@ -19,7 +29,7 @@ internal static class PathFinder
             if (cell.EntryCost == 0) throw new ArgumentException("C1-PATH requires positive entry costs.", nameof(cells));
             if (!map.TryAdd(cell.Hex, cell)) throw new ArgumentException("Duplicate traversal cell.", nameof(cells));
         }
-        if (!map.ContainsKey(start) || !map.ContainsKey(target)) return null;
+        if (!map.ContainsKey(start) || target is not null && !map.ContainsKey(target)) return [];
         // The start's own occupancy/stop does not prevent leaving or a zero-step proposal.
         var initial = new Node(start, 0, [], []);
         var best = new Dictionary<Hex, Node> { [start] = initial };
@@ -28,7 +38,7 @@ internal static class PathFinder
         while (frontier.TryDequeue(out var current, out _))
         {
             if (!ReferenceEquals(current, best[current.Hex])) continue;
-            if (current.Hex == target) return new PathSuggestion(new Seq<Hex>(current.Path), current.Cost);
+            if (current.Hex == target) return new() { [current.Hex] = new PathSuggestion(new Seq<Hex>(current.Path), current.Cost) };
             if (current.Hex != start && map[current.Hex].StopsMovement) continue;
             foreach (var (index, hex) in HexCoordinates.Neighbours(current.Hex))
             {
@@ -41,7 +51,8 @@ internal static class PathFinder
                 frontier.Enqueue(candidate, candidate);
             }
         }
-        return null;
+        if (target is not null) return [];
+        return best.ToDictionary(p => p.Key, p => new PathSuggestion(new Seq<Hex>(p.Value.Path), p.Value.Cost));
     }
 
     private sealed record Node(Hex Hex, ulong Cost, int[] Indices, Hex[] Path);
