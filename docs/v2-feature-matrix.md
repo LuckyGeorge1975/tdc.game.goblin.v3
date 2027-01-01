@@ -163,6 +163,11 @@ als Auslöser genügen.
 
 - `goblin-level-v3` ist JSON mit Größe, Ziel, Gelände und Einheiten. `goblin-level-package-v3` bündelt mehrere Level mit
   eindeutigen IDs ([`editor-draft.js:183`](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/editor-draft.js#L183-L203)). Importe sind auf 65.536 Zeichen begrenzt ([`editor-draft.js:6`](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/editor-draft.js#L6)).
+- Die Kampagnendateien sind Arrays mit zwei bzw. zwölf Missionen. V2 prüft die Länge, liest jeden Eintrag einzeln
+  und ordnet die Missions-ID nach Kampagne und Index zu ([Laden](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/ui-v2-flow.js#L895-L900),
+  [ID-Liste](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/ui-v2-flow.js#L111-L115), [Zuordnung](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/ui-v2-flow.js#L917)).
+  Als Gesamtdokument überschreitet [Scorched Earth](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/assets/unit-art/levels/scorched-earth.v3.json)
+  mit 70.859 Zeichen im Git-Stand bereits das V2-Editorlimit.
 - Build 29 las laut Changelog auch v1 und v2 ([`CHANGELOG.md:45`](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/CHANGELOG.md#L45)). In Build 33 akzeptiert die Prüfung nur v3
   ([`editor-draft.js:56`](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/editor-draft.js#L56)).
 - Beendete Partien lassen sich je nach Missionsprofil als Trainingsarchiv exportieren ([`ui-v2-flow.js:2121`](https://github.com/LuckyGeorge1975/tdc.game.goblin/blob/ce3f599fe294bd865315a2cfc7d3529e8e597b8c/ui-v2-flow.js#L2121-L2125)). Ein
@@ -182,11 +187,11 @@ Gezählt wurden 42 Level: 16 migrierte, 5 Vollkatalog, 4 symmetrische, 2 Relay L
 | Ziel | `core-and-escort` in 35, `eliminate-opponent` in 4, `learning` in 3 Leveln | `CoreAndDefenders`, `Elimination` | erste zwei ähnlich, Gebäude und Wellen zählen anders; `learning` ohne Gegenstück |
 | Dialoge | in 11 Leveln | kein Gegenstück | gehen ohne Lösung für E-5 verloren |
 | Koordinaten | Spalte und Zeile mit versetzten Zeilen | axial (`q`, `r`) | Umrechnung für odd-r ist beschrieben ([C1-GEOM](contract-baseline.md#exakte-koordinaten-und-supercover-geometrie-c1-geom)) |
-| ID | fehlt in den 14 Kampagnenleveln, steht im Programmcode | Pflicht | beim Import vergeben |
+| ID | fehlt in den 14 Kampagnenleveln, steht im Programmcode | Pflicht | stabile Zuordnung je Kampagne und Index prüfen |
 | Seiten | `player` und `enemy` | Sitze mit Rolle und Startseite | Rollen und Startseite ausdrücklich setzen |
 
 **Empfehlung:** In [#128](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/128) je ein Level mit Straße, Fracht, Wellen und Dialog prüfen. Ein Import meldet jede Lücke und ergänzt
-nichts still. Für 14 Kampagnenmissionen kann die Neuanlage im V3-Editor günstiger sein als ein Konverter. v1 und v2 entfallen,
+nichts still. Für beide Arrays beim erneuten Import dieselben 14 IDs gegen die V2-Liste prüfen. Fehlende, zusätzliche oder vertauschte Einträge anhand der Referenzinhalte melden. Für 14 Kampagnenmissionen kann die Neuanlage im V3-Editor günstiger sein als ein Konverter. v1 und v2 entfallen,
 weil schon Build 33 sie ablehnt.
 
 **Abnahme**
