@@ -29,7 +29,7 @@ public static class FirstContactCatalog
         string[] ruleIds =
         [
             "visibility.open", "los.strict", "path.cost-lex", "goal.standard", "triggers.once",
-            "damage.disable", "recover.specific", "fire.target", "fire.no-combine",
+            "damage.disable", "recover.specific", "fire.target", "fire.combine",
             "round.integer", "terrain.hazard",
         ];
         var profile = new RuleProfile(new ProfileId("goblin.first-contact.v1"), new VersionId("r1"),
@@ -52,7 +52,7 @@ public static class FirstContactCatalog
 
     private static WeaponDefinition CreateWeapon(UnitData unit) =>
         new(WeaponId(unit), new Magnitude.ConstantCase(unit.Attack), unit.Range, 1,
-            new FireSupply.MissionUnlimitedCase(), Rule("fire.target"), Rule("fire.no-combine"),
+            new FireSupply.MissionUnlimitedCase(), Rule("fire.target"), Rule("fire.combine"),
             Option<uint>.None, new WeaponDelivery.DirectFireCase());
 
     private static UnitDefinition CreateUnit(UnitData unit)
@@ -78,6 +78,10 @@ public static class FirstContactCatalog
             new([
                 new(MovementKind.Tracked, new EntryCost.CostCase(row.TrackedCost)),
                 new(MovementKind.Skimmer, new EntryCost.CostCase(row.SkimmerCost)),
+                new(MovementKind.Infantry, new EntryCost.CostCase(row.TrackedCost)),
+                new(MovementKind.AmphibiousInfantry, new EntryCost.CostCase(row.TrackedCost)),
+                new(MovementKind.Fixed, new EntryCost.ImpassableCase()),
+                new(MovementKind.System, new EntryCost.CostCase(row.TrackedCost)),
             ]),
             new(units.Select(unit => new DefenseEntry(unit.Id, defense))), row.BlocksSight,
             row.EntryEffect ? Option<RuleRef>.Some(Rule("terrain.hazard")) : Option<RuleRef>.None, row.Ground);

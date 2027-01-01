@@ -75,7 +75,10 @@ public sealed class FirstContactStartTests
         var terrain = Candidate.Terrain.Single(t => t.Ground == ground);
         Assert.Equal(blocksLos, terrain.BlocksLos);
         Assert.Equal(entryEffect, terrain.EntryEffect is Option<RuleRef>.SomeCase);
-        Assert.Equal(new EntryCost.CostCase(tracked), terrain.EntryCosts.Single(c => c.Kind == MovementKind.Tracked).Cost);
+        Assert.Equal(Enum.GetValues<MovementKind>(), terrain.EntryCosts.Select(c => c.Kind));
+        foreach (var kind in new[] { MovementKind.Tracked, MovementKind.Infantry, MovementKind.AmphibiousInfantry, MovementKind.System })
+            Assert.Equal(new EntryCost.CostCase(tracked), terrain.EntryCosts.Single(c => c.Kind == kind).Cost);
+        Assert.IsType<EntryCost.ImpassableCase>(terrain.EntryCosts.Single(c => c.Kind == MovementKind.Fixed).Cost);
         Assert.Equal(new EntryCost.CostCase(skimmer), terrain.EntryCosts.Single(c => c.Kind == MovementKind.Skimmer).Cost);
         Assert.Equal(5, terrain.Defense.Count);
         Assert.All(terrain.Defense, entry =>
