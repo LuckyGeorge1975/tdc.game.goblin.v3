@@ -26,7 +26,7 @@ public class FirstContactRulesTests
             Goal = new GoalDefinition.EliminationCase(new("goal"), StartFixture.S(StartFixture.A, StartFixture.B)),
             InitialUnits = StartFixture.S(StartFixture.Unit(Mover.Value, 5, winner, 0), StartFixture.Unit(Defender.Value, 6, loser, 3))
         });
-        IRulesEngine engine = new FirstContactRules(StartFixture.Bind(start));
+        IRulesEngine engine = new FirstContactRules(new(start, coreType: null, droneType: null));
         var rng = new RngStart(Pcg32.Algorithm, Pcg32.Initialization, Pcg32.DieMapping, 42, 54);
         var state = Assert.IsType<StartResult.CreatedCase>(engine.CreateMatch(start, rng)).State;
         var log = new List<(SeatId Seat, Command Command, Seq<GameEvent> Events, HostStateImage Image, ulong LogicalRolls, ulong RawDraws)>();

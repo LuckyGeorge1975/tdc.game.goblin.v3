@@ -10,7 +10,7 @@ namespace Goblin.Rules.Validation;
 /// </summary>
 internal sealed class StartRulesBinding
 {
-    internal StartRulesBinding(StartSnapshot approvedReference, UnitTypeId coreType, UnitTypeId droneType)
+    internal StartRulesBinding(StartSnapshot approvedReference, UnitTypeId? coreType, UnitTypeId? droneType)
     {
         ArgumentNullException.ThrowIfNull(approvedReference);
         Versions = approvedReference.Versions; Profile = approvedReference.Profile;
@@ -22,8 +22,9 @@ internal sealed class StartRulesBinding
         TerrainByGround = approvedReference.Terrain.ToFrozenDictionary(d => d.Ground);
         Rules = Profile.Rules.ToFrozenDictionary(r => r.Id);
         CoreType = coreType; DroneType = droneType;
-        if (!Units.ContainsKey(coreType) || !Units.ContainsKey(droneType))
-            throw new ArgumentException("The trusted binding must contain its core and drone definitions.", nameof(approvedReference));
+        if ((coreType is { } core && !Units.ContainsKey(core)) ||
+            (droneType is { } drone && !Units.ContainsKey(drone)))
+            throw new ArgumentException("The trusted binding must contain each configured core and drone definition.", nameof(approvedReference));
     }
 
     internal VersionSet Versions { get; }
@@ -34,6 +35,6 @@ internal sealed class StartRulesBinding
     internal IReadOnlyDictionary<TerrainId, TerrainDefinition> Terrain { get; }
     internal IReadOnlyDictionary<GroundKind, TerrainDefinition> TerrainByGround { get; }
     internal IReadOnlyDictionary<RuleId, RuleRef> Rules { get; }
-    internal UnitTypeId CoreType { get; }
-    internal UnitTypeId DroneType { get; }
+    internal UnitTypeId? CoreType { get; }
+    internal UnitTypeId? DroneType { get; }
 }
