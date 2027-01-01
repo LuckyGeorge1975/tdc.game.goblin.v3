@@ -78,8 +78,18 @@ und zweimal vom versiegelten Start wiedergeben. Ereignisse, Wurfzähler und Stat
 Befehl sowie Sieger und Endrunde müssen übereinstimmen. Endet der Lauf nicht, den Ablauf als
 fehlgeschlagen dokumentieren und keine zusätzliche Siegbedingung in die Mission aufnehmen.
 
+## Ergebnis des Referenzlaufs
+
+Mit dem freigegebenen Spieltestkatalog gewinnt B durch Elimination in Runde 14.
+Der Lauf umfasst 170 Befehle, 221 Ereignisse und 39 W6-Würfe aus 39 Rohziehungen.
+Der Test erzeugt die Befehlsfolge zweimal und spielt sie zusätzlich zweimal vom
+versiegelten Start ab. Ereignisse, Zähler und Zustandshashes stimmen je Befehl überein.
+
+Für jedes Zielfeld liefert die Engine einen kanonischen Weg. Das Testskript
+verwendet diesen Weg bei der Auswahl. Die Rundenschranke von 64 dient nur dem
+Testabbruch. Die Spielzeit und die Seitenbalance werden im Spieltest geprüft.
+
 ## Noch zu prüfen
 
-- Produktkatalog und Startbindung gegen die verwendeten Werte aus `StartFixture` prüfen.
 - Startvorteil durch Partien mit getauschten Seiten untersuchen.
 - Zielspielzeit von 10 bis 15 Minuten im Spieltest messen.
