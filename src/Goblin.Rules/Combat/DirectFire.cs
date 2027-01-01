@@ -43,7 +43,7 @@ internal static class DirectFire
             weapon.Attack is not Magnitude.ConstantCase power || destination.Category != UnitCategory.Vehicle ||
             destination.Defense is not DefenseModel.ScalarCase { Value: Magnitude.ConstantCase armor } ||
             state.Data.Units.Any(u => u.Location is UnitLocation.CarriedByCase cargo && cargo.CarrierId == target))
-            throw new NotSupportedException("Outside the direct vehicle shot model.");
+            return No(RuleFailureCode.ProfileActionUnsupported);
 
         var use = actor.WeaponUse.Single(w => w.AbilityId == ability);
         if (power.Value == 0 || use.UsesConsumed >= weapon.UsesPerActivation)
@@ -54,12 +54,9 @@ internal static class DirectFire
             return No(RuleFailureCode.LineOfSightBlocked, new FailureDetails.TargetCase(recipient));
 
         var adjustment = Terrain(state, to.Hex).Defense.Single(d => d.UnitTypeId == victim.TypeId).Adjustment;
-        var defense = adjustment switch
-        {
-            DefenseAdjustment.UnchangedCase => armor.Value,
-            DefenseAdjustment.MultiplyCase { Factor: { Numerator: 2, Denominator: 1 } } => Covered(armor.Value),
-            _ => throw new NotSupportedException("Outside the direct vehicle defense model.")
-        };
+        if (adjustment is not (DefenseAdjustment.UnchangedCase or DefenseAdjustment.MultiplyCase { Factor: { Numerator: 2, Denominator: 1 } }))
+            return No(RuleFailureCode.ProfileActionUnsupported);
+        var defense = adjustment is DefenseAdjustment.UnchangedCase ? armor.Value : Covered(armor.Value);
         if (state.Data.Ruins.Any(r => r.Hex == to.Hex)) defense = Math.Max(defense, Covered(armor.Value));
         var preview = CombatTable.Preview(power.Value, defense);
         var entry = new AttackPreviewTarget(new Fact<TargetRef>.KnownCase(recipient), new Fact<PreviewEvaluation>.KnownCase(preview));
@@ -75,7 +72,12 @@ internal static class DirectFire
     {
         var check = Validate(state, seat, shooter, ability, target);
         if (check is AttackLegality.IllegalCase denied) return new ApplyResult.RejectedCase(denied.Rejection);
-        var entry = ((AttackLegality.LegalCase)check).Preview.Targets.Single();
+        return Resolve(state, shooter, ability, target, ((AttackLegality.LegalCase)check).Preview);
+    }
+
+    internal static ApplyResult Resolve(RulesState state, UnitId shooter, AbilityId ability, UnitId target, AttackPreview attackPreview)
+    {
+        var entry = attackPreview.Targets.Single();
         var preview = (PreviewEvaluation.CrtCase)((Fact<PreviewEvaluation>.KnownCase)entry.Evaluation).Value;
         var recipient = new TargetRef.UnitCase(target);
         var data = state.Data;
@@ -102,7 +104,7 @@ internal static class DirectFire
 
         var actor = data.Units.Single(u => u.Id == shooter);
         var victim = data.Units.Single(u => u.Id == target);
-        var use = actor.WeaponUse.Single();
+        var use = actor.WeaponUse.Single(w => w.AbilityId == ability);
         actor = actor with { WeaponUse = new([use with { UsesConsumed = checked(use.UsesConsumed + 1),
             LastTarget = Option<TargetRef>.Some(recipient) }]) };
         var effects = new List<EffectId>();
