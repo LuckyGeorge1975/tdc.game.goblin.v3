@@ -222,10 +222,18 @@ public sealed class MatchController : IDisposable
             return null;
         return running.Stamp.Phase switch
         {
-            Phase.Movement => new AreaRequest.MovementCase(unit, MovementStage.Movement),
-            Phase.Gev => new AreaRequest.MovementCase(unit, MovementStage.Gev),
+            Phase.Movement => MovementSpent(view, unit, running.Stamp) ? null : new AreaRequest.MovementCase(unit, MovementStage.Movement),
+            Phase.Gev => MovementSpent(view, unit, running.Stamp) ? null : new AreaRequest.MovementCase(unit, MovementStage.Gev),
             _ => Units.AbilityOf(view, unit) is { } ability ? new AreaRequest.WeaponRangeCase(unit, ability.Id) : null,
         };
+    }
+
+    internal static bool MovementSpent(PlayerView view, UnitId unit, TurnStamp stamp)
+    {
+        var stage = stamp.Phase == Phase.Gev ? MovementStage.Gev : MovementStage.Movement;
+        var activation = new ActivationRef(stamp.ActiveSeat, stamp.Activation);
+        return view.Units.FirstOrDefault(u => u.Id == unit)?.MovementUse is Fact<Seq<MovementUse>>.KnownCase(var uses)
+            && uses.Any(use => use.Stage == stage && use.Activation == activation && use.ActionsConsumed > 0);
     }
 
     private sealed class Player

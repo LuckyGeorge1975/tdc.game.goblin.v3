@@ -23,6 +23,7 @@ public sealed class HexMap : Panel
     private Seq<TerrainCell>? _shownCells;
     private double _zoom = 1;
     private Vector _offset;
+    private SeatId? _focusSeat;
     private bool _fitted;
     private bool _dragged;
     private Point _pressed;
@@ -48,6 +49,7 @@ public sealed class HexMap : Panel
 
     public Hex? HexAt(Point screen)
     {
+        if (!new Rect(Bounds.Size).Contains(screen)) return null;
         var world = (screen - _offset) / _zoom;
         var r = world.Y / (1.5 * Size);
         var q = world.X / Width3 - r / 2;
@@ -68,6 +70,15 @@ public sealed class HexMap : Panel
             _shownCells = view.Cells;
             _cells = view.Cells.ToDictionary(c => c.Hex);
             Invalidate();
+        }
+        if (controller.Flow.View is { } current && (_focusSeat != current.SeatId || FocusedHex is null))
+        {
+            _focusSeat = current.SeatId;
+            FocusedHex = current.Units
+                .Where(unit => unit.Owner is Fact<SeatId>.KnownCase(var owner) && owner == current.SeatId)
+                .OrderBy(unit => unit.Id.Value, StringComparer.Ordinal)
+                .Select(unit => unit.Location is Fact<UnitLocation>.KnownCase(UnitLocation.MapCellCase(var hex)) ? (Hex?)hex : null)
+                .FirstOrDefault(hex => hex is not null);
         }
         _overlay.InvalidateVisual();
     }

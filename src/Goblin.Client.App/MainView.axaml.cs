@@ -122,6 +122,7 @@ public sealed partial class MainView : UserControl
     private static string Hint(PlayerView? view, UnitView? selected) =>
         selected is null || view?.Turn is not TurnState.RunningCase running ? ""
         : running.Stamp.Phase == Phase.Fire ? "Gegnerisches Fahrzeug als Ziel wählen."
+        : MatchController.MovementSpent(view, selected.Id, running.Stamp) ? "Bewegung für diese Phase bereits verbraucht."
         : "Markiertes Feld als Ziel wählen.";
 
     private static string Describe(UnitView unit)
