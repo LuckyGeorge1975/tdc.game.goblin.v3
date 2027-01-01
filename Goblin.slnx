@@ -3,6 +3,8 @@
     <Project Path="src/Goblin.Client/Goblin.Client.Core.csproj" />
     <Project Path="src/Goblin.Content/Goblin.Content.csproj" />
     <Project Path="src/Goblin.Contracts/Goblin.Contracts.csproj" />
+    <Project Path="src/Goblin.Host.Standalone/Goblin.Host.Standalone.csproj" />
+    <Project Path="src/Goblin.Runtime/Goblin.Runtime.csproj" />
     <Project Path="src/Goblin.Rules/Goblin.Rules.csproj" />
     <Project Path="src/Goblin.Testing/Goblin.Testing.csproj" />
   </Folder>
@@ -11,6 +13,7 @@
     <Project Path="tests/Goblin.Client.Tests/Goblin.Client.Tests.csproj" />
     <Project Path="tests/Goblin.Content.Tests/Goblin.Content.Tests.csproj" />
     <Project Path="tests/Goblin.Contracts.Tests/Goblin.Contracts.Tests.csproj" />
+    <Project Path="tests/Goblin.Host.Standalone.Tests/Goblin.Host.Standalone.Tests.csproj" />
     <Project Path="tests/Goblin.Rules.Tests/Goblin.Rules.Tests.csproj" />
     <Project Path="tests/Goblin.Testing.Tests/Goblin.Testing.Tests.csproj" />
   </Folder>
