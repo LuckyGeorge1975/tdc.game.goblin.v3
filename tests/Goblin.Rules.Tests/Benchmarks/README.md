@@ -8,7 +8,9 @@ zusammen mit der Ausgabe aller drei Prozesse im Issue festhalten.
 git rev-parse HEAD
 dotnet --version
 dotnet restore Goblin.slnx --locked-mode
+if ($LASTEXITCODE) { throw "Restore fehlgeschlagen" }
 dotnet build Goblin.slnx -c Release --no-restore
+if ($LASTEXITCODE) { throw "Build fehlgeschlagen" }
 $env:GOBLIN_BENCH = "1"
 try {
     foreach ($run in 1..3) {

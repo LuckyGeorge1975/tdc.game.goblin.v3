@@ -56,14 +56,16 @@ public sealed class RulesBenchmarks(ITestOutputHelper output)
         Measure($"IsClear {label}", () => SightRules.IsClear(state, Origin, beyond), value => Assert.Equal(clear, value));
         if (!clear)
             Measure($"IsClear target {label}", () => SightRules.IsClear(state, Origin, Target), value => Assert.True(value));
-        Measure($"Areas {label}", () => SightRules.Areas(state, StartFixture.A, Mover), value =>
-        {
-            var cells = Assert.IsType<AreaResult.LineOfSightCase>(Assert.IsType<AreaQueryResult.Success>(value).Result).Cells;
-            Assert.Contains(Origin, cells);
-            Assert.Contains(Target, cells);
-            Assert.Equal(clear, cells.Contains(beyond));
-            Assert.Equal(cells.OrderBy(h => h.R).ThenBy(h => h.Q), cells);
-        });
+        // R-LOS-001: the core at (6,5) hides (7,5). A forest at (1,0) covers
+        // the q >= r sector including the shared edge, except for the endpoints.
+        var visible = from r in Enumerable.Range(0, 6)
+                      from q in Enumerable.Range(0, 8)
+                      let hex = new Hex(q, r)
+                      where hex != new Hex(7, 5) && (clear || q < r || hex == Origin || hex == Target)
+                      select hex;
+        var expected = new AreaResult.LineOfSightCase(Mover, Origin, new(visible));
+        Measure($"Areas {label}", () => SightRules.Areas(state, StartFixture.A, Mover),
+            value => Assert.Equal(expected, Assert.IsType<AreaQueryResult.Success>(value).Result));
         Assert.Equal(before, Image(state));
     }
 
