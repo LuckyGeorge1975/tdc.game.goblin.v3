@@ -1,4 +1,10 @@
-# Vertragsbaseline – Konsolidierter Kandidat C1-DRAFT-11
+# Vertragsbaseline – goblin.contracts.v1
+
+Die freigegebene Baseline `goblin.contracts.v1` ist in [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am Stand `8ac297cb` belegt. [#62](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/62) liefert die C#-Verträge.
+
+Die folgenden Entwurfs- und Prüfvermerke dokumentieren den damaligen Stand. Für die spätere Freigabe gelten ausschließlich der ausgewählte Umfang und die Vorbehalte aus [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56).
+
+### Historischer Prüfstand
 
 Stand: 2026-12-11. **Fachliche Beschlüsse konsolidiert, technische Formen zur unabhängigen Prüfung.**
 Kein produktiver Freeze, keine ContractVersion, keine Code-/Mergefreigabe.

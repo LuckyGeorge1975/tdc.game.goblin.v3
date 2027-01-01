@@ -1,5 +1,11 @@
 # Regelspezifikation: Aufbau und Prüfablauf
 
+Die freigegebene Baseline `goblin.contracts.v1` ist in [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am Stand `8ac297cb` belegt. [#62](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/62) liefert die C#-Verträge.
+
+Die folgenden Entwurfs- und Prüfvermerke dokumentieren den damaligen Stand. Für die spätere Freigabe gelten ausschließlich der ausgewählte Umfang und die Vorbehalte aus [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56).
+
+### Historischer Prüfstand
+
 Stand: 2026-12-10. Status: **Verfahren zur Freigabe**. Die Bereichsdateien in diesem Ordner
 ([TRN](trn.md), [OBJ](obj.md), [MOV](mov.md), [TER](ter.md), [LOS](los.md), [FIR](fir.md), [DMG](dmg.md),
 [UNT](unt.md), [WPN](wpn.md), [TRP](trp.md), [ENG](eng.md)) enthalten belegte **Ist-Kandidaten** (SPEC-A…G) und,

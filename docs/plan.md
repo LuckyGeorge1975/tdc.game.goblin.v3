@@ -1,75 +1,45 @@
-# Reihenfolge bis zum ersten spielbaren Kern
+# Roadmap bis zur Veröffentlichung
 
-Stand: 2026-12-08. **Konsolidierter Plan zur Prüfung, keine pauschale Implementierungsfreigabe.**
-Koordination und laufender Status: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
-[work-packages.md](work-packages.md) definiert Abhängigkeiten/Schreibbereiche, nicht einen zweiten Aufgabentracker.
+Planungsauftrag [#116](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/116) vom 01.01.2027. [#4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4) und das [Projekt](https://github.com/users/LuckyGeorge1975/projects/4)
+führen Status, Reviews und Freigaben. Die Nummern beschreiben Abnahmeziele. Unabhängige Vorarbeiten können
+nach Freigabe früher beginnen. Eine neue Reihenfolge ändert weder das offene Regelprofil noch die 26 Typen.
 
-## Reihenfolge und Ausstiegskriterien
+| Ziel | Abnahme |
+|---|---|
+| M0 · [#78](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/78) | Reproduzierbarer Build, Vertragsbaseline und C#-Typen. |
+| M1 · [#79](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/79) | Echter Partiestart, Beginnkette, Aktivierungen und Phasen. |
+| M2 · [#113](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/113) | Bewegung, Content und Grundkampf geprüft. Browserentscheidung, Messbasis, V2-Abgleich und Bedienkonzept liegen vor. |
+| M3 · [#114](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/114) | First Contact auf Windows und im statisch ausgelieferten Browser vom Start bis zum Ergebnis und Neustart. |
+| M4 · [#80](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/80) | Alle 26 Typen im gewählten Profil mit Spezialfällen, Vorschauen, Simulator und bedienbaren Szenarien. |
+| M5 · [#81](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/81) und [#82](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/82) | Einzelspieler mit Save/Replay, KI und vollständiger Bedienung. Mensch–KI und KI–KI laufen ohne Server. |
+| M6 · [#83](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/83) | Editor mit gemeinsamer Validierung, Teststart und verlustfreiem Austausch. Entscheidung zu V2-Importen liegt vor. |
+| M7 · [#115](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/115) | Tutorial, Kampagnen, Balance, Sprachen, Herkunft und Plattformtests gemäß freigegebenem Umfang. Releasekandidat geprüft. |
+| M8 · [#84](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/84) | Separat beauftragter Onlinebetrieb mit autoritativem Server, Sitzrechten, Uhr und Wiederverbindung. |
 
-| Abschnitt | Inhalt | Ausstieg / Voraussetzung |
-|---|---|---|
-| PLAN-C2 | Architektur, Verträge und Arbeitsmodell konsolidieren | Dokumentations-PR; offene Nutzerentscheidungen und Entwurfsstatus sichtbar; keine SPEC-A-Dateien verändert |
-| SPEC-A/B | Ist-Kandidaten für Kernregeln extrahieren, Profile unterscheiden, fachlich prüfen | Auftraggeber gibt den konkret gewählten Soll-Kern frei; TRN/OBJ zuerst, weitere Bereiche in kleinen Paketen |
-| BOOT-0 | minimales Projekt-/Build-/CI-Gerüst, unabhängig vom UI-Toolkit | gesonderter Auftrag; versioniertes SDK/Pakete, Build und Tests auf Windows/Linux; wirksame Architektur-Negativprüfung |
-| CONTRACT-1 | konkreter Baseline-Kandidat und Prüffälle jetzt; fachliche Codebaseline nach Ableitung des Soll-Kerns | [Issue #17](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/17); unabhängiges Review, fehlende SPEC-/Profilgrundlage und Auswahl aus contract-baseline.md klären; benannten Umfang/Commit freigeben |
-| TEST-1 + RULES-1 | Fakes/Vertragstests und minimaler echter Regelkern | Konformität gegen dieselbe Baseline; Rules-Tests aus freigegebenem Soll, kein selbstbestätigender Fake |
-| CONTENT-1 + RUNTIME-1 | Contentvalidierung und Session/Replay/lokaler Host | jeweilige Vertragstests; gefilterte Sicht und reproduzierbarer Start/Replay |
-| STACK-1 + AI-1 | begrenzter Browsernachweis und kooperative regelbasierte KI | Technologieentscheidung vor produktiver Clientarbeit; UI bleibt bedienbar; Budgets/Abbruch/Informationsgrenze geprüft |
-| CLIENT-1 / WALK-1 | minimaler Client und Integration | Mensch–KI und KI–KI, Replay, lokaler Standalonepfad und dokumentierter Wechseltest |
-| Weitere Wellen | vereinbarter Browser-Editor, Katalog/Erweiterungen, Lokalisierung, ggf. trainierte KI | konkrete Featurefreigaben; Browser ohne Training und ohne Serverzwang |
-| Server / allgemeine KI-Plattform | getrennte spätere Vorhaben | eigene Folgenabschätzung/Freigabe; keine Voraussetzung des ersten Kerns |
+## Früh messen
 
-BOOT-0 kann nach eigener Freigabe parallel zur weiteren Spezifikation laufen. Es finalisiert keine fachlichen Typen.
-CONTRACT-1 folgt fachlicher Prüfung; STACK-1 folgt der Vertragsbaseline und geht produktiver Clientarbeit voraus.
-B-5 (Spec zuerst) ist bislang nur überliefert; B-11 (Verträge vor Technologie-PoC) ist belegt. Die kombinierte Reihenfolge
-ist eine begründete Empfehlung, nicht durch Dokumentenkonsolidierung neu als Nutzerbeschluss bestätigt.
+[#99](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/99) kann nach M0 unabhängig vom vollständigen Regelkern starten. Auf derselben Hardware und Verbindung
+Avalonia mit eigener Kartenzeichnung und mit separatem Renderer vergleichen. Karte, Zoom, Touch, Vorschauen
+und KI-Last gemeinsam prüfen. Kleine, mittlere und große Testlast sowie vorläufige Zielwerte stehen in [#99](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/99).
+Geräte und Grenzwerte vor dem Versuch festhalten. Bei unzureichendem Ergebnis die Alternative vor Clientfreigabe prüfen.
+[#118](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/118) ergänzt reproduzierbare Messungen von Laufzeit und Speicher. Mit echter KI erneut messen.
 
-## Minimaler Soll-Kern vor CONTRACT-1
+## Erste Partie
 
-TRN, OBJ, MOV, grundlegendes TER/LOS, FIR/DMG, minimale UNT/WPN und expliziter Profilumfang.
-VIS/Erinnerung und Simulationsannahmen müssen soweit geklärt sein, wie sie Command/Event/PlayerView betreffen.
-Erweiterte Sichtregeln dürfen später folgen, aber eine versteckte Informationsannahme darf keine Vertragsbaseline tragen.
-Ein für den ersten Kern vereinfachtes Profil braucht fachliche Freigabe; keine stillschweigende Kürzung des Altregelwerks.
+[#121](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/121) schlägt 20 × 16 Felder, 12–16 Einheiten, fünf Geländearten und ein Ziel für 10–15 Minuten vor.
+Auswahl und Werte vor Umsetzung aus dem freigegebenen Profil ableiten. Die Mission bleibt als Testfall erhalten.
+Keine zweite Engine, keine vereinfachten Schadensregeln. Hotseat dient zunächst der lokalen Abnahme.
+Die KI darf unabhängig davon entstehen.
 
-Der [CONTRACT-1-Kandidat](contract-baseline.md) macht die Auswahl konkret: Empfehlungen zum ersten Kern, getrennte
-technische Festlegungen und CT-/FT-Prüffälle. Die Ausarbeitung ist durch B-16 beauftragt. Der aktuelle Stand enthält noch
-keine freigegebenen FIR/DMG-/UNT-/WPN-/Profilmodelle; produktive C#-Verträge oder Fake-Konsumenten dürfen diese Lücken
-nicht durch spekulative Typen/JSON-Payloads verdecken. Source-/Baselinestatus im zugehörigen Issue festhalten.
+[#126](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/126) prüft pro Plattform Hotseat und Mensch–KI. In jeder Kombination Einheit auswählen, Reichweite prüfen,
+bewegen, feuern, Schaden erklären, Phase wechseln, Ziel erreichen und neu starten. Sieg und Niederlage über
+die Fälle abdecken. Seed, Befehle, Laufzeit und Bedienprobleme im Issue festhalten. Ein Mensch soll eine Partie
+ohne Entwicklerhilfe abschließen können.
 
-## BOOT-0: begrenztes Build-/Testgerüst
+## Ausbau und Freigabe
 
-Konkreter Umfang, Toolchain-Vorschlag, Prüfungen und Freigabe:
-[Issue #10](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/10).
-Claude bearbeitet parallel [SPEC-B / Issue #9](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/9).
-Die konkrete BOOT-0-Freigabe vom 08.12.2026 ist dort protokolliert. Standardbefehle und Voraussetzungen stehen
-in der [README](../README.md#build-und-tests); Prüfresultate und Review bleiben im Issue/PR.
-
-Ziel: kleines baubares Gerüst, kein Produktspiel. Wurzelkonfiguration (Solution, SDK-Pin/Roll-forward, Build-/Paketdateien,
-Editor-/Zeilenenden-/Ignore-Regeln), minimale Contracts-Projektdatei, Architekturprüfungen und CI. Keine vorgezogenen
-Command/Event-/Definitionsmodelle, kein Avalonia-Projekt, kein Tdc.Ai.*, kein Server und kein eigenes Build-Framework.
-
-Abnahmekriterien (Details im Issue):
-
-- Nutzerfreigabe von Umfang/Schreibpfaden, unabhängiger Reviewer und vertrauenswürdige Quelle der CI-Umfangsprüfung.
-- Reproduzierbares SDK-/Paketsetup; Lockdateien erzeugen und versionieren, anschließend Locked Mode prüfen.
-- Ausführbare Standardbefehle für Restore, Build und Tests; keine fiktiven Hilfswerkzeuge.
-- Windows- und Linux-Prüfungen; Browser-/WASM-Workloads erst im passenden Stackauftrag.
-- Genaues Verfahren für noch nicht vorhandene Module: Regeln als Tabelle erfassen, vorhandene Projekte prüfen;
-  fehlende Produktprojekte nicht bloß zum Testen als Leerprojekte erzeugen.
-- Aussagekräftiger Negativnachweis: absichtlich verbotene Abhängigkeit löst den Check aus; absichtliche Verletzung
-  nicht in den Zielbranch übernehmen.
-- GitHub-Vorlagen/Workflow/CODEOWNERS sind Dateien; Branchschutz und Repository-Einstellungen bleiben eigener Auftrag.
-
-Eine globale Freigabe der bisherigen Planung oder sofortiger Merge nach main ist keine künstliche Voraussetzung für
-Dokumentationsarbeit. Vor Produktimplementierung müssen die tatsächlich benötigten fachlichen/architektonischen
-Entscheidungen und der konkrete Auftrag freigegeben sein.
-
-## Wirkung und Alternativen
-
-Dieser Ablauf reduziert gleichzeitig offene Schnittstellen und gemeinsame Schreibdateien. Er nimmt gegenüber Claudes
-Welle 0 die frühe allgemeine KI-/Trainingsplattform aus dem kritischen Pfad. Das ist eine Empfehlung zur Priorisierung,
-keine Verwerfung späterer Wiederverwendbarkeit. Alternative: viele Module/Frameworkteile sofort entwickeln; höheres
-Migrations-/Integrationsrisiko vor dem ersten Spiel. Klein anfangen bedeutet zunächst weniger gleichzeitige Arbeit.
-
-Prüfnachweise liegen im jeweiligen Issue/PR. PLAN-C2 liefert Dokumentationsprüfung, keine vorweggenommenen Build-,
-Browser-, KI- oder Spieltests.
+Pro Regelwelle Daten, echte Tests, Bedienung und sichtbare Folgen gemeinsam prüfen. Client und Katalog dürfen
+dafür schrittweise wachsen. In M5 ergänzen taktische Vergleiche mit vertauschten Seiten und festen Seeds die
+Vertragstests. Browserziel bleibt Gering/Mittel ohne Training. Stärkere oder trainierte Profile separat bewerten.
+Vor Veröffentlichung jede V2-Funktion ausdrücklich einordnen und offene Abweichungen dokumentieren.
+Veröffentlichung und Serverbetrieb benötigen eigene Entscheidungen.

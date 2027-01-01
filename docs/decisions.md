@@ -1,9 +1,8 @@
 # Entscheidungsregister
 
-Stand: 2026-12-10. Pfleger für die aktuelle Konsolidierung: Codex.
-**CONTRACT-1 konkretisiert den Entwurf; offene Spiel-/Architekturentscheidungen werden nicht eigenmächtig bestätigt.**
-Koordination: [Issue #4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4).
-Freigabe einer Architektur-/Vertragsbaseline erfolgt später mit konkret benanntem Umfang/Commit.
+Die freigegebene Baseline `goblin.contracts.v1` ist in [#56](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/56) am Stand `8ac297cb` belegt. [#62](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/62) liefert die C#-Verträge.
+
+Am 01.01.2027 hat der Auftraggeber die Umplanung mit früher spielbarer Mission, Aktualisierung der Dokumentation und GitHub-Issues sowie Bereinigung überholter Artefakte beauftragt ([#116](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/116)). Die [Roadmap](plan.md) hält die Reihenfolge fest. Produktänderungen bleiben gesondert freizugeben.
 
 ## Quellen und Status
 
