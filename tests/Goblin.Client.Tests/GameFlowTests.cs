@@ -14,6 +14,7 @@ public sealed class GameFlowTests
         var session = new FakeSession();
         var flow = new GameFlow(session, Match, Seat);
         await flow.JoinAsync();
+        flow.Apply(Synchronized(7));
         flow.Select(Tank);
         return (flow, session);
     }
@@ -89,7 +90,7 @@ public sealed class GameFlowTests
     public async Task PhaseChangeDiscardsThePreviewAndIgnoresOldButtons()
     {
         var (flow, session) = await Joined();
-        var movement = ((TurnState.RunningCase)flow.View!.Turn).Stamp;
+        var movement = flow.PhaseEnd!;
         await flow.PreviewMoveAsync(Path);
         var shown = flow.Preview!;
 
@@ -99,7 +100,7 @@ public sealed class GameFlowTests
         await flow.EndPhaseAsync(movement);
         Assert.Empty(session.Submitted);
 
-        await flow.EndPhaseAsync(((TurnState.RunningCase)flow.View!.Turn).Stamp);
+        await flow.EndPhaseAsync(flow.PhaseEnd!);
         Assert.IsType<Command.EndPhaseCase>(Assert.Single(session.Submitted).Command);
     }
 
@@ -212,6 +213,7 @@ public sealed class GameFlowTests
         Assert.IsType<Notice.IntentLost>(flow.Notice);
         Assert.False(flow.CanRetry);
         Assert.Equal(5UL, flow.View!.StateVersion);
+        flow.Apply(Synchronized(5, epoch: Runtime2));
         Assert.True(flow.CanAct);
     }
 
@@ -228,9 +230,133 @@ public sealed class GameFlowTests
         session.Joined = Snapshot(7, nextSeq: 9);
         session.OnSubmit = envelope => Task.FromResult(Accepted(envelope));
         await flow.JoinAsync();
+        flow.Apply(Synchronized(7));
         await flow.PreviewMoveAsync(Path);
         await flow.ConfirmAsync(flow.Preview!);
 
         Assert.Equal(9UL, session.Submitted[^1].ClientSeq);
+    }
+
+    [Fact]
+    public async Task PhaseEndShownBeforeARestoreDoesNothing()
+    {
+        var (flow, session) = await Joined();
+        var shown = flow.PhaseEnd!;
+
+        flow.Apply(new StreamItem.SnapshotCase(Snapshot(7, epoch: Runtime2)));
+        flow.Apply(Synchronized(7, epoch: Runtime2));
+        await flow.EndPhaseAsync(shown);
+
+        Assert.True(flow.CanAct);
+        Assert.Empty(session.Submitted);
+    }
+
+    [Fact]
+    public async Task JoinAndSnapshotStayLockedUntilSynchronized()
+    {
+        var flow = new GameFlow(new FakeSession(), Match, Seat);
+        await flow.JoinAsync();
+        Assert.False(flow.CanAct);
+        flow.Apply(Synchronized(7));
+        Assert.True(flow.CanAct);
+
+        flow.Apply(new StreamItem.SnapshotCase(Snapshot(7)));
+        Assert.False(flow.CanAct);
+        Assert.Null(flow.PhaseEnd);
+    }
+
+    [Fact]
+    public async Task RuntimeAheadOfTheViewLocksUntilItsUpdateArrives()
+    {
+        var (flow, _) = await Joined();
+        flow.Apply(new StreamItem.RuntimeCase(Status(8, revision: 1, paused: true)));
+        Assert.False(flow.CanAct);
+        Assert.False(flow.IsPaused);
+
+        flow.Apply(Update(7));
+
+        Assert.True(flow.IsPaused);
+        Assert.False(flow.CanAct);
+    }
+
+    [Theory]
+    [InlineData(RequestRefusalCode.RequestLimitExceeded)]
+    [InlineData(RequestRefusalCode.WriterReplaced)]
+    public async Task RetryRefusedBeforeTheReceiptSearchKeepsTheOriginalRequest(RequestRefusalCode code)
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = _ => Task.FromException<SubmitResult>(new IOException());
+        await flow.PreviewMoveAsync(Path);
+        await flow.ConfirmAsync(flow.Preview!);
+
+        session.OnSubmit = _ => Task.FromResult<SubmitResult>(new SubmitResult.RequestRefusedCase(code));
+        await flow.RetryAsync();
+
+        Assert.True(flow.CanRetry);
+        Assert.False(flow.CanAct);
+        session.OnSubmit = envelope => Task.FromResult(Accepted(envelope));
+        await flow.JoinAsync();
+        flow.Apply(Synchronized(7));
+        Assert.False(flow.CanAct);
+        await flow.RetryAsync();
+        Assert.All(session.Submitted, sent => Assert.Same(session.Submitted[0], sent));
+        Assert.False(flow.CanRetry);
+    }
+
+    [Fact]
+    public async Task PendingQueryBlocksThePhaseEnd()
+    {
+        var (flow, session) = await Joined();
+        var shown = flow.PhaseEnd!;
+        var answer = new TaskCompletionSource<QueryResult>();
+        session.OnQuery = _ => answer.Task;
+
+        var pending = flow.PreviewMoveAsync(Path);
+        Assert.False(flow.CanAct);
+        await flow.EndPhaseAsync(shown);
+        answer.SetResult(Legal(session.Queried[0]));
+        await pending;
+
+        Assert.Empty(session.Submitted);
+        Assert.True(flow.CanAct);
+    }
+
+    [Fact]
+    public async Task StaleRuntimeLocksUntilThatRuntimeArrives()
+    {
+        var (flow, session) = await Joined();
+        session.OnQuery = query => Task.FromResult<QueryResult>(
+            new QueryResult.StaleRuntimeCase(query.Runtime, new RuntimeStamp(Runtime, 2)));
+        await flow.PreviewMoveAsync(Path);
+
+        Assert.False(flow.CanAct);
+        flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 1)));
+        Assert.False(flow.CanAct);
+        flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 2)));
+        Assert.True(flow.CanAct);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PausedRefusalLocksUntilALaterRuntime(bool onSubmit)
+    {
+        var (flow, session) = await Joined();
+        if (onSubmit)
+        {
+            session.OnSubmit = _ => Task.FromResult<SubmitResult>(
+                new SubmitResult.RequestRefusedCase(RequestRefusalCode.MatchPaused));
+            await flow.EndPhaseAsync(flow.PhaseEnd!);
+        }
+        else
+        {
+            session.OnQuery = _ => Task.FromResult<QueryResult>(
+                new QueryResult.RequestRefusedCase(RequestRefusalCode.MatchPaused));
+            await flow.PreviewMoveAsync(Path);
+        }
+
+        Assert.False(flow.CanAct);
+        flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 2)));
+        Assert.True(flow.CanAct);
     }
 }

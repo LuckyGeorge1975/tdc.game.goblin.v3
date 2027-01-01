@@ -73,6 +73,9 @@ internal sealed class FakeSession : IGameSession
             nextSeq, Option<SubmitReceipt>.None, epoch ?? Runtime)),
         Seq<SessionStatus>.Empty, Status(version, epoch: epoch));
 
+    public static StreamItem Synchronized(ulong version, ulong revision = 0, RuntimeEpochId? epoch = null) =>
+        new StreamItem.SynchronizedCase(new Cursor(Stream, 0), Status(version, revision, epoch: epoch), Option<ClockSample>.None);
+
     public static StreamItem Update(ulong from, Phase phase = Phase.Movement) => new StreamItem.UpdateCase(new ViewUpdate(
         new Cursor(Stream, from), from, from + 1, View(from + 1, phase), Hash(from + 1), Seq<PlayerEvent>.Empty));
 

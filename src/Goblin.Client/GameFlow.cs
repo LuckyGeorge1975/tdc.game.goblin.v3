@@ -16,6 +16,10 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
     private int _generation; // invalidates query answers that belong to an earlier selection or view
     private bool _writer;
     private bool _rejoinRequired;
+    private bool _synchronized; // the subscribe barrier has been seen for the current snapshot
+    private RuntimeStatus? _aheadRuntime; // waits for the view update of its state version
+    private RuntimeStamp? _awaitedRuntime;
+    private int? _queryGeneration;
     private CommandEnvelope? _unresolved;
 
     public PlayerView? View { get; private set; }
@@ -27,9 +31,20 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
     public bool IsPaused => _runtime?.Paused ?? false;
     public bool CanRetry => _unresolved is not null && !IsSubmitting && !IsJoining;
 
-    public bool CanAct => _writer && !_rejoinRequired && !IsSubmitting && !IsJoining && !IsPaused
+    public bool CanAct => CanQuery && _queryGeneration != _generation;
+
+    // A newer preview may supersede a pending one, so a pending query only blocks execution.
+    private bool CanQuery => _writer && !_rejoinRequired && !IsSubmitting && !IsJoining && !IsPaused
+        && _synchronized && _aheadRuntime is null && !AwaitsRuntime
         && _unresolved is null && View is { } view && view.StateVersion >= _awaitedVersion
         && view.Turn is TurnState.RunningCase running && running.Stamp.ActiveSeat == seat;
+
+    private bool AwaitsRuntime => _awaitedRuntime is { } awaited
+        && (awaited.Epoch != _runtime!.Stamp.Epoch || awaited.Revision > _runtime.Stamp.Revision);
+
+    /// <summary>What an end-phase button has to be labelled with; null while the phase cannot be ended.</summary>
+    public PhaseEndOffer? PhaseEnd => CanAct && View!.Turn is TurnState.RunningCase running
+        ? new PhaseEndOffer(running.Stamp, _runtime!.Stamp, View.StateVersion, _viewHash) : null;
 
     public bool CanConfirm => CanAct && Preview is { IsLegal: true };
 
@@ -46,6 +61,7 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
                 case JoinResult.JoinedCase joined:
                     _rejoinRequired = false;
                     Notice = null;
+                    _synchronized = false;
                     _writer = joined.Snapshot.WriterResume is Option<WriterResumeInfo>.SomeCase;
                     ApplySnapshot(joined.Snapshot);
                     break;
@@ -75,8 +91,10 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
             case StreamItem.RuntimeCase runtime:
                 ApplyRuntime(runtime.Status);
                 break;
-            case StreamItem.SynchronizedCase synchronized:
-                ApplyRuntime(synchronized.Runtime);
+            case StreamItem.SynchronizedCase barrier when View is not null && barrier.Cursor.Epoch == _streamEpoch
+                && barrier.Runtime.Stamp.Epoch == _runtime!.Stamp.Epoch:
+                _synchronized = true;
+                ApplyRuntime(barrier.Runtime);
                 break;
             case StreamItem.StatusCase { Update.Status: var status } when status.SeatId == seat && status.Writer == WriterStatus.Replaced:
                 _writer = false;
@@ -129,23 +147,35 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
     public Task ConfirmAsync(ActionPreview shown, CancellationToken cancellationToken = default) =>
         CanConfirm && ReferenceEquals(shown, Preview) ? SubmitNewAsync(shown.Command, cancellationToken) : Task.CompletedTask;
 
-    /// <summary><paramref name="shown"/> is the turn the button was labelled for, so a late click cannot end a later phase.</summary>
-    public Task EndPhaseAsync(TurnStamp shown, CancellationToken cancellationToken = default) =>
-        CanAct && View!.Turn is TurnState.RunningCase running && running.Stamp == shown
+    /// <summary><paramref name="shown"/> is the offer the button was labelled with, so a late click cannot end a later phase.</summary>
+    public Task EndPhaseAsync(PhaseEndOffer shown, CancellationToken cancellationToken = default) =>
+        PhaseEnd == shown
             ? SubmitNewAsync(new Command.EndPhaseCase(), cancellationToken) : Task.CompletedTask;
 
     /// <summary>Repeats an unanswered request unchanged, so the host applies it at most once.</summary>
     public Task RetryAsync(CancellationToken cancellationToken = default) =>
-        CanRetry ? SendAsync(_unresolved!, cancellationToken) : Task.CompletedTask;
+        CanRetry ? SendAsync(_unresolved!, isRetry: true, cancellationToken) : Task.CompletedTask;
 
     private async Task PreviewAsync(Query query, Func<QueryPayload, ActionPreview?> read, CancellationToken cancellationToken)
     {
         DropPreview();
-        if (!CanAct) return;
+        if (!CanQuery) return;
         Notice = null;
         var generation = _generation;
         var envelope = new QueryEnvelope(match, seat, View!.StateVersion, _runtime!.Stamp, query);
-        var result = await session.QueryAsync(envelope, cancellationToken);
+        QueryResult result;
+        _queryGeneration = generation;
+        try { result = await session.QueryAsync(envelope, cancellationToken); }
+        finally
+        {
+            if (_queryGeneration == generation) _queryGeneration = null;
+        }
+        // Runtime locks hold even if the selection moved on while the query was pending.
+        if (envelope.Runtime.Epoch == _runtime!.Stamp.Epoch)
+        {
+            if (result is QueryResult.StaleRuntimeCase outrun) _awaitedRuntime = outrun.Actual;
+            if (result is QueryResult.RequestRefusedCase { Code: RequestRefusalCode.MatchPaused }) AwaitRelease(envelope.Runtime);
+        }
         if (generation != _generation) return;
         switch (result)
         {
@@ -173,11 +203,16 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         }
     }
 
-    private Task SubmitNewAsync(Command command, CancellationToken cancellationToken) => SendAsync(
-        new CommandEnvelope(match, _runtime!.Stamp.Epoch, seat, _nextClientSeq, View!.StateVersion, command), cancellationToken);
+    // Releasing a pause raises the revision, so the refused request's stamp is no longer enough.
+    private void AwaitRelease(RuntimeStamp refused) => _awaitedRuntime = new RuntimeStamp(refused.Epoch, refused.Revision + 1);
 
-    private async Task SendAsync(CommandEnvelope envelope, CancellationToken cancellationToken)
+    private Task SubmitNewAsync(Command command, CancellationToken cancellationToken) => SendAsync(
+        new CommandEnvelope(match, _runtime!.Stamp.Epoch, seat, _nextClientSeq, View!.StateVersion, command),
+        isRetry: false, cancellationToken);
+
+    private async Task SendAsync(CommandEnvelope envelope, bool isRetry, CancellationToken cancellationToken)
     {
+        var sentAt = _runtime!.Stamp;
         IsSubmitting = true;
         _unresolved = envelope;
         Notice = null;
@@ -186,7 +221,9 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         {
             var result = await session.SubmitAsync(envelope, cancellationToken);
             // A snapshot of a new host history may have discarded the request while it was in flight.
-            if (ReferenceEquals(_unresolved, envelope)) Complete(envelope, result);
+            if (!ReferenceEquals(_unresolved, envelope)) return;
+            if (result is SubmitResult.RequestRefusedCase { Code: RequestRefusalCode.MatchPaused }) AwaitRelease(sentAt);
+            Complete(envelope, result, isRetry);
         }
         catch (Exception) // transport abort or cancellation: the host may or may not have applied the command
         {
@@ -195,9 +232,12 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         finally { IsSubmitting = false; }
     }
 
-    private void Complete(CommandEnvelope envelope, SubmitResult result)
+    private void Complete(CommandEnvelope envelope, SubmitResult result, bool isRetry)
     {
-        _unresolved = null;
+        // A retry refused before the host searched its receipts says nothing about the first attempt.
+        var stillUnclear = isRetry && result is SubmitResult.MatchUnavailableCase
+            or SubmitResult.RequestRefusedCase { Code: not (RequestRefusalCode.HistoryChanged or RequestRefusalCode.MatchPaused) };
+        if (!stillUnclear) _unresolved = null;
         switch (result)
         {
             case SubmitResult.ReceiptCase { Receipt: var receipt }:
@@ -254,22 +294,33 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
             if (_unresolved is not null) Notice = new Notice.IntentLost();
             _unresolved = null;
             _awaitedVersion = 0;
+            _awaitedRuntime = null;
             _nextClientSeq = 0;
         }
         if (snapshot.WriterResume is Option<WriterResumeInfo>.SomeCase resume)
             _nextClientSeq = Math.Max(_nextClientSeq, resume.Value.NextClientSeq);
 
         _streamEpoch = snapshot.Cursor.Epoch;
-        ApplyRuntime(snapshot.Runtime, replaceHistory: true);
+        _synchronized = false;
+        _aheadRuntime = null;
+        _runtime = snapshot.Runtime;
+        DropPreview();
         ReplaceView(snapshot.View, snapshot.ViewHash);
     }
 
-    private void ApplyRuntime(RuntimeStatus status, bool replaceHistory = false)
+    private void ApplyRuntime(RuntimeStatus status)
     {
         var current = _runtime?.Stamp;
         // A foreign epoch is only accepted from a snapshot, never from a late live item.
-        if (!replaceHistory && (current is null || status.Stamp.Epoch != current.Epoch || status.Stamp.Revision < current.Revision))
+        if (current is null || status.Stamp.Epoch != current.Epoch || status.Stamp.Revision < current.Revision
+            || status.StateVersion < View!.StateVersion)
             return;
+        if (status.StateVersion > View.StateVersion)
+        {
+            if (_aheadRuntime is null || status.Stamp.Revision >= _aheadRuntime.Stamp.Revision) _aheadRuntime = status;
+            DropPreview();
+            return;
+        }
         _runtime = status;
         if (status.Stamp != current || status.Paused) DropPreview();
     }
@@ -284,6 +335,11 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         View = view;
         _viewHash = viewHash;
         if (SelectedUnit is { } selected && !IsOwnUnit(view, selected)) SelectedUnit = null;
+        if (_aheadRuntime is { } ahead && ahead.StateVersion <= view.StateVersion)
+        {
+            _aheadRuntime = null;
+            ApplyRuntime(ahead);
+        }
     }
 
     private bool IsOwnUnit(PlayerView view, UnitId unitId) =>

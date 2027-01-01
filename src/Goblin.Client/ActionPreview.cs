@@ -20,6 +20,9 @@ public abstract record ActionPreview
     }
 }
 
+/// <summary>The displayed state an end-phase confirmation belongs to.</summary>
+public sealed record PhaseEndOffer(TurnStamp Turn, RuntimeStamp Runtime, ulong StateVersion, Digest ViewHash);
+
 /// <summary>Language-neutral message for the UI; texts and localization belong to the view layer.</summary>
 public abstract record Notice
 {
