@@ -296,6 +296,7 @@ public sealed class GameFlowTests
         Assert.False(flow.CanAct);
         session.OnSubmit = envelope => Task.FromResult(Accepted(envelope));
         await flow.JoinAsync();
+        Assert.False(flow.CanRetry);
         flow.Apply(Synchronized(7));
         Assert.False(flow.CanAct);
         await flow.RetryAsync();
@@ -333,6 +334,73 @@ public sealed class GameFlowTests
         flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 1)));
         Assert.False(flow.CanAct);
         flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 2)));
+        Assert.True(flow.CanAct);
+    }
+
+    [Fact]
+    public async Task LateBarrierOfTheReplacedSubscriptionDoesNotUnlockARejoin()
+    {
+        var (flow, _) = await Joined();
+        var replaced = flow.Subscription;
+        await flow.JoinAsync();
+
+        flow.Apply(replaced, Synchronized(7));
+        Assert.False(flow.CanAct);
+        flow.Apply(Synchronized(7));
+        Assert.True(flow.CanAct);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RetryWaitsForTheCurrentBarrier(bool afterStreamEnd)
+    {
+        var (flow, session) = await Joined();
+        session.OnSubmit = _ => Task.FromException<SubmitResult>(new IOException());
+        await flow.EndPhaseAsync(flow.PhaseEnd!);
+
+        if (afterStreamEnd)
+        {
+            flow.Apply(new StreamItem.EndCase(StreamEndReason.ResyncRequired));
+            Assert.False(flow.CanRetry);
+            await flow.JoinAsync();
+        }
+        else flow.Apply(new StreamItem.SnapshotCase(Snapshot(7)));
+
+        Assert.False(flow.CanRetry);
+        await flow.RetryAsync();
+        Assert.Single(session.Submitted);
+
+        flow.Apply(Synchronized(7));
+        await flow.RetryAsync();
+        Assert.Equal(2, session.Submitted.Count);
+        Assert.Same(session.Submitted[0], session.Submitted[1]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OverlappingQueryAnswersNeverLowerTheRuntimeLock(bool laterIsPause)
+    {
+        var (flow, session) = await Joined();
+        var first = new TaskCompletionSource<QueryResult>();
+        var second = new TaskCompletionSource<QueryResult>();
+        session.OnQuery = _ => session.Queried.Count == 1 ? first.Task : second.Task;
+        var older = flow.PreviewMoveAsync(Path);
+        var newer = flow.PreviewMoveAsync(Path);
+
+        first.SetResult(new QueryResult.StaleRuntimeCase(session.Queried[0].Runtime, new RuntimeStamp(Runtime, 3)));
+        await older;
+        second.SetResult(laterIsPause
+            ? new QueryResult.RequestRefusedCase(RequestRefusalCode.MatchPaused)
+            : new QueryResult.StaleRuntimeCase(session.Queried[1].Runtime, new RuntimeStamp(Runtime, 2)));
+        await newer;
+
+        flow.Apply(new StreamItem.RuntimeCase(Status(7, revision: 2)));
+        Assert.False(flow.CanAct);
+        flow.Apply(new StreamItem.RuntimeCase(Status(8, revision: 3)));
+        Assert.False(flow.CanAct);
+        flow.Apply(Update(7));
         Assert.True(flow.CanAct);
     }
 

@@ -29,7 +29,14 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
     public bool IsSubmitting { get; private set; }
     public bool IsJoining { get; private set; }
     public bool IsPaused => _runtime?.Paused ?? false;
-    public bool CanRetry => _unresolved is not null && !IsSubmitting && !IsJoining;
+    public bool CanRetry => _unresolved is not null && !IsSubmitting && !IsJoining
+        && _synchronized && !_rejoinRequired;
+
+    /// <summary>
+    /// Changes with every join. Read it when subscribing and pass it to <see cref="Apply"/> with each item of
+    /// that subscription.
+    /// </summary>
+    public int Subscription { get; private set; }
 
     public bool CanAct => CanQuery && _queryGeneration != _generation;
 
@@ -62,6 +69,7 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
                     _rejoinRequired = false;
                     Notice = null;
                     _synchronized = false;
+                    Subscription++;
                     _writer = joined.Snapshot.WriterResume is Option<WriterResumeInfo>.SomeCase;
                     ApplySnapshot(joined.Snapshot);
                     break;
@@ -76,8 +84,9 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         finally { IsJoining = false; }
     }
 
-    public void Apply(StreamItem item)
+    public void Apply(int subscription, StreamItem item)
     {
+        if (subscription != Subscription) return;
         switch (item)
         {
             case StreamItem.SnapshotCase snapshot:
@@ -173,7 +182,7 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
         // Runtime locks hold even if the selection moved on while the query was pending.
         if (envelope.Runtime.Epoch == _runtime!.Stamp.Epoch)
         {
-            if (result is QueryResult.StaleRuntimeCase outrun) _awaitedRuntime = outrun.Actual;
+            if (result is QueryResult.StaleRuntimeCase outrun) AwaitRuntime(outrun.Actual);
             if (result is QueryResult.RequestRefusedCase { Code: RequestRefusalCode.MatchPaused }) AwaitRelease(envelope.Runtime);
         }
         if (generation != _generation) return;
@@ -204,7 +213,15 @@ public sealed class GameFlow(IGameSession session, MatchId match, SeatId seat)
     }
 
     // Releasing a pause raises the revision, so the refused request's stamp is no longer enough.
-    private void AwaitRelease(RuntimeStamp refused) => _awaitedRuntime = new RuntimeStamp(refused.Epoch, refused.Revision + 1);
+    private void AwaitRelease(RuntimeStamp refused) => AwaitRuntime(new RuntimeStamp(refused.Epoch, refused.Revision + 1));
+
+    // Overlapping answers arrive in any order, so the lock only ever gets stricter.
+    private void AwaitRuntime(RuntimeStamp stamp)
+    {
+        if (_awaitedRuntime is { } awaited && (awaited.Epoch != _runtime!.Stamp.Epoch
+            || (awaited.Epoch == stamp.Epoch && awaited.Revision >= stamp.Revision))) return;
+        _awaitedRuntime = stamp;
+    }
 
     private Task SubmitNewAsync(Command command, CancellationToken cancellationToken) => SendAsync(
         new CommandEnvelope(match, _runtime!.Stamp.Epoch, seat, _nextClientSeq, View!.StateVersion, command),

@@ -2,6 +2,12 @@ using Goblin.Contracts;
 
 namespace Goblin.Client.Tests;
 
+internal static class GameFlowExtensions
+{
+    /// <summary>Delivers an item of the current subscription.</summary>
+    public static void Apply(this Core.GameFlow flow, StreamItem item) => flow.Apply(flow.Subscription, item);
+}
+
 /// <summary>Scripted session without rules: records requests and returns what the test queued.</summary>
 internal sealed class FakeSession : IGameSession
 {
