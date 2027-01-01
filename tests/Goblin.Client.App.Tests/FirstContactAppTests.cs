@@ -30,6 +30,7 @@ public sealed class FirstContactAppTests
 {
     private Window _window = null!;
     private MainView _view = null!;
+    private CancellationToken _cancellation;
     private MatchController Controller => _view.Controller;
     private PlayerView View => Controller.Flow.View!;
     private TurnStamp Turn => Assert.IsType<TurnState.RunningCase>(View.Turn).Stamp;
@@ -40,7 +41,12 @@ public sealed class FirstContactAppTests
         // Process-wide session: disposing a private one did not return after the scenario.
         var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(FirstContactAppTests).Assembly);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
-        await session.Dispatch(async () => { await Play(); return true; }, timeout.Token);
+        _cancellation = timeout.Token;
+        await session.Dispatch(async () =>
+        {
+            try { await Play(); return true; }
+            finally { _window?.Close(); }
+        }, _cancellation);
     }
 
 
@@ -61,6 +67,7 @@ public sealed class FirstContactAppTests
         var shot = false;
         for (var step = 0; step < 60 && !shot; step++)
         {
+            _cancellation.ThrowIfCancellationRequested();
             if (Controller.HandoverTo is { } next)
             {
                 Assert.Equal($"An Seite {next.Value} übergeben", Button("PrimaryButton").Content);
@@ -95,7 +102,7 @@ public sealed class FirstContactAppTests
 
         // The fresh match accepts input again.
         Assert.True(await Advance() > 0, "no move after restart");
-        _window.Close();
+
     }
 
     private async Task<int> Advance()
@@ -123,7 +130,7 @@ public sealed class FirstContactAppTests
             var version = View.StateVersion;
             Click(Button("PrimaryButton"));
             await Until(() => View.StateVersion > version && Controller.Flow.CanAct, "move confirm");
-            Assert.True(View.Units.All(u => u.Id != id) || At(id) != from, "unit did not move");
+            Assert.Equal(targets[0], At(id));
             moved++;
         }
         return moved;
@@ -164,7 +171,7 @@ public sealed class FirstContactAppTests
         await Until(() => Controller.Flow.SelectedUnit is not null && Controller.Flow.CanAct, "select");
         if (Controller.Flow.SelectedUnit != id) return false;
         // The area answer follows the selection; a unit without one keeps the overlay empty.
-        await Task.Delay(30);
+        await Task.Delay(30, _cancellation);
         Dispatcher.UIThread.RunJobs();
         return true;
     }
@@ -204,13 +211,13 @@ public sealed class FirstContactAppTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static async Task Until(Func<bool> done, string what)
+    private async Task Until(Func<bool> done, string what)
     {
         var clock = Stopwatch.StartNew();
         while (!done())
         {
             Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"timeout: {what}");
-            await Task.Delay(10);
+            await Task.Delay(10, _cancellation);
             Dispatcher.UIThread.RunJobs();
         }
     }
