@@ -12,7 +12,7 @@ Stand: 2026-12-10. Status: **Verfahren zur Freigabe**. Die Bereichsdateien in di
 seit der Soll-Nachführung (Issue #37, SPEC-H), zusätzlich die vom Auftraggeber in Issue #17 gewählten
 **„Soll (gewählt, …)“-Zeilen** mit Link auf den jeweiligen Einzelbeleg. Beides sind **keine freigegebenen Regeln**;
 der Prüfstatus bleibt „Ist-Kandidat“ bzw. „Soll gewählt“.
-Reihenfolge und Bestätigungsstatus von B-5: [Plan](../plan.md), [Entscheidungen](../decisions.md).
+Reihenfolge und Bestätigungsstatus von B-5: [Entscheidungen](../decisions.md).
 
 ## Zweck
 

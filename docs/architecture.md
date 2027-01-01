@@ -66,7 +66,7 @@ Ein regelbasierter Teacher ist nicht ohne Evaluation als Trainingsgrundlage geei
 
 Die allgemeine Plattform `Tdc.Ai.*`, MCTS, eigene Experience-/Modellformate und eigene Netzinferenz aus
 [ai-platform.md](ai-platform.md) sind **gesonderte Vorschläge**, keine Abhängigkeiten des ersten Kerns.
-Empfehlung aus Issue #4: nach WALK-1 erneut bewerten. Eine frühere Priorisierung braucht einen gesonderten Auftrag;
+Empfehlung aus Issue #4: nach der vollst?ndigen Integration in M5 (WALK-1, #102) erneut bewerten. Eine frühere Priorisierung braucht einen gesonderten Auftrag;
 Wiederverwendbarkeit wird damit nicht als Produktziel verworfen.
 
 ## Zielstruktur und Dokumentation

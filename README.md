@@ -3,7 +3,7 @@
 Der .NET-Neuaufbau hat M0 und M1 erreicht. Der Regelkern kann eine Partie anlegen und Aktivierungen und Phasen wechseln.
 Für die erste spielbare Partie fehlen noch Teile der Regeln, die lokale Session und der Client.
 
-- [Roadmap](docs/plan.md) und [Arbeitspakete](docs/work-packages.md) beschreiben die Abnahmen.
+- [Roadmap](docs/plan.md), [Arbeitspakete](docs/work-packages.md) und [Agentenprompts](docs/agent-prompts.md) beschreiben die Abnahmen.
 - [#4](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/4) und das [Projektboard](https://github.com/users/LuckyGeorge1975/projects/4) zeigen Stand, Abhängigkeiten und Zuständigkeiten.
 - M2 ([#113](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/113)) prüft früh den Browser und den Grundkampf. M3 ([#114](https://github.com/LuckyGeorge1975/tdc.game.goblin.v3/issues/114)) verbindet echte Regeln und Oberfläche in einer Mission.
 - [Entscheidungen](docs/decisions.md), [Regelspezifikation](docs/spec/README.md), [Architektur](docs/architecture.md) und [Verträge](docs/contracts.md) begründen das Verhalten.
@@ -37,7 +37,7 @@ dotnet test Goblin.slnx --no-build --no-restore --configuration Release
 Eine beabsichtigte Paketänderung erfordert Review, aktualisierte Lockdateien (`dotnet restore Goblin.slnx --force-evaluate`)
 und anschließend wieder Locked-Restore, Build und Tests. Lockdateien nicht zur Umgehung eines Restorefehlers entfernen.
 
-Die Solution umfasst Contracts, Rules und Testing sowie zugehörige Tests. Die Architekturtests lesen die
+Die Solution umfasst Contracts, Content, Rules und Testing sowie zugehörige Tests. Die Architekturtests lesen die
 Referenztabelle aus `docs/contracts.md` und prüfen die ausgewerteten Projektverweise. Regeltests prüfen unter
 anderem Zufallsfolgen, Geometrie, Startvalidierung und Phasenwechsel.
 

@@ -186,7 +186,7 @@ Eine spätere Freigabe verweist auf Umfang und Commit und kann einzelne Vorschl�
 | V-23 | Kritische Prüfung aller Änderungen, Aufwand skalieren; persönliche Freigabe gemäß B-6 | Kleinfix gegen bestätigtes Soll, kein heimliches Regeldesign |
 | V-24 | Bezeichner Englisch, Dokumentation Deutsch | Stilempfehlung, Nutzerbestätigung offen |
 | V-25 | Planungsübernahme mit erreichbarer Historie; Einstieg auf Standardbranch | PLAN-C2/SPEC-A/B/BOOT-0 integriert; abgeschlossene vollständig integrierte Branches geprüft bereinigt, Historie erhalten; Nachweise #4 |
-| V-26 | Allgemeine KI-/Trainingsbibliotheken im Monorepo | separater unfreigegebener Vorschlag in ai-platform.md; Empfehlung: nach WALK-1 neu bewerten |
+| V-26 | Allgemeine KI-/Trainingsbibliotheken im Monorepo | separater unfreigegebener Vorschlag in ai-platform.md; Empfehlung: nach der vollst?ndigen Integration in M5 (WALK-1, #102) neu bewerten |
 | V-27 | Codex führt, Claude erhält gezielte Pakete und Reviews | Führung durch B-12 beauftragt; konkrete spätere Modulzuweisungen bleiben Vorschläge |
 | V-28 | Baseline erst nach Spezifikationsprüfung, Review und Nutzerfreigabe; danach Fakes/Tests und konkrete Konsumentenaufträge | ersetzt zirkulären Freeze aus Claudes Arbeitspaketentwurf; keine Freigabe durch bloße Fake-Verfügbarkeit |
 | V-29 | Veraltete Beanspruchung aktiv klären und Übernahme dokumentieren | kein automatischer 24-Stunden-Verfall |
