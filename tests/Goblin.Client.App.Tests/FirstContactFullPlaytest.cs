@@ -31,6 +31,7 @@ public sealed partial class FirstContactAppTests
         var start = Positions();
         var startVersion = View.StateVersion;
         var tally = new Tally();
+        var handedOverTo = new HashSet<SeatId>();
 
         while (View.Turn is TurnState.RunningCase { Stamp: var stamp })
         {
@@ -42,6 +43,7 @@ public sealed partial class FirstContactAppTests
                 Click(Button("PrimaryButton"));
                 await Until(() => Controller.ActiveViewSeat == next && Controller.Flow.CanAct, "handover");
                 Assert.Contains($"Ansicht Seite {next.Value}", Text("Header"));
+                handedOverTo.Add(next);
                 tally.Handovers++;
                 continue;
             }
@@ -66,6 +68,8 @@ public sealed partial class FirstContactAppTests
             tally.PhaseEnds++;
         }
 
+        Assert.Contains(MatchController.SeatA, handedOverTo);
+        Assert.Contains(MatchController.SeatB, handedOverTo);
         var finished = Assert.IsType<TurnState.FinishedCase>(View.Turn);
         var winner = Assert.IsType<MatchOutcome.WinnerCase>(finished.Outcome).SeatId;
         var victory = $"Seite {winner.Value} gewinnt";

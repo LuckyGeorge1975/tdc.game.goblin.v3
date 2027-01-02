@@ -37,3 +37,19 @@ Ergebnisse stehen im Protokoll. Eine Partie kann neu gestartet werden.
 Der erste Client bietet kanonische Wege aus der Session an. Manuelle Routen
 und getrennte Sichtflächen sind noch offen. Das Protokoll zeigt das
 Schussergebnis. Den Wurfwert liefert die aktuelle Spielersicht nicht.
+
+## Automatisierte Spieltests
+
+Der [Browser-Smoke-Test](../tests/Goblin.Client.Browser.Tests/README.md)
+prüft die veröffentlichte App unter einem statischen Unterpfad bis zum bestätigten Einzelschuss.
+
+Der optionale vollständige Hotseat-Lauf verwendet Avalonia Headless und die echte lokale
+Session. Er bedient die Karte und die Schaltflächen bis zur Sieganzeige und prüft den Neustart.
+
+```powershell
+$env:GOBLIN_FULL_PLAYTEST = '1'
+dotnet test tests/Goblin.Client.App.Tests -c Release --blame-hang-timeout 6m
+```
+
+Der Prozesswächter begrenzt auch einen blockierten UI-Dispatcher. Die gemessene Laufzeit
+des Headless-Tests ist keine menschliche Spielzeit.
