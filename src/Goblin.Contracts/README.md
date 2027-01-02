@@ -36,8 +36,9 @@ Browser-/WASM-/Leistungs- und produktive Replaynachweise gehören in spätere Pa
 
 ## Generierung und Prüfungen
 
-Die Dateien in `Generated/` werden aus den fünf Katalogblöcken und C1-ORDER des **gepinnten** Git-Commits
-erzeugt, nicht aus einem beliebigen aktuellen Dokumentenstand. Der Quellcommit muss lokal erreichbar sein.
+Die Dateien in `Generated/` verwenden die fünf Katalogblöcke und C1-ORDER aus dem **gepinnten** Git-Commit.
+Der Generator liest zusätzlich den ausdrücklich freigegebenen Block `C1-EXTENSION: TOOL-DESTROYED` aus
+`docs/contracts.md`. Der Quellcommit muss lokal erreichbar sein.
 Optional zur Entwicklung mit Python3 (kein Build-/Laufzeitbedarf):
 
 ```sh

@@ -326,6 +326,107 @@ public class DirectFireTests
         Assert.Equal(destroys, system.Modules.OfType<ComponentState.ToolCase>().Single(t => t.Id == component).Destroyed);
     }
 
+    [Theory]
+    [InlineData(5u, false)]
+    [InlineData(6u, true)]
+    public void Loaded_forge_bay_and_both_drones_receive_full_attack_on_one_roll(uint face, bool destroysBay)
+    {
+        var state = LoadedForge(11, GroundKind.Open, face);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var shots = StartFixture.S(new Contribution(Mover, Fire, new FireMethod.DirectCase()));
+        var target = new TargetRef.ComponentCase(Defender, new("bay-0"));
+        var preview = Assert.IsType<AttackLegality.LegalCase>(engine.ValidateAttack(state, StartFixture.A, shots, target)).Preview;
+        Assert.Equal(3, preview.Targets.Count);
+        Assert.Equal(new ulong[] { 1, 1, 1 }, preview.Targets.Select(entry =>
+            Assert.IsType<PreviewEvaluation.CrtCase>(Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(entry.Evaluation).Value).Attack));
+        Assert.IsType<AttackLegality.IllegalCase>(engine.ValidateAttack(state, StartFixture.A, shots, new TargetRef.UnitCase(new("drone-a"))));
+
+        var step = Applied(engine.Apply(state, StartFixture.A, new Command.AttackCase(shots, target)));
+        var attack = Assert.IsType<GameEvent.AttackResolvedCase>(step.Events[0]).Resolution;
+        var group = Assert.IsType<ResolutionGroup.RolledCase>(Assert.Single(attack.Groups));
+        Assert.Equal(face, group.Die);
+        Assert.Equal(3, attack.Outcomes.Count);
+        Assert.All(attack.Outcomes, outcome =>
+            Assert.Equal(group.Id, Assert.IsType<Option<DirectEvaluation>.SomeCase>(outcome.Direct).Value.GroupId));
+        Assert.Equal(destroysBay, step.Events.Any(e => e is GameEvent.BayDestroyedCase));
+        Assert.Equal(2, step.Events.OfType<GameEvent.UnitDestroyedCase>().Count());
+        Assert.All(attack.Outcomes, outcome => Assert.Empty(outcome.Consequences));
+        Assert.Empty(Next(step).Data.Wrecks);
+        Assert.Equal(state.Data.Counters.LogicalRolls + 1, Next(step).Data.Counters.LogicalRolls);
+    }
+
+    [Fact]
+    public void Forge_tread_loss_applies_direct_drone_results_before_platform_consequences()
+    {
+        var state = LoadedForge(11, GroundKind.Urban, 5);
+        var victim = state.Data.Units.Single(u => u.Id == Defender);
+        var system = Assert.IsType<UnitCondition.SystemCase>(victim.Condition);
+        victim = victim with { Condition = system with
+        {
+            Treads = 1,
+            Modules = new(system.Modules.Select(m => m switch
+            {
+                ComponentState.WeaponCase w => w with { Life = ModuleLife.Destroyed },
+                ComponentState.ToolCase t => t with { Destroyed = true },
+                _ => m,
+            })),
+        }};
+        state = state.With(state.Data with { Units = new(state.Data.Units.Select(u => u.Id == Defender ? victim : u)) });
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var shots = StartFixture.S(new Contribution(Mover, Fire, new FireMethod.DirectCase()));
+        var target = new TargetRef.TreadsCase(Defender);
+        var step = Applied(engine.Apply(state, StartFixture.A, new Command.AttackCase(shots, target)));
+        var attack = Assert.IsType<GameEvent.AttackResolvedCase>(step.Events[0]).Resolution;
+        Assert.IsType<ResolutionGroup.RolledCase>(Assert.Single(attack.Groups));
+        Assert.Collection(step.Events.Skip(1).Take(7),
+            e => Assert.IsType<GameEvent.TreadsLostCase>(e),
+            e => Assert.IsType<GameEvent.UnitDisabledCase>(e),
+            e => Assert.IsType<GameEvent.UnitDisabledCase>(e),
+            e => Assert.Equal(Defender, Assert.IsType<GameEvent.UnitDestroyedCase>(e).UnitId),
+            e => Assert.IsType<GameEvent.WreckCreatedCase>(e),
+            e => Assert.IsType<EffectCause.ConsequentialCase>(Assert.IsType<GameEvent.UnitDestroyedCase>(e).Cause),
+            e => Assert.IsType<EffectCause.ConsequentialCase>(Assert.IsType<GameEvent.UnitDestroyedCase>(e).Cause));
+        Assert.All(attack.Outcomes.Skip(1), outcome =>
+            Assert.IsType<LossCause.CarrierLostCase>(Assert.Single(outcome.Consequences).Cause));
+        Assert.Single(Next(step).Data.Wrecks);
+        Assert.Equal(state.Data.Counters.LogicalRolls + 1, Next(step).Data.Counters.LogicalRolls);
+    }
+
+    [Theory]
+    [InlineData(false, 1UL)]
+    [InlineData(true, 0UL)]
+    public void Forge_automatic_passenger_results_do_not_consume_a_die(bool combine, ulong expectedRolls)
+    {
+        var state = LoadedForge(8, GroundKind.Open, 1);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var gun = new Contribution(Mover, Fire, new FireMethod.DirectCase());
+        var shots = combine ? StartFixture.S(gun, gun with { UnitId = Support }) : StartFixture.S(gun);
+        var target = new TargetRef.ComponentCase(Defender, new("bay-0"));
+        var step = Applied(engine.Apply(state, StartFixture.A, new Command.AttackCase(shots, target)));
+        var attack = Assert.IsType<GameEvent.AttackResolvedCase>(step.Events[0]).Resolution;
+        var automatic = Assert.Single(attack.Groups.OfType<ResolutionGroup.AutomaticCase>());
+        Assert.Equal(AutomaticReason.HighOdds, automatic.Reason);
+        Assert.All(attack.Outcomes.Skip(1), drone =>
+            Assert.Equal(automatic.Id, Assert.IsType<Option<DirectEvaluation>.SomeCase>(drone.Direct).Value.GroupId));
+        Assert.Equal(state.Data.Counters.LogicalRolls + expectedRolls, Next(step).Data.Counters.LogicalRolls);
+        if (combine) Assert.Equal(state.Data.Rng, Next(step).Data.Rng);
+    }
+
+    private static RulesState LoadedForge(int shooter, GroundKind terrain, uint face)
+    {
+        var start = Start(shooter, terrain);
+        var mission = start.Mission with
+        {
+            Goal = new GoalDefinition.EliminationCase(new("goal"), StartFixture.S(StartFixture.A, StartFixture.B)),
+            InitialUnits = StartFixture.S(StartFixture.Unit("mover", shooter, StartFixture.A, 0),
+                StartFixture.Unit("support", 5, StartFixture.A, 0, 1),
+                StartFixture.Unit("defender", 18, StartFixture.B, 1),
+                StartFixture.Carried("drone-a", 14, "defender", bay: "bay-0") with { Owner = StartFixture.B },
+                StartFixture.Carried("drone-b", 14, "defender", bay: "bay-1") with { Owner = StartFixture.B }),
+        };
+        return Face(End(Create(StartFixture.Mission(start, mission))), face);
+    }
+
     [Fact]
     public void City_preview_is_pure_and_a_four_has_no_effect()
     {

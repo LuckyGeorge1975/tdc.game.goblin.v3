@@ -43,7 +43,7 @@ internal static class DirectFire
         var weapon = state.Binding.Weapons[slot.WeaponTypeId];
         if (weapon.Delivery is not (WeaponDelivery.DirectFireCase or WeaponDelivery.SpotterFireCase) ||
             Value(weapon.Attack, actor.Condition) is not { } power ||
-            state.Data.Units.Any(u => u.Location is UnitLocation.CarriedByCase cargo && cargo.CarrierId == target))
+            destination.Category != UnitCategory.System && LiveCargo(state, target).Any())
             return No(RuleFailureCode.ProfileActionUnsupported);
 
         var treads = recipient is TargetRef.TreadsCase;
@@ -157,6 +157,30 @@ internal static class DirectFire
     private static TerrainDefinition Terrain(RulesState state, Hex hex) =>
         state.Binding.Terrain[state.Data.Cells.Single(c => c.Hex == hex).TerrainId];
 
+    private static IEnumerable<RuleUnit> LiveCargo(RulesState state, UnitId carrier) =>
+        state.Data.Units.Where(u => u.Location is UnitLocation.CarriedByCase cargo &&
+            cargo.CarrierId == carrier && state.Activity(u) != UnitActivity.Destroyed);
+
+    private static AttackPreview WithForgeCargo(RulesState state, TargetRef target, AttackPreview preview, ulong attack)
+    {
+        if (target is TargetRef.UnitCase) return preview;
+        var cargo = LiveCargo(state, TargetUnit(target)).ToArray();
+        if (cargo.Length == 0) return preview;
+        var carrier = state.Data.Units.Single(u => u.Id == TargetUnit(target));
+        var hex = ((UnitLocation.MapCellCase)carrier.Location).Hex;
+        var terrain = Terrain(state, hex);
+        var covered = terrain.Ground == GroundKind.Urban || state.Data.Ruins.Any(r => r.Hex == hex);
+        var passengers = cargo.Select(drone =>
+        {
+            var armor = ((DefenseModel.ScalarCase)state.Definition(drone).Defense).Value;
+            var defense = Value(armor, drone.Condition)!.Value;
+            if (covered) defense = Math.Max(1u, checked(defense * 2));
+            return new AttackPreviewTarget(new Fact<TargetRef>.KnownCase(new TargetRef.UnitCase(drone.Id)),
+                new Fact<PreviewEvaluation>.KnownCase(CombatTable.Preview(attack, defense)));
+        });
+        return preview with { Targets = new(preview.Targets.Concat(passengers)) };
+    }
+
     internal static ApplyResult Apply(RulesState state, SeatId seat, UnitId shooter, AbilityId ability, UnitId target)
     {
         var check = Validate(state, seat, shooter, ability, target);
@@ -184,13 +208,17 @@ internal static class DirectFire
                 continue;
             }
             var preview = Evaluation(((AttackLegality.LegalCase)check).Preview);
-            if (preview is PreviewEvaluation.TreadsCase) return check;
+            if (preview is PreviewEvaluation.TreadsCase tread)
+                return new AttackLegality.LegalCase(WithForgeCargo(state, target,
+                    ((AttackLegality.LegalCase)check).Preview, tread.Attack));
             var crt = (PreviewEvaluation.CrtCase)preview;
             attack = checked(attack + crt.Attack);
             defense = crt.Defense;
         }
 
-        return failure is null ? Legal(target, CombatTable.Preview(attack, defense)) : new AttackLegality.IllegalCase(failure);
+        if (failure is not null) return new AttackLegality.IllegalCase(failure);
+        var legal = (AttackLegality.LegalCase)Legal(target, CombatTable.Preview(attack, defense));
+        return new AttackLegality.LegalCase(WithForgeCargo(state, target, legal.Preview, attack));
     }
 
     private static AttackLegality RejectCombinedTreads(RulesState state, SeatId seat, Seq<Contribution> contributions,
@@ -232,7 +260,7 @@ internal static class DirectFire
     };
 
     private static PreviewEvaluation Evaluation(AttackPreview preview) =>
-        ((Fact<PreviewEvaluation>.KnownCase)preview.Targets.Single().Evaluation).Value;
+        ((Fact<PreviewEvaluation>.KnownCase)preview.Targets[0].Evaluation).Value;
 
     internal static ApplyResult Resolve(RulesState state, Seq<Contribution> contributions, TargetRef recipient, AttackPreview attackPreview)
     {
@@ -242,20 +270,24 @@ internal static class DirectFire
         var counters = data.Counters with { Attack = checked(data.Counters.Attack + 1) };
         var attackId = new AttackId(FormattableString.Invariant($"attack:{counters.Attack}"));
         var groupId = new IdText("direct");
-        ResolutionGroup group;
+        var groups = new List<ResolutionGroup>();
+        var cargoPreviews = attackPreview.Targets.Skip(1).ToArray();
         uint face = 0;
+        IdText rolled = groupId;
         if (preview is PreviewEvaluation.CrtCase { Automatic: Option<AutomaticReason>.SomeCase reason })
         {
-            group = new ResolutionGroup.AutomaticCase(groupId, reason.Value);
+            groups.Add(new ResolutionGroup.AutomaticCase(groupId, reason.Value));
+            rolled = new IdText("cargo-roll");
         }
-        else
+        if (groups.Count == 0 || cargoPreviews.Any(entry =>
+            ((Fact<PreviewEvaluation>.KnownCase)entry.Evaluation).Value is PreviewEvaluation.CrtCase { Automatic: Option<AutomaticReason>.NoneCase }))
         {
             var rng = ((RngCreation.Ready)Pcg32.Restore(data.Rng, data.StreamId)).Generator;
             var draw = DieRoller.Roll(rng);
             data = data with { Rng = draw.Next.Capture() };
             counters = counters with { LogicalRolls = checked(counters.LogicalRolls + 1),
                 RawDraws = checked(counters.RawDraws + draw.RawDraws) };
-            group = new ResolutionGroup.RolledCase(groupId, draw.Face);
+            groups.Add(new ResolutionGroup.RolledCase(rolled, draw.Face));
             face = draw.Face;
         }
 
@@ -263,11 +295,11 @@ internal static class DirectFire
         var weaponsByActor = contributions.ToLookup(c => c.UnitId, c => c.AbilityId);
         var effects = new List<EffectId>();
         var changes = new List<GameEvent>();
-        EffectId Effect()
+        EffectId Effect(List<EffectId>? destination = null)
         {
             counters = counters with { Effect = checked(counters.Effect + 1) };
             var id = new EffectId(FormattableString.Invariant($"effect:{counters.Effect}"));
-            effects.Add(id);
+            (destination ?? effects).Add(id);
             return id;
         }
 
@@ -284,9 +316,7 @@ internal static class DirectFire
         else
         {
             var crt = (PreviewEvaluation.CrtCase)preview;
-            var result = crt.Automatic is Option<AutomaticReason>.SomeCase automatic
-                ? automatic.Value == AutomaticReason.BelowMinimumOdds ? CrtResult.NE : CrtResult.X
-                : CombatTable.Roll(((Option<OddsBand>.SomeCase)crt.Band).Value, face);
+            var result = Result(crt, face);
             evaluation = new CombatEvaluation.CrtCase(crt.Attack, crt.Defense, crt.Band, result);
             if (recipient is TargetRef.ComponentCase component)
             {
@@ -357,8 +387,58 @@ internal static class DirectFire
                 }
             }
         }
-        if (victim.Condition is UnitCondition.SystemCase && state.Activity(victim) == UnitActivity.Destroyed)
-            AddSystemLoss(victim, Effect());
+        var cargoStates = new Dictionary<UnitId, RuleUnit>();
+        var cargoOutcomes = new List<AttackOutcome>();
+        foreach (var entry in cargoPreviews)
+        {
+            var passengerTarget = ((Fact<TargetRef>.KnownCase)entry.Target).Value;
+            var passenger = data.Units.Single(u => u.Id == TargetUnit(passengerTarget));
+            var crt = (PreviewEvaluation.CrtCase)((Fact<PreviewEvaluation>.KnownCase)entry.Evaluation).Value;
+            var result = Result(crt, face);
+            var passengerGroup = rolled;
+            if (crt.Automatic is Option<AutomaticReason>.SomeCase automatic)
+            {
+                var existing = groups.OfType<ResolutionGroup.AutomaticCase>().FirstOrDefault(g => g.Reason == automatic.Value);
+                passengerGroup = existing?.Id ?? new IdText(FormattableString.Invariant($"cargo-auto:{groups.Count}"));
+                if (existing is null) groups.Add(new ResolutionGroup.AutomaticCase(passengerGroup, automatic.Value));
+            }
+            var passengerEffects = new List<EffectId>();
+            if (result == CrtResult.X || result == CrtResult.D && state.Activity(passenger) == UnitActivity.Disabled)
+            {
+                passenger = DestroyDrone(passenger);
+                changes.Add(new GameEvent.UnitDestroyedCase(Effect(passengerEffects), passenger.Id, cause));
+            }
+            else if (result == CrtResult.D)
+            {
+                var recovery = new RecoveryState.CombatCase(new(passenger.Owner, checked(state.Activation(passenger.Owner) + 2)));
+                passenger = passenger with { Condition = new UnitCondition.DisablingCase(UnitActivity.Disabled, Option<RecoveryState>.Some(recovery)) };
+                changes.Add(new GameEvent.UnitDisabledCase(Effect(passengerEffects), passenger.Id, recovery, cause));
+            }
+            cargoStates.Add(passenger.Id, passenger);
+            var passengerResult = new CombatEvaluation.CrtCase(crt.Attack, crt.Defense, crt.Band, result);
+            cargoOutcomes.Add(new(passengerTarget, RecipientRole.Passenger, Option<DirectEvaluation>.Some(new(passengerGroup, passengerResult)),
+                Seq<Consequence>.Empty, new(passengerEffects)));
+        }
+
+        var platformLost = victim.Condition is UnitCondition.SystemCase && state.Activity(victim) == UnitActivity.Destroyed;
+        if (platformLost) AddSystemLoss(victim, Effect());
+        for (var index = 0; index < cargoOutcomes.Count; index++)
+        {
+            var cargoOutcome = cargoOutcomes[index];
+            var passenger = cargoStates[TargetUnit(cargoOutcome.Recipient)];
+            if (state.Activity(passenger) == UnitActivity.Destroyed) continue;
+            var mount = (MountRef.DroneBayCase)((UnitLocation.CarriedByCase)passenger.Location).Mount;
+            var system = (UnitCondition.SystemCase)victim.Condition;
+            var bayLost = system.Modules.OfType<ComponentState.BayCase>().Single(b => b.Id == mount.ComponentId).Destroyed;
+            if (!platformLost && !bayLost) continue;
+            var loss = platformLost ? (LossCause)new LossCause.CarrierLostCase(target) : new LossCause.BayLostCase(target, mount.ComponentId);
+            var rule = ((Option<CargoDefinition>.SomeCase)state.Definition(victim).CargoPolicy).Value.LossRule;
+            var finalEffects = cargoOutcome.FinalEffects.ToList();
+            var effect = Effect(finalEffects);
+            cargoStates[passenger.Id] = DestroyDrone(passenger);
+            changes.Add(new GameEvent.UnitDestroyedCase(effect, passenger.Id, new EffectCause.ConsequentialCase(loss, rule)));
+            cargoOutcomes[index] = cargoOutcome with { Consequences = new([new(rule, loss, new([effect]))]), FinalEffects = new(finalEffects) };
+        }
 
         void AddSystemLoss(RuleUnit unit, EffectId effect)
         {
@@ -377,6 +457,7 @@ internal static class DirectFire
         var units = new Seq<RuleUnit>(data.Units.Select(unit =>
         {
             if (unit.Id == target) return victim;
+            if (cargoStates.TryGetValue(unit.Id, out var passenger)) return passenger;
             if (!weaponsByActor.Contains(unit.Id)) return unit;
             var after = Spend(state, unit, weaponsByActor[unit.Id], recipient);
             if (after.Condition is UnitCondition.SystemCase && state.Activity(after) == UnitActivity.Destroyed)
@@ -389,7 +470,7 @@ internal static class DirectFire
         var work = new BoundaryWork(state, boundary: null);
         work.Set(data with { BoundaryComplete = false, Counters = counters,
             Units = units });
-        work.Events.Add(new GameEvent.AttackResolvedCase(new(attackId, contributions, recipient, new([group]), new([outcome]))));
+        work.Events.Add(new GameEvent.AttackResolvedCase(new(attackId, contributions, recipient, new(groups), new(cargoOutcomes.Prepend(outcome)))));
         work.Events.AddRange(changes);
         work.Triggers();
         work.Goal();
@@ -397,6 +478,16 @@ internal static class DirectFire
         StateIntegrity.Ensure(next);
         return new ApplyResult.AppliedCase(new(next, new(work.Events)));
     }
+
+    private static CrtResult Result(PreviewEvaluation.CrtCase preview, uint face) =>
+        preview.Automatic is Option<AutomaticReason>.SomeCase automatic
+            ? automatic.Value == AutomaticReason.BelowMinimumOdds ? CrtResult.NE : CrtResult.X
+            : CombatTable.Roll(((Option<OddsBand>.SomeCase)preview.Band).Value, face);
+
+    private static RuleUnit DestroyDrone(RuleUnit drone) => drone with
+    {
+        Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None),
+    };
 
     private static RuleUnit Spend(RulesState state, RuleUnit unit, IEnumerable<AbilityId> abilities, TargetRef recipient)
     {
