@@ -87,21 +87,6 @@ internal static class DirectFire
             return No(RuleFailureCode.TargetUnavailable, new FailureDetails.TargetCase(recipient));
         if (combined && weapon.CombinationPolicy.Id.Value == "fire.no-combine")
             return No(RuleFailureCode.InvalidContributionSet);
-        var use = actor.WeaponUse.Single(w => w.AbilityId == ability);
-        if (power == 0 || use.UsesConsumed >= weapon.UsesPerActivation ||
-            use.Ammunition is AmmunitionState.MissionRemainingCase { Count: 0 } ||
-            actor.Condition is UnitCondition.SystemCase actorSystem &&
-            !actorSystem.Modules.OfType<ComponentState.WeaponCase>().Any(w =>
-                SystemSlot(state, actor, ability) == w.Id && w.Life == ModuleLife.Intact && state.Ready(actor.Owner, w.Readiness)))
-            return No(RuleFailureCode.AbilityUnavailable, unavailable);
-        // U07's two main guns may combine, but cannot attack the same normal target in successive commands.
-        if (!treads && source.Id.Value == "U07" && actor.WeaponUse.Any(previous => previous.LastTarget is Option<TargetRef>.SomeCase last
-            && last.Value == recipient && source.Weapons.Any(w => w.Id == previous.AbilityId && w.WeaponTypeId == slot.WeaponTypeId)))
-            return No(RuleFailureCode.InvalidContributionSet, unavailable);
-        var distance = HexCoordinates.Distance(from.Hex, to.Hex);
-        if (distance > weapon.Range || (distance == 0 && weapon.Delivery is WeaponDelivery.SpotterFireCase))
-            return No(RuleFailureCode.OutOfRange, new FailureDetails.TargetCase(recipient));
-
         var sightOrigin = from.Hex;
         if (method is FireMethod.SpottedCase observed)
         {
@@ -113,6 +98,23 @@ internal static class DirectFire
                 return No(RuleFailureCode.ActorUnavailable, new FailureDetails.ActorCase(observed.SpotterId));
             sightOrigin = observation.Hex;
         }
+
+        var use = actor.WeaponUse.Single(w => w.AbilityId == ability);
+        if (power == 0 || use.UsesConsumed >= weapon.UsesPerActivation ||
+            use.Ammunition is AmmunitionState.MissionRemainingCase { Count: 0 } ||
+            actor.Condition is UnitCondition.SystemCase actorSystem &&
+            !actorSystem.Modules.OfType<ComponentState.WeaponCase>().Any(w =>
+                SystemSlot(state, actor, ability) == w.Id && w.Life == ModuleLife.Intact && state.Ready(actor.Owner, w.Readiness)))
+            return No(RuleFailureCode.AbilityUnavailable, unavailable);
+        // U07's two main guns may combine, but cannot attack the same normal target in successive commands.
+        if (!treads && source.Id.Value == "U07" && weapon.TargetPolicy.Id.Value != "fire.ap-target"
+            && actor.WeaponUse.Any(previous => previous.LastTarget is Option<TargetRef>.SomeCase last
+            && last.Value == recipient && source.Weapons.Any(w => w.Id == previous.AbilityId && w.WeaponTypeId == slot.WeaponTypeId)))
+            return No(RuleFailureCode.AbilityUnavailable, unavailable);
+        var distance = HexCoordinates.Distance(from.Hex, to.Hex);
+        if (distance > weapon.Range || (distance == 0 && weapon.Delivery is WeaponDelivery.SpotterFireCase))
+            return No(RuleFailureCode.OutOfRange, new FailureDetails.TargetCase(recipient));
+
         if (!SightRules.IsClear(state, sightOrigin, to.Hex))
             return No(RuleFailureCode.LineOfSightBlocked, new FailureDetails.TargetCase(recipient));
         if (treads) return Legal(recipient, new PreviewEvaluation.TreadsCase(power, state.Binding.TreadFire!));

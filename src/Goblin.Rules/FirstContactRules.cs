@@ -119,9 +119,10 @@ internal sealed class FirstContactRules(StartRulesBinding binding) : IRulesEngin
             if (Supports(current, CommandKind.Attack))
                 foreach (var actor in units)
                 foreach (var ability in current.Definition(actor).Weapons)
-                foreach (var enemy in current.Data.Units.Where(u => u.Owner != seat))
+                foreach (var target in AtomicTargets(current, seat))
+                foreach (var method in AtomicFireMethods(current, actor, ability))
                 {
-                    var shot = new Command.AttackCase(new([new(actor.Id, ability.Id, new FireMethod.DirectCase())]), new TargetRef.UnitCase(enemy.Id));
+                    var shot = new Command.AttackCase(new([new(actor.Id, ability.Id, method)]), target);
                     if (ValidateAttack(current, seat, shot.Contributions, shot.Target) is AttackLegality.LegalCase)
                         actions.Add(shot);
                 }
@@ -140,6 +141,33 @@ internal sealed class FirstContactRules(StartRulesBinding binding) : IRulesEngin
         }
 
         return new LegalActionsQueryResult.Success(new(new(actions), ActionCoverage.AtomicAndValidateCombinations));
+    }
+
+    private static IEnumerable<TargetRef> AtomicTargets(RulesState state, SeatId seat)
+    {
+        foreach (var enemy in state.Data.Units.Where(u => u.Owner != seat && state.Activity(u) != UnitActivity.Destroyed &&
+            u.Location is UnitLocation.MapCellCase))
+        {
+            if (enemy.Condition is not UnitCondition.SystemCase system)
+            {
+                yield return new TargetRef.UnitCase(enemy.Id);
+                continue;
+            }
+
+            if (system.Treads > 0 && state.Binding.TreadFire is not null)
+                yield return new TargetRef.TreadsCase(enemy.Id);
+            foreach (var component in system.Modules)
+                yield return new TargetRef.ComponentCase(enemy.Id, StateProjection.Id(component));
+        }
+    }
+
+    private static IEnumerable<FireMethod> AtomicFireMethods(RulesState state, RuleUnit actor, AbilityDefinition ability)
+    {
+        yield return new FireMethod.DirectCase();
+        if (state.Binding.Weapons[ability.WeaponTypeId].Delivery is not WeaponDelivery.SpotterFireCase) yield break;
+        foreach (var spotter in state.Data.Units.Where(u => u.Id != actor.Id && u.Owner == actor.Owner &&
+            state.Activity(u) == UnitActivity.Active && u.Location is UnitLocation.MapCellCase))
+            yield return new FireMethod.SpottedCase(spotter.Id);
     }
 
     private RulesState State(MatchState state) =>

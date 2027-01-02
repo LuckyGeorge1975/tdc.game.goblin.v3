@@ -215,6 +215,10 @@ public class DirectFireTests
         Assert.Single(step.Events.OfType<GameEvent.RuinCreatedCase>());
         Assert.Single(Next(step).Data.Ruins);
         Assert.Empty(Next(step).Data.Wrecks);
+        var projector = new FirstContactComposition.OpenProjector(state.Binding);
+        var projection = projector.Filter(state, step, new MatchId(Guid.Parse("00000000-0000-4000-8000-000000000001")),
+            StartFixture.A);
+        Assert.Equal(Assert.Single(projection.ViewAfter.Ruins), Assert.Single(projection.Events.OfType<PlayerEvent.RuinShownCase>()).Ruin);
     }
 
     [Fact]
@@ -235,10 +239,42 @@ public class DirectFireTests
             attack with { Contributions = StartFixture.S(first) }));
         var rejection = Assert.IsType<AttackLegality.IllegalCase>(
             engine.ValidateAttack(separate.Next, StartFixture.A, StartFixture.S(second), target));
-        Assert.Equal(RuleFailureCode.InvalidContributionSet, rejection.Rejection.Code);
+        Assert.Equal(RuleFailureCode.AbilityUnavailable, rejection.Rejection.Code);
         var ap = first with { AbilityId = new("ap-0") };
         Assert.Equal(RuleFailureCode.TargetUnavailable, Assert.IsType<AttackLegality.IllegalCase>(
             engine.ValidateAttack(state, StartFixture.A, StartFixture.S(ap), target)).Rejection.Code);
+        var infantry = End(Setup(7, defender: 4));
+        IRulesEngine infantryEngine = new FirstContactRules(infantry.Binding);
+        var afterAp = Applied(infantryEngine.Apply(infantry, StartFixture.A,
+            new Command.AttackCase(StartFixture.S(ap), target))).Next;
+        Assert.IsType<AttackLegality.LegalCase>(infantryEngine.ValidateAttack(afterAp, StartFixture.A,
+            StartFixture.S(ap with { AbilityId = new("ap-1") }), target));
+    }
+
+    [Theory]
+    [InlineData(9, RuleFailureCode.ActorUnavailable)]
+    [InlineData(5, RuleFailureCode.AbilityUnavailable)]
+    public void Spotted_fire_checks_the_method_and_observer_before_range(int type, RuleFailureCode expected)
+    {
+        var state = End(Setup(type, distance: 7));
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var shot = new Contribution(Mover, Fire, new FireMethod.SpottedCase(new("missing")));
+        var denial = Assert.IsType<AttackLegality.IllegalCase>(engine.ValidateAttack(state, StartFixture.A,
+            StartFixture.S(shot), new TargetRef.UnitCase(Defender)));
+        Assert.Equal(expected, denial.Rejection.Code);
+    }
+
+    [Fact]
+    public void Legal_actions_include_component_tread_and_observed_shots()
+    {
+        var state = End(Setup(8, defender: 1));
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var result = Assert.IsType<LegalActionsQueryResult.Success>(
+            engine.LegalActions(state, StartFixture.A, Option<UnitId>.Some(Mover))).Result;
+        var shots = result.Actions.OfType<Command.AttackCase>().ToArray();
+        Assert.Contains(shots, shot => shot.Target is TargetRef.ComponentCase);
+        Assert.Contains(shots, shot => shot.Target is TargetRef.TreadsCase);
+        Assert.Contains(shots, shot => shot.Contributions[0].Method == new FireMethod.SpottedCase(Support));
     }
 
     [Fact]

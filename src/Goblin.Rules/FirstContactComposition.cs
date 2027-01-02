@@ -59,6 +59,9 @@ public static class FirstContactComposition
                     case GameEvent.WreckCreatedCase(var wreck):
                         events.Add(new PlayerEvent.WreckShownCase(wreck));
                         break;
+                    case GameEvent.RuinCreatedCase(var ruin):
+                        events.Add(new PlayerEvent.RuinShownCase(ruin));
+                        break;
                     case GameEvent.GoalChangedCase(var goal):
                         events.Add(new PlayerEvent.GoalShownCase(goal));
                         break;
