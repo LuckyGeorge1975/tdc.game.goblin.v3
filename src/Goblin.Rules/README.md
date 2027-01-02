@@ -432,15 +432,15 @@ Die erweiterte Mehrzielsuchfunktion wird zusätzlich gegen unabhängige exhausti
 
 ## Direkter Fahrzeugbeschuss (#120)
 
-`Combat.DirectFire` prüft in der Feuerphase einen Einzelschuss mit einer unbegrenzt versorgten
-Direktwaffe auf ein gegnerisches Fahrzeug ohne Ladung. Die Referenzmission verwendet U03, U05,
-U06, U10 und U11. Die Vorschau liest Reichweite, Sicht und Deckung aus dem gebundenen Zustand.
-Stadt und Ruine stapeln sich nicht. Die Ausführung verwendet dieselbe Prüfung und gibt das
-Feuerrecht auch bei automatischem NE aus. Nur Tabellenwürfe verändern den Zufallszustand.
+`Combat.DirectFire` prüft direkte und beobachtete Beiträge in der Feuerphase. Kompatible
+Beiträge gegen ein gemeinsames Ziel verwenden eine gemeinsame Auflösung. Angriffe auf Treads
+enthalten genau einen Beitrag. Komponentenziele, Waffenrechte und Munition entstammen dem
+gebundenen Zustand. Die Ausführung verbraucht das Feuerrecht auch bei automatischem NE.
+Geladene Forge-Drohnen werden in derselben Auflösung direkt und anschließend für Verlustfolgen
+betrachtet. Nur würfelpflichtige Auswertungen verändern den Zufallszustand.
 
-Der interne Baustein setzt dieses Waffen- und Schadensmodell voraus. Andere Waffen- und Deckungsmodelle werden mit `ProfileActionUnsupported` abgewiesen. Der allgemeine Attack-Dispatcher, kombinierte Angriffe und
-Sonderfälle bleiben in #89. Die Tests unter `Combat` decken die Tabelle aus R-DMG-001,
-Ablehnungen, Deaktivierung, Erholung, Wrack und das bestehende Eliminationsziel ab.
+Die Tests unter `Combat` decken die Kampftabelle, Ablehnungen, Deaktivierung, Erholung,
+Infanterie- und Gebäudeschäden, Systemwaffen, Treads, Werkzeugzerstörung und geladene Forge-Ziele ab.
 
 ## First Contact (#122)
 
@@ -448,10 +448,11 @@ Ablehnungen, Deaktivierung, Erholung, Wrack und das bestehende Eliminationsziel 
 mit einer vertrauenswürdigen `StartRulesBinding`. Der Missionsablauf verwendet
 `Move`, direkte Einzelschüsse regulärer Fahrzeuge und `EndPhase`. Trefferfolgen
 und Elimination laufen über dieselbe Missionskette wie in den Einzelbausteinen.
-Spezialfeuer und weitere Angriffsformen bleiben #89 zugeordnet.
+Die zusätzlichen Feuerformen werden mit der Testreferenz von #89 geprüft.
 
 `LegalActions` bietet mit `AtomicAndValidateCombinations` je erreichbarem Feld
-einen legalen Bewegungsvorschlag und je gültiger Paarung einen Einzelschuss an.
+einen legalen Bewegungsvorschlag und je gültiger Paarung einen Einzelschuss an,
+einschließlich verfügbarer Komponenten-, Tread- und Beobachterangriffe.
 Ohne Einheitenfilter enthält die Liste auch `EndPhase`. Konkrete andere Wege
 lassen sich über `ValidateMove` prüfen. Sicht, Waffenreichweite und nominale
 Bewegungsflächen bleiben geometrische Abfragen. Die eigentliche Angriffsprüfung

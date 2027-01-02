@@ -20,7 +20,7 @@ public static class FirstContactComposition
 
     public static Digest HashView(PlayerView view) => StateProjection.Hash(view);
 
-    private sealed class OpenProjector(StartRulesBinding binding) : IViewProjector
+    internal sealed class OpenProjector(StartRulesBinding binding) : IViewProjector
     {
         public PlayerView Project(MatchState state, MatchId matchId, SeatId seat) =>
             VisibleUnits(ProjectOpen(state, matchId, seat));
@@ -58,6 +58,9 @@ public static class FirstContactComposition
                         break;
                     case GameEvent.WreckCreatedCase(var wreck):
                         events.Add(new PlayerEvent.WreckShownCase(wreck));
+                        break;
+                    case GameEvent.RuinCreatedCase(var ruin):
+                        events.Add(new PlayerEvent.RuinShownCase(ruin));
                         break;
                     case GameEvent.GoalChangedCase(var goal):
                         events.Add(new PlayerEvent.GoalShownCase(goal));

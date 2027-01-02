@@ -1180,3 +1180,23 @@ Alle Resultformen sind oben typisiert; lokale Bindungshilfen werden nicht als ne
 C1-OPEN-08 umfasst die belegten unabhängigen Reviews von Signaturen, Abbruch, Datenbesitz, Bytes und Grenzordnung;
 das P3-Nachtragsdelta bleibt gezielt nachzuprüfen.
 Noch kein C#-/Wire-/Browser-Konformitätsnachweis oder produktiver Freeze.
+
+## Genehmigte Ergänzung zu #89 · Werkzeugzerstörung
+
+Der Auftraggeber hat die Umsetzung dieser Ergänzung am 02.01.2027 freigegeben.
+Der eingefrorene Feldkatalog bleibt als Basis erhalten. Diese Ergänzung fügt
+dem autoritativen `GameEvent` genau eine Variante hinzu. Bestehende Ereignisse
+behalten Form und Bedeutung. Ein älterer Decoder kann die neue Variante nicht
+lesen. Profile mit Werkzeugzerstörung setzen einen Decoder mit dieser
+Ergänzung voraus.
+
+<!-- C1-EXTENSION: TOOL-DESTROYED -->
+```json
+{"ToolDestroyed":{"effectId":"EffectId","unitId":"UnitId","componentId":"ComponentId","cause":"EffectCause"}}
+```
+
+Bei X gegen ein intaktes Werkzeug enthält `AttackResolved` die verknüpfte
+Effekt-ID. Danach folgt `ToolDestroyed`. Wird die Plattform dadurch vollständig
+zerstört, folgen Einheitenverlust und gegebenenfalls Wrack in dieser Reihenfolge.
+D verändert das Werkzeug nicht. Die offene Spielerprojektion liefert wie bei
+anderen Komponenten die aktualisierte Einheit und das Angriffsergebnis.
