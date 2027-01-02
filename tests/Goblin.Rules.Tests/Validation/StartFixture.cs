@@ -28,12 +28,12 @@ internal static class StartFixture
     internal static MissionTrigger Trigger(string id = "trigger") => new(new TriggerId(id), ConditionMode.All,
         S<TriggerCondition>(new TriggerCondition.AtActivationCase(new ActivationRef(A, 3), Boundary.BeforeActivation)),
         S<TriggerAction>(new TriggerAction.RemoveTurnLimitCase()), Rule("triggers.once"), TriggerRepeat.Once);
-    internal static StartRulesBinding Bind(StartSnapshot reference) => new(reference, Type(23), Type(14));
+    internal static StartRulesBinding Bind(StartSnapshot reference) => new(reference, Type(23), Type(14), Rule("fire.treads"));
     internal static StartSnapshot Create()
     {
         var rules = new[] {"visibility.open","los.strict","path.cost-lex","goal.standard","triggers.once",
             "damage.squads","damage.fixed","damage.disable","recover.specific","destruct.system","fire.target",
-            "fire.combine","fire.ap-target","fire.no-combine","fire.spotter","fire.area","engineering.standard",
+            "fire.combine","fire.ap-target","fire.no-combine","fire.spotter","fire.area","fire.treads","engineering.standard",
             "cargo.cost","cargo.forge-cost","cargo.mix","cargo.transfer","cargo.fire","cargo.loss","round.integer","terrain.hazard"};
         var profile = new RuleProfile(new ProfileId("goblin.open-complete.v1"), new VersionId("r1"), new(rules.Select(Rule)),
             Rule("visibility.open"), S(Phase.Movement, Phase.Fire, Phase.Gev), Rule("los.strict"), Rule("path.cost-lex"), Rule("goal.standard"),

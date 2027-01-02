@@ -55,17 +55,17 @@ internal sealed class FirstContactRules(StartRulesBinding binding) : IRulesEngin
         if (!Supports(current, CommandKind.Attack)) return new AttackLegality.IllegalCase(Failure(RuleFailureCode.ProfileActionUnsupported));
         if (contributions.Count == 0 || contributions.Select(c => (c.UnitId, c.AbilityId)).Distinct().Count() != contributions.Count)
             return new AttackLegality.IllegalCase(Failure(RuleFailureCode.InvalidContributionSet));
-        if (target is not TargetRef.UnitCase unit)
+        if (target is TargetRef.HexCase)
             return new AttackLegality.IllegalCase(Failure(RuleFailureCode.ProfileActionUnsupported));
 
-        return DirectFire.Validate(current, seat, contributions, unit.UnitId);
+        return DirectFire.Validate(current, seat, contributions, target);
     }
 
     private ApplyResult ApplyAttack(RulesState state, SeatId seat, Command.AttackCase attack)
     {
         var check = ValidateAttack(state, seat, attack.Contributions, attack.Target);
         if (check is AttackLegality.IllegalCase denied) return new ApplyResult.RejectedCase(denied.Rejection);
-        return DirectFire.Resolve(state, attack.Contributions, ((TargetRef.UnitCase)attack.Target).UnitId,
+        return DirectFire.Resolve(state, attack.Contributions, attack.Target,
             ((AttackLegality.LegalCase)check).Preview);
     }
 

@@ -10,7 +10,7 @@ namespace Goblin.Rules.Validation;
 /// </summary>
 internal sealed class StartRulesBinding
 {
-    internal StartRulesBinding(StartSnapshot approvedReference, UnitTypeId? coreType, UnitTypeId? droneType)
+    internal StartRulesBinding(StartSnapshot approvedReference, UnitTypeId? coreType, UnitTypeId? droneType, RuleRef? treadFire = null)
     {
         ArgumentNullException.ThrowIfNull(approvedReference);
         Versions = approvedReference.Versions; Profile = approvedReference.Profile;
@@ -21,6 +21,9 @@ internal sealed class StartRulesBinding
         // Closed mission transitions name a ground, not an arbitrary TerrainId. Reject ambiguous trusted composition.
         TerrainByGround = approvedReference.Terrain.ToFrozenDictionary(d => d.Ground);
         Rules = Profile.Rules.ToFrozenDictionary(r => r.Id);
+        if (treadFire is not null && Rules.GetValueOrDefault(treadFire.Id) != treadFire)
+            throw new ArgumentException("Tread fire must reference a rule of the trusted profile.", nameof(treadFire));
+        TreadFire = treadFire;
         CoreType = coreType; DroneType = droneType;
         if ((coreType is { } core && !Units.ContainsKey(core)) ||
             (droneType is { } drone && !Units.ContainsKey(drone)))
@@ -35,6 +38,7 @@ internal sealed class StartRulesBinding
     internal IReadOnlyDictionary<TerrainId, TerrainDefinition> Terrain { get; }
     internal IReadOnlyDictionary<GroundKind, TerrainDefinition> TerrainByGround { get; }
     internal IReadOnlyDictionary<RuleId, RuleRef> Rules { get; }
+    internal RuleRef? TreadFire { get; }
     internal UnitTypeId? CoreType { get; }
     internal UnitTypeId? DroneType { get; }
 }

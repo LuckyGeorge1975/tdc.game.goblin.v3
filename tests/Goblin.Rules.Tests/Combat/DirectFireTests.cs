@@ -242,6 +242,60 @@ public class DirectFireTests
     }
 
     [Fact]
+    public void Treads_require_one_contribution_and_use_the_bound_rule_and_one_roll()
+    {
+        var state = Face(End(Setup(7, defender: 1)), 5);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var target = new TargetRef.TreadsCase(Defender);
+        var first = new Contribution(Mover, new("main-0"), new FireMethod.DirectCase());
+        var second = first with { AbilityId = new("main-1") };
+        var attack = new Command.AttackCase(StartFixture.S(first), target);
+        var before = Image(state);
+        var bad = Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, StartFixture.S(first, second), target));
+        Assert.Equal(RuleFailureCode.InvalidContributionSet, bad.Rejection.Code);
+        var unknown = second with { UnitId = new("unknown") };
+        var unresolved = Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, StartFixture.S(first, unknown), target));
+        Assert.Equal(RuleFailureCode.ActorUnavailable, unresolved.Rejection.Code);
+        var legal = Assert.IsType<AttackLegality.LegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, attack.Contributions, target));
+        Assert.Equal(new PreviewEvaluation.TreadsCase(3, StartFixture.Rule("fire.treads")),
+            Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(Assert.Single(legal.Preview.Targets).Evaluation).Value);
+        Assert.Equal(before, Image(state));
+
+        var step = Applied(engine.Apply(state, StartFixture.A, attack));
+        var loss = Assert.Single(step.Events.OfType<GameEvent.TreadsLostCase>());
+        Assert.Equal((45u, 42u), (loss.Before, loss.After));
+        Assert.Equal(state.Data.Counters.LogicalRolls + 1, Next(step).Data.Counters.LogicalRolls);
+        Assert.IsType<AttackLegality.LegalCase>(
+            engine.ValidateAttack(step.Next, StartFixture.A, StartFixture.S(second), target));
+    }
+
+    [Theory]
+    [InlineData(3u, false)]
+    [InlineData(5u, true)]
+    public void System_rocket_spends_ammunition_and_only_X_destroys_the_selected_weapon(uint face, bool destroys)
+    {
+        var state = Face(End(Setup(1, defender: 1)), face);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var target = new TargetRef.ComponentCase(Defender, new("main-0"));
+        var rocket = new AbilityId("rocket-0");
+        var attack = new Command.AttackCase(StartFixture.S(new Contribution(Mover, rocket, new FireMethod.DirectCase())), target);
+        var step = Applied(engine.Apply(state, StartFixture.A, attack));
+        var next = Next(step);
+        var actor = Unit(next);
+        Assert.Equal(new AmmunitionState.MissionRemainingCase(0), actor.WeaponUse.Single(w => w.AbilityId == rocket).Ammunition);
+        Assert.Equal(ModuleLife.Spent, Assert.IsType<UnitCondition.SystemCase>(actor.Condition)
+            .Modules.OfType<ComponentState.WeaponCase>().Single(w => w.Id.Value == rocket.Value).Life);
+        var victim = next.Data.Units.Single(u => u.Id == Defender);
+        Assert.Equal(destroys ? ModuleLife.Destroyed : ModuleLife.Intact, Assert.IsType<UnitCondition.SystemCase>(victim.Condition)
+            .Modules.OfType<ComponentState.WeaponCase>().Single(w => w.Id.Value == "main-0").Life);
+        Assert.Equal(destroys, step.Events.Any(e => e is GameEvent.WeaponDestroyedCase));
+        Assert.Equal(UnitActivity.Active, next.Activity(victim));
+    }
+
+    [Fact]
     public void City_preview_is_pure_and_a_four_has_no_effect()
     {
         var state = Face(End(Setup(5, GroundKind.Urban)), 4);
