@@ -26,7 +26,7 @@ public static class HeadlessEntry
         .UseHeadless(new AvaloniaHeadlessPlatformOptions());
 }
 
-public sealed class FirstContactAppTests
+public sealed partial class FirstContactAppTests
 {
     private Window _window = null!;
     private MainView _view = null!;
@@ -36,28 +36,34 @@ public sealed class FirstContactAppTests
     private TurnStamp Turn => Assert.IsType<TurnState.RunningCase>(View.Turn).Stamp;
 
     [Fact]
-    public async Task Map_input_moves_previews_hands_over_shoots_and_restarts()
+    public Task Map_input_moves_previews_hands_over_shoots_and_restarts() => Headless(Play, TimeSpan.FromSeconds(90));
+
+    private async Task Headless(Func<Task> scenario, TimeSpan limit)
     {
         // Process-wide session: disposing a private one did not return after the scenario.
         var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(FirstContactAppTests).Assembly);
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        using var timeout = new CancellationTokenSource(limit);
         _cancellation = timeout.Token;
         // The scenario cancels cooperatively. Cancelling Dispatch can stop the UI pump before cleanup runs.
         await session.Dispatch(async () =>
         {
-            try { await Play(); return true; }
+            try { await scenario(); return true; }
             finally { _window?.Close(); }
         }, CancellationToken.None);
     }
 
-
-    private async Task Play()
+    private async Task Open(MatchController controller)
     {
-        using var controller = new MatchController(HeadlessEntry.StartMatch());
         _view = new MainView(controller);
         _window = new Window { Width = 1280, Height = 720, Content = _view };
         _window.Show();
         await Until(() => Controller.Flow.CanAct, "join");
+    }
+
+    private async Task Play()
+    {
+        using var controller = new MatchController(HeadlessEntry.StartMatch());
+        await Open(controller);
 
         var start = Positions();
         Assert.Equal(14, start.Count);
