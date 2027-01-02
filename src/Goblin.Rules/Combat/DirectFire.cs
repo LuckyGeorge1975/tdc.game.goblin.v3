@@ -72,7 +72,9 @@ internal static class DirectFire
                             .Single(c => c.Slot.Id == component.ComponentId).Slot.Defense;
                         break;
                     case ComponentState.ToolCase { Destroyed: false }:
-                        return No(RuleFailureCode.ProfileActionUnsupported);
+                        baseDefense = definition.Components.OfType<ComponentDefinition.ToolCase>()
+                            .Single(c => c.Slot.Id == component.ComponentId).Slot.Defense;
+                        break;
                     default:
                         return No(RuleFailureCode.TargetUnavailable, new FailureDetails.TargetCase(recipient));
                 }
@@ -299,6 +301,11 @@ internal static class DirectFire
                         {
                             changes.Add(new GameEvent.WeaponDestroyedCase(destroyed, target, component.ComponentId, cause));
                             return weapon with { Life = ModuleLife.Destroyed };
+                        }
+                        if (m is ComponentState.ToolCase tool)
+                        {
+                            changes.Add(new GameEvent.ToolDestroyedCase(destroyed, target, component.ComponentId, cause));
+                            return tool with { Destroyed = true };
                         }
                         changes.Add(new GameEvent.BayDestroyedCase(destroyed, target, component.ComponentId, cause));
                         return ((ComponentState.BayCase)m) with { Destroyed = true };

@@ -9,6 +9,16 @@ namespace Goblin.Contracts.Tests;
 
 public sealed class ContractBindingTests
 {
+    [Fact]
+    public void ToolDestructionPreservesItsOwnEventTagAndComponentId()
+    {
+        GameEvent effect = new GameEvent.ToolDestroyedCase(new("effect:1"), new("forge"), new("tool-0"),
+            new EffectCause.DirectAttackCase(new("attack:1")));
+        var bytes = ContractJson.SerializeHost(effect);
+        Assert.Contains("\"kind\":\"ToolDestroyed\"", Encoding.UTF8.GetString(bytes));
+        Assert.Equal(effect, ContractJson.DeserializeHost<GameEvent>(bytes));
+    }
+
     [Theory]
     [InlineData(9007199254740993UL)]
     [InlineData(ulong.MaxValue)]

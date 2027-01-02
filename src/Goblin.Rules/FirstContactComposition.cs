@@ -20,7 +20,7 @@ public static class FirstContactComposition
 
     public static Digest HashView(PlayerView view) => StateProjection.Hash(view);
 
-    private sealed class OpenProjector(StartRulesBinding binding) : IViewProjector
+    internal sealed class OpenProjector(StartRulesBinding binding) : IViewProjector
     {
         public PlayerView Project(MatchState state, MatchId matchId, SeatId seat) =>
             VisibleUnits(ProjectOpen(state, matchId, seat));

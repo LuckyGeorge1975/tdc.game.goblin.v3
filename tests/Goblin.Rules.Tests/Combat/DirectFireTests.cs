@@ -295,6 +295,37 @@ public class DirectFireTests
         Assert.Equal(UnitActivity.Active, next.Activity(victim));
     }
 
+    [Theory]
+    [InlineData(3u, false)]
+    [InlineData(5u, true)]
+    public void Tool_destruction_replays_and_projects_the_updated_system(uint face, bool destroys)
+    {
+        var state = Face(End(Setup(defender: 18)), face);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var projector = new FirstContactComposition.OpenProjector(state.Binding);
+        var component = new ComponentId("tool-0");
+        var attack = new Command.AttackCase(StartFixture.S(new Contribution(Mover, Fire, new FireMethod.DirectCase())),
+            new TargetRef.ComponentCase(Defender, component));
+        var step = Applied(engine.Apply(state, StartFixture.A, attack));
+        var reloaded = Assert.IsType<StartResult.CreatedCase>(engine.Deserialize(engine.Serialize(state), state.Start)).State;
+        var replay = Applied(engine.Apply(reloaded, StartFixture.A, attack));
+        Assert.Equal(step.Events, replay.Events);
+        Assert.Equal(engine.Serialize(step.Next).StateHash, engine.Serialize(replay.Next).StateHash);
+        var projection = projector.Filter(state, step, new MatchId(Guid.Parse("00000000-0000-4000-8000-000000000001")), StartFixture.A);
+        var shown = Assert.Single(projection.Events.OfType<PlayerEvent.AttackShownCase>());
+        var outcomes = Assert.IsType<Fact<Seq<AttackOutcome>>.KnownCase>(shown.Attack.Outcomes).Value;
+        if (destroys)
+        {
+            var destroyed = Assert.Single(step.Events.OfType<GameEvent.ToolDestroyedCase>());
+            Assert.Equal(component, destroyed.ComponentId);
+            Assert.Equal(destroyed.EffectId, Assert.Single(Assert.Single(outcomes).FinalEffects));
+        }
+        else Assert.Empty(step.Events.OfType<GameEvent.ToolDestroyedCase>());
+        var victim = projection.ViewAfter.Units.Single(u => u.Id == Defender);
+        var system = Assert.IsType<UnitCondition.SystemCase>(Assert.IsType<Fact<UnitCondition>.KnownCase>(victim.Condition).Value);
+        Assert.Equal(destroys, system.Modules.OfType<ComponentState.ToolCase>().Single(t => t.Id == component).Destroyed);
+    }
+
     [Fact]
     public void City_preview_is_pure_and_a_four_has_no_effect()
     {
