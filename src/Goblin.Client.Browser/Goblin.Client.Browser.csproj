@@ -7,6 +7,9 @@
     <WasmMainJSPath>wwwroot/main.js</WasmMainJSPath>
     <WasmBuildNative>true</WasmBuildNative>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(BrowserSmokeTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);BROWSER_SMOKE_TEST</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Goblin.Client.Desktop/FirstContactLocalMatch.cs" Link="FirstContactLocalMatch.cs" />
     <PackageReference Include="Avalonia.Browser" VersionOverride="12.2.2" />
