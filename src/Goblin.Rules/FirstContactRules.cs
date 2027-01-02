@@ -55,19 +55,17 @@ internal sealed class FirstContactRules(StartRulesBinding binding) : IRulesEngin
         if (!Supports(current, CommandKind.Attack)) return new AttackLegality.IllegalCase(Failure(RuleFailureCode.ProfileActionUnsupported));
         if (contributions.Count == 0 || contributions.Select(c => (c.UnitId, c.AbilityId)).Distinct().Count() != contributions.Count)
             return new AttackLegality.IllegalCase(Failure(RuleFailureCode.InvalidContributionSet));
-        if (contributions.Count != 1 || contributions[0].Method is not FireMethod.DirectCase || target is not TargetRef.UnitCase unit)
+        if (target is not TargetRef.UnitCase unit)
             return new AttackLegality.IllegalCase(Failure(RuleFailureCode.ProfileActionUnsupported));
 
-        var shot = contributions[0];
-        return DirectFire.Validate(current, seat, shot.UnitId, shot.AbilityId, unit.UnitId);
+        return DirectFire.Validate(current, seat, contributions, unit.UnitId);
     }
 
     private ApplyResult ApplyAttack(RulesState state, SeatId seat, Command.AttackCase attack)
     {
         var check = ValidateAttack(state, seat, attack.Contributions, attack.Target);
         if (check is AttackLegality.IllegalCase denied) return new ApplyResult.RejectedCase(denied.Rejection);
-        var shot = attack.Contributions[0];
-        return DirectFire.Resolve(state, shot.UnitId, shot.AbilityId, ((TargetRef.UnitCase)attack.Target).UnitId,
+        return DirectFire.Resolve(state, attack.Contributions, ((TargetRef.UnitCase)attack.Target).UnitId,
             ((AttackLegality.LegalCase)check).Preview);
     }
 

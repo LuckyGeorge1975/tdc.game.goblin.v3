@@ -7,10 +7,11 @@ using Goblin.Rules.State;
 
 namespace Goblin.Rules.Combat;
 
-/// <summary>One direct, reusable weapon against a single vehicle. Not a general Attack dispatcher.</summary>
+/// <summary>Direct and observed weapon contributions against one scalar-defense unit.</summary>
 internal static class DirectFire
 {
-    internal static AttackLegality Validate(RulesState state, SeatId seat, UnitId shooter, AbilityId ability, UnitId target)
+    internal static AttackLegality Validate(RulesState state, SeatId seat, UnitId shooter, AbilityId ability, UnitId target,
+        FireMethod? method = null)
     {
         MoveRules.Stable(state);
         var recipient = new TargetRef.UnitCase(target);
@@ -37,33 +38,65 @@ internal static class DirectFire
         var unavailable = new FailureDetails.AbilityCase(shooter, ability);
         if (slot is null) return No(RuleFailureCode.AbilityUnavailable, unavailable);
         var weapon = state.Binding.Weapons[slot.WeaponTypeId];
-        // Dispatch special models separately in #89/#90. Never simulate them as ordinary vehicles.
-        if (source.Category != UnitCategory.Vehicle || source.Weapons.Count != 1 ||
-            weapon.Delivery is not WeaponDelivery.DirectFireCase || weapon.Supply is not FireSupply.MissionUnlimitedCase ||
-            weapon.Attack is not Magnitude.ConstantCase power || destination.Category != UnitCategory.Vehicle ||
-            destination.Defense is not DefenseModel.ScalarCase { Value: Magnitude.ConstantCase armor } ||
+        if (source.Category == UnitCategory.System ||
+            weapon.Delivery is not (WeaponDelivery.DirectFireCase or WeaponDelivery.SpotterFireCase) ||
+            weapon.Supply is not FireSupply.MissionUnlimitedCase ||
+            destination.Defense is not DefenseModel.ScalarCase armor ||
+            Value(weapon.Attack, actor.Condition) is not { } power ||
+            Value(armor.Value, victim.Condition) is not { } baseDefense ||
             state.Data.Units.Any(u => u.Location is UnitLocation.CarriedByCase cargo && cargo.CarrierId == target))
             return No(RuleFailureCode.ProfileActionUnsupported);
 
+        if (weapon.TargetPolicy.Id.Value == "fire.ap-target" && destination.Category != UnitCategory.Infantry)
+            return No(RuleFailureCode.TargetUnavailable, new FailureDetails.TargetCase(recipient));
         var use = actor.WeaponUse.Single(w => w.AbilityId == ability);
-        if (power.Value == 0 || use.UsesConsumed >= weapon.UsesPerActivation)
+        if (power == 0 || use.UsesConsumed >= weapon.UsesPerActivation)
             return No(RuleFailureCode.AbilityUnavailable, unavailable);
-        if (HexCoordinates.Distance(from.Hex, to.Hex) > weapon.Range)
+        // U07's two main guns may combine, but cannot attack the same normal target in successive commands.
+        if (source.Id.Value == "U07" && actor.WeaponUse.Any(previous => previous.LastTarget is Option<TargetRef>.SomeCase last
+            && last.Value == recipient && source.Weapons.Any(w => w.Id == previous.AbilityId && w.WeaponTypeId == slot.WeaponTypeId)))
+            return No(RuleFailureCode.InvalidContributionSet, unavailable);
+        var distance = HexCoordinates.Distance(from.Hex, to.Hex);
+        if (distance > weapon.Range || (distance == 0 && weapon.Delivery is WeaponDelivery.SpotterFireCase))
             return No(RuleFailureCode.OutOfRange, new FailureDetails.TargetCase(recipient));
-        if (!SightRules.IsClear(state, from.Hex, to.Hex))
+
+        var sightOrigin = from.Hex;
+        if (method is FireMethod.SpottedCase observed)
+        {
+            if (weapon.Delivery is not WeaponDelivery.SpotterFireCase)
+                return No(RuleFailureCode.AbilityUnavailable, unavailable);
+            var spotter = state.Data.Units.SingleOrDefault(u => u.Id == observed.SpotterId);
+            if (spotter is null || spotter.Id == actor.Id || spotter.Owner != seat || state.Activity(spotter) != UnitActivity.Active
+                || spotter.Location is not UnitLocation.MapCellCase observation)
+                return No(RuleFailureCode.ActorUnavailable, new FailureDetails.ActorCase(observed.SpotterId));
+            sightOrigin = observation.Hex;
+        }
+        if (!SightRules.IsClear(state, sightOrigin, to.Hex))
             return No(RuleFailureCode.LineOfSightBlocked, new FailureDetails.TargetCase(recipient));
 
-        var adjustment = Terrain(state, to.Hex).Defense.Single(d => d.UnitTypeId == victim.TypeId).Adjustment;
-        if (adjustment is not (DefenseAdjustment.UnchangedCase or DefenseAdjustment.MultiplyCase { Factor: { Numerator: 2, Denominator: 1 } }))
+        var terrain = Terrain(state, to.Hex);
+        var adjustment = terrain.Defense.Single(d => d.UnitTypeId == victim.TypeId).Adjustment;
+        if (adjustment is not (DefenseAdjustment.UnchangedCase or DefenseAdjustment.MultiplyCase
+            { Factor: { Numerator: 2 or 3, Denominator: 1 } }))
             return No(RuleFailureCode.ProfileActionUnsupported);
-        var defense = adjustment is DefenseAdjustment.UnchangedCase ? armor.Value : Covered(armor.Value);
-        if (state.Data.Ruins.Any(r => r.Hex == to.Hex)) defense = Math.Max(defense, Covered(armor.Value));
-        var preview = CombatTable.Preview(power.Value, defense);
+        var infantry = destination.Category == UnitCategory.Infantry;
+        var factor = adjustment is DefenseAdjustment.MultiplyCase multiply ? (uint)multiply.Factor.Numerator : 1u;
+        var ruin = state.Data.Ruins.Any(r => r.Hex == to.Hex);
+        if (ruin) factor = Math.Max(factor, infantry ? 3u : 2u);
+        if (infantry && state.Data.Wrecks.Any(w => w.Hex == to.Hex)) factor = Math.Max(factor, 2u);
+        var defense = checked(baseDefense * factor);
+        if (ruin || terrain.Ground == GroundKind.Urban) defense = Math.Max(1u, defense);
+        var preview = CombatTable.Preview(power, defense);
         var entry = new AttackPreviewTarget(new Fact<TargetRef>.KnownCase(recipient), new Fact<PreviewEvaluation>.KnownCase(preview));
         return new AttackLegality.LegalCase(new(new([entry])));
     }
 
-    private static uint Covered(uint armor) => Math.Max(1u, checked(armor * 2));
+    private static uint? Value(Magnitude magnitude, UnitCondition condition) => magnitude switch
+    {
+        Magnitude.ConstantCase constant => constant.Value,
+        Magnitude.CurrentSquadsCase when condition is UnitCondition.SquadsCase squads => squads.Current,
+        _ => null,
+    };
 
     private static TerrainDefinition Terrain(RulesState state, Hex hex) =>
         state.Binding.Terrain[state.Data.Cells.Single(c => c.Hex == hex).TerrainId];
@@ -72,13 +105,34 @@ internal static class DirectFire
     {
         var check = Validate(state, seat, shooter, ability, target);
         if (check is AttackLegality.IllegalCase denied) return new ApplyResult.RejectedCase(denied.Rejection);
-        return Resolve(state, shooter, ability, target, ((AttackLegality.LegalCase)check).Preview);
+        return Resolve(state, new([new(shooter, ability, new FireMethod.DirectCase())]), target,
+            ((AttackLegality.LegalCase)check).Preview);
     }
 
-    internal static ApplyResult Resolve(RulesState state, UnitId shooter, AbilityId ability, UnitId target, AttackPreview attackPreview)
+    internal static AttackLegality Validate(RulesState state, SeatId seat, Seq<Contribution> contributions, UnitId target)
     {
-        var entry = attackPreview.Targets.Single();
-        var preview = (PreviewEvaluation.CrtCase)((Fact<PreviewEvaluation>.KnownCase)entry.Evaluation).Value;
+        ulong attack = 0;
+        uint defense = 0;
+        foreach (var contribution in contributions)
+        {
+            var check = Validate(state, seat, contribution.UnitId, contribution.AbilityId, target, contribution.Method);
+            if (check is AttackLegality.IllegalCase denied) return denied;
+            var preview = Evaluation(((AttackLegality.LegalCase)check).Preview);
+            attack = checked(attack + preview.Attack);
+            defense = preview.Defense;
+        }
+
+        var entry = new AttackPreviewTarget(new Fact<TargetRef>.KnownCase(new TargetRef.UnitCase(target)),
+            new Fact<PreviewEvaluation>.KnownCase(CombatTable.Preview(attack, defense)));
+        return new AttackLegality.LegalCase(new(new([entry])));
+    }
+
+    private static PreviewEvaluation.CrtCase Evaluation(AttackPreview preview) =>
+        (PreviewEvaluation.CrtCase)((Fact<PreviewEvaluation>.KnownCase)preview.Targets.Single().Evaluation).Value;
+
+    internal static ApplyResult Resolve(RulesState state, Seq<Contribution> contributions, UnitId target, AttackPreview attackPreview)
+    {
+        var preview = Evaluation(attackPreview);
         var recipient = new TargetRef.UnitCase(target);
         var data = state.Data;
         var counters = data.Counters with { Attack = checked(data.Counters.Attack + 1) };
@@ -102,47 +156,78 @@ internal static class DirectFire
             result = CombatTable.Roll(((Option<OddsBand>.SomeCase)preview.Band).Value, draw.Face);
         }
 
-        var actor = data.Units.Single(u => u.Id == shooter);
         var victim = data.Units.Single(u => u.Id == target);
-        var use = actor.WeaponUse.Single(w => w.AbilityId == ability);
-        actor = actor with { WeaponUse = new([use with { UsesConsumed = checked(use.UsesConsumed + 1),
-            LastTarget = Option<TargetRef>.Some(recipient) }]) };
+        var weaponsByActor = contributions.ToLookup(c => c.UnitId, c => c.AbilityId);
         var effects = new List<EffectId>();
         var changes = new List<GameEvent>();
-        if (result != CrtResult.NE)
+        EffectId Effect()
         {
             counters = counters with { Effect = checked(counters.Effect + 1) };
             var id = new EffectId(FormattableString.Invariant($"effect:{counters.Effect}"));
             effects.Add(id);
+            return id;
+        }
+
+        if (result != CrtResult.NE)
+        {
             var cause = new EffectCause.DirectAttackCase(attackId);
-            if (result == CrtResult.D && state.Activity(victim) == UnitActivity.Active)
+            if (victim.Condition is UnitCondition.SquadsCase or UnitCondition.FixedInfantryCase)
+            {
+                var before = victim.Condition is UnitCondition.SquadsCase squads
+                    ? squads.Current : ((UnitCondition.FixedInfantryCase)victim.Condition).Stages;
+                var after = result == CrtResult.D ? before - 1 : 0;
+                victim = victim with { Condition = victim.Condition is UnitCondition.SquadsCase
+                    ? new UnitCondition.SquadsCase(after) : new UnitCondition.FixedInfantryCase(after) };
+                changes.Add(new GameEvent.InfantryReducedCase(Effect(), target, before, after, cause));
+                if (after == 0) changes.Add(new GameEvent.UnitDestroyedCase(Effect(), target, cause));
+            }
+            else if (result == CrtResult.D && state.Activity(victim) == UnitActivity.Active)
             {
                 var ready = new RecoveryState.CombatCase(new(victim.Owner, checked(state.Activation(victim.Owner) + 2)));
                 victim = victim with { Condition = new UnitCondition.DisablingCase(UnitActivity.Disabled, Option<RecoveryState>.Some(ready)) };
-                changes.Add(new GameEvent.UnitDisabledCase(id, target, ready, cause));
+                changes.Add(new GameEvent.UnitDisabledCase(Effect(), target, ready, cause));
             }
             else
             {
                 victim = victim with { Condition = new UnitCondition.DisablingCase(UnitActivity.Destroyed, Option<RecoveryState>.None) };
-                changes.Add(new GameEvent.UnitDestroyedCase(id, target, cause));
+                var destroyed = Effect();
+                changes.Add(new GameEvent.UnitDestroyedCase(destroyed, target, cause));
                 var hex = ((UnitLocation.MapCellCase)victim.Location).Hex;
                 if (Terrain(state, hex).Ground is not (GroundKind.Water or GroundKind.River))
                 {
-                    counters = counters with { Wreck = checked(counters.Wreck + 1) };
-                    var wreck = new RuleWreck(new(FormattableString.Invariant($"wreck:{counters.Wreck}")), hex, target, victim.TypeId);
-                    data = data with { Wrecks = new(data.Wrecks.Append(wreck)) };
-                    changes.Add(new GameEvent.WreckCreatedCase(new(wreck.Id, hex, target, new Fact<UnitTypeId>.KnownCase(victim.TypeId))));
+                    var type = new Fact<UnitTypeId>.KnownCase(victim.TypeId);
+                    if (state.Definition(victim).Category == UnitCategory.Building)
+                    {
+                        var ruin = new RuleRuin(new($"ruin:{destroyed.Value}"), hex, target, victim.TypeId);
+                        data = data with { Ruins = new(data.Ruins.Append(ruin)) };
+                        changes.Add(new GameEvent.RuinCreatedCase(new(ruin.Id, hex, target, type)));
+                    }
+                    else
+                    {
+                        counters = counters with { Wreck = checked(counters.Wreck + 1) };
+                        var wreck = new RuleWreck(new(FormattableString.Invariant($"wreck:{counters.Wreck}")), hex, target, victim.TypeId);
+                        data = data with { Wrecks = new(data.Wrecks.Append(wreck)) };
+                        changes.Add(new GameEvent.WreckCreatedCase(new(wreck.Id, hex, target, type)));
+                    }
                 }
             }
         }
         var evaluation = new CombatEvaluation.CrtCase(preview.Attack, preview.Defense, preview.Band, result);
         var outcome = new AttackOutcome(recipient, RecipientRole.DeclaredTarget, Option<DirectEvaluation>.Some(new(groupId, evaluation)),
             Seq<Consequence>.Empty, new(effects));
-        var contribution = new Contribution(shooter, ability, new FireMethod.DirectCase());
+        var units = data.Units.Select(unit =>
+        {
+            if (unit.Id == target) return victim;
+            if (!weaponsByActor.Contains(unit.Id)) return unit;
+            return unit with { WeaponUse = new(unit.WeaponUse.Select(use =>
+                weaponsByActor[unit.Id].Contains(use.AbilityId)
+                    ? use with { UsesConsumed = checked(use.UsesConsumed + 1), LastTarget = Option<TargetRef>.Some(recipient) }
+                    : use)) };
+        });
         var work = new BoundaryWork(state, boundary: null);
         work.Set(data with { BoundaryComplete = false, Counters = counters,
-            Units = new(data.Units.Select(u => u.Id == shooter ? actor : u.Id == target ? victim : u)) });
-        work.Events.Add(new GameEvent.AttackResolvedCase(new(attackId, new([contribution]), recipient, new([group]), new([outcome]))));
+            Units = new(units) });
+        work.Events.Add(new GameEvent.AttackResolvedCase(new(attackId, contributions, recipient, new([group]), new([outcome]))));
         work.Events.AddRange(changes);
         work.Triggers();
         work.Goal();

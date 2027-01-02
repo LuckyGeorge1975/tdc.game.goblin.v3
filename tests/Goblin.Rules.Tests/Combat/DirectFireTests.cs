@@ -1,4 +1,5 @@
 using Goblin.Contracts;
+using Goblin.Rules;
 using Goblin.Rules.Combat;
 using Goblin.Rules.State;
 using Goblin.Rules.Tests.Validation;
@@ -20,7 +21,7 @@ public class DirectFireTests
             Goal = new GoalDefinition.EliminationCase(new("goal"), StartFixture.S(StartFixture.A, StartFixture.B)),
             InitialUnits = StartFixture.S(StartFixture.Unit("mover", type, StartFixture.A, 0),
                 StartFixture.Unit("support", 5, StartFixture.A, 1, 1),
-                StartFixture.Unit("defender", defender, StartFixture.B, distance))
+                StartFixture.Unit("defender", defender, StartFixture.B, distance, squads: defender is 4 or 15 ? 3u : null))
         }));
     }
 
@@ -115,6 +116,129 @@ public class DirectFireTests
         Assert.Equal(state.Data.Counters.RawDraws, next.Data.Counters.RawDraws);
         Assert.Equal(1u, Unit(next).WeaponUse.Single().UsesConsumed);
         Reject(next, RuleFailureCode.AbilityUnavailable);
+    }
+
+    [Fact]
+    public void Combined_direct_fire_checks_every_contribution_and_resolves_in_one_group()
+    {
+        var state = Face(End(Setup()), 1);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var target = new TargetRef.UnitCase(Defender);
+        var first = new Contribution(Mover, Fire, new FireMethod.DirectCase());
+        var second = new Contribution(Support, Fire, new FireMethod.DirectCase());
+        var attack = new Command.AttackCase(StartFixture.S(first, second), target);
+        var before = Image(state);
+
+        var denied = attack with { Contributions = StartFixture.S(first, second with { AbilityId = new("missing") }) };
+        var rejection = Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, denied.Contributions, denied.Target)).Rejection;
+        Assert.Equal(RuleFailureCode.AbilityUnavailable, rejection.Code);
+        Assert.Equal(rejection, Assert.IsType<ApplyResult.RejectedCase>(engine.Apply(state, StartFixture.A, denied)).Rejection);
+
+        var legal = Assert.IsType<AttackLegality.LegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, attack.Contributions, attack.Target));
+        var evaluation = Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(Assert.Single(legal.Preview.Targets).Evaluation);
+        Assert.Equal(CombatTable.Preview(8, 3), evaluation.Value);
+        Assert.Equal(before, Image(state));
+
+        var step = Applied(engine.Apply(state, StartFixture.A, attack));
+        var result = Assert.IsType<GameEvent.AttackResolvedCase>(Assert.Single(step.Events)).Resolution;
+        Assert.Equal(attack.Contributions, result.Contributions);
+        Assert.IsType<ResolutionGroup.RolledCase>(Assert.Single(result.Groups));
+        var next = Next(step);
+        Assert.Equal(state.Data.Counters.LogicalRolls + 1, next.Data.Counters.LogicalRolls);
+        foreach (var id in new[] { Mover, Support })
+        {
+            var use = Assert.Single(next.Data.Units.Single(u => u.Id == id).WeaponUse);
+            Assert.Equal(1u, use.UsesConsumed);
+            Assert.Equal(Option<TargetRef>.Some(target), use.LastTarget);
+        }
+    }
+
+    [Fact]
+    public void Observed_artillery_combines_with_direct_fire_and_shares_its_fire_right()
+    {
+        var state = Face(End(Setup(8, GroundKind.Forest, distance: 2)), 1);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var target = new TargetRef.UnitCase(Defender);
+        var direct = new Contribution(Mover, Fire, new FireMethod.DirectCase());
+        var spotted = direct with { Method = new FireMethod.SpottedCase(Support) };
+        var support = new Contribution(Support, Fire, new FireMethod.DirectCase());
+        var blocked = Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, StartFixture.S(direct), target));
+        Assert.Equal(RuleFailureCode.LineOfSightBlocked, blocked.Rejection.Code);
+        var self = spotted with { Method = new FireMethod.SpottedCase(Mover) };
+        Assert.Equal(RuleFailureCode.ActorUnavailable, Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, StartFixture.S(self), target)).Rejection.Code);
+
+        var attack = new Command.AttackCase(StartFixture.S(spotted, support), target);
+        var preview = Assert.IsType<AttackLegality.LegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, attack.Contributions, target)).Preview;
+        Assert.Equal(CombatTable.Preview(10, 3),
+            Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(Assert.Single(preview.Targets).Evaluation).Value);
+        var step = Applied(engine.Apply(state, StartFixture.A, attack));
+        Assert.Equal(state.Data.Counters.LogicalRolls + 1, Next(step).Data.Counters.LogicalRolls);
+        foreach (var contribution in new[] { direct, spotted })
+            Assert.Equal(RuleFailureCode.AbilityUnavailable, Assert.IsType<AttackLegality.IllegalCase>(
+                engine.ValidateAttack(step.Next, StartFixture.A, StartFixture.S(contribution), target)).Rejection.Code);
+    }
+
+    [Theory]
+    [InlineData(4, 3u, 2u, 3u, 5u)]
+    [InlineData(16, 2u, 1u, 2u, 3u)]
+    public void Infantry_D_reduces_the_counter_without_disabling(int type, uint before, uint after, uint defense, uint face)
+    {
+        var state = Face(End(Setup(6, defender: type)), face);
+        var check = Assert.IsType<AttackLegality.LegalCase>(DirectFire.Validate(state, StartFixture.A, Mover, Fire, Defender));
+        Assert.Equal(CombatTable.Preview(2, defense), Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(
+            Assert.Single(check.Preview.Targets).Evaluation).Value);
+        var step = Shoot(state);
+        var loss = Assert.Single(step.Events.OfType<GameEvent.InfantryReducedCase>());
+        Assert.Equal((before, after), (loss.Before, loss.After));
+        var next = Next(step);
+        Assert.Equal(UnitActivity.Active, next.Activity(next.Data.Units.Single(u => u.Id == Defender)));
+        Assert.Empty(next.Data.Wrecks);
+    }
+
+    [Fact]
+    public void Building_destruction_creates_a_ruin_without_a_vehicle_wreck()
+    {
+        var start = Start();
+        var state = Create(StartFixture.Mission(start, start.Mission with
+        {
+            Goal = new GoalDefinition.CoreCase(new("goal"), StartFixture.A, StartFixture.B, Defender),
+            InitialUnits = StartFixture.S(StartFixture.Unit("mover", 5, StartFixture.A, 0),
+                StartFixture.Unit("defender", 23, StartFixture.B, 1))
+        }));
+        var step = Shoot(Face(End(state), 6));
+        Assert.Single(step.Events.OfType<GameEvent.UnitDestroyedCase>());
+        Assert.Single(step.Events.OfType<GameEvent.RuinCreatedCase>());
+        Assert.Single(Next(step).Data.Ruins);
+        Assert.Empty(Next(step).Data.Wrecks);
+    }
+
+    [Fact]
+    public void Siege_tank_main_guns_can_combine_but_cannot_fire_separately_at_the_same_target()
+    {
+        var state = Face(End(Setup(7)), 1);
+        IRulesEngine engine = new FirstContactRules(state.Binding);
+        var target = new TargetRef.UnitCase(Defender);
+        var first = new Contribution(Mover, new("main-0"), new FireMethod.DirectCase());
+        var second = first with { AbilityId = new("main-1") };
+        var attack = new Command.AttackCase(StartFixture.S(first, second), target);
+        var combined = Assert.IsType<AttackLegality.LegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, attack.Contributions, target));
+        Assert.Equal(CombatTable.Preview(6, 3), Assert.IsType<Fact<PreviewEvaluation>.KnownCase>(
+            Assert.Single(combined.Preview.Targets).Evaluation).Value);
+
+        var separate = Applied(engine.Apply(state, StartFixture.A,
+            attack with { Contributions = StartFixture.S(first) }));
+        var rejection = Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(separate.Next, StartFixture.A, StartFixture.S(second), target));
+        Assert.Equal(RuleFailureCode.InvalidContributionSet, rejection.Rejection.Code);
+        var ap = first with { AbilityId = new("ap-0") };
+        Assert.Equal(RuleFailureCode.TargetUnavailable, Assert.IsType<AttackLegality.IllegalCase>(
+            engine.ValidateAttack(state, StartFixture.A, StartFixture.S(ap), target)).Rejection.Code);
     }
 
     [Fact]
